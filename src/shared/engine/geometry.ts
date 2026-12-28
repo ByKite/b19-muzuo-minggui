@@ -307,13 +307,13 @@ export function solveElevator(itemLabelZh: string, dimsCm: Dims, path: BuildingP
   const s = Math.sin(best.t), c = Math.cos(best.t);
   const thinDepth = l * s + w * c, thinHeight = l * c + w * s;
   const { cabinDepthCm: cd, cabinHeightCm: ch, elevatorDoorWidthCm: dw } = path;
-  const cabinStaticMarginCm = best.cabin;
+  const cabinStaticMarginCm = Math.max(...candidates.map(o => o.cabin));
   const depthUsedCm = best.extent[1];
   const heightUsedCm = best.extent[2];
   const depthUncertainty = path.secondaryUncertaintyCm ?? path.measurementUncertaintyCm;
   const depthSafeSlack = (cd - depthUsedCm) - depthUncertainty;
   const doorClearance = Math.min(dw - best.width, best.headroom);
-  const margin = Math.min(cabinStaticMarginCm, doorClearance);
+  const margin = Math.min(best.cabin, doorClearance);
   const rawStatus = status(margin, path.measurementUncertaintyCm);
   const evalStatus: ElevatorEntryEvaluation['status'] =
     rawStatus === 'PASS' && depthSafeSlack <= eps ? 'REVIEW' : rawStatus;

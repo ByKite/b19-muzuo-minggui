@@ -1057,5 +1057,98 @@ describe('全图自动识别、0.6× 广角与无参照粗估', () => {
       expect(res.primarySpanCm!).toBeGreaterThan(75);
       expect(res.primarySpanCm!).toBeLessThan(90);
     }
+
+    // 5. Deep recessed multi-bevel bronze elevator casing (84 cm inner opening, 30 cm deep recess,
+    //    108 cm front outer double-groove trim against yellow lobby wall) must lock onto 84 cm inner door
+    {
+      const ew = 600;
+      const eh = 800;
+      const efx = (26 / 36) * eh;
+      const ecx = ew / 2;
+      const ecy = eh / 2;
+      const ePitch = (24 * Math.PI) / 180;
+      const ecp = Math.cos(ePitch);
+      const esp = Math.sin(ePitch);
+      const eRay = (px: number, py: number): [number, number, number] => {
+        const x = (px - ecx) / efx;
+        const y = (py - ecy) / efx;
+        return [x, -y * ecp - esp, -y * esp + ecp];
+      };
+      const px = new Uint8ClampedArray(ew * eh * 4);
+      const zFront = 190;
+      const zDoor = 220;
+      const halfInner = 42; // 84 cm true elevator opening
+      const halfOuter = 54; // 108 cm front splayed bronze trim
+      for (let y = 0; y < eh; y++) {
+        for (let x = 0; x < ew; x++) {
+          const [dx, dy, dz] = eRay(x + 0.5, y + 0.5);
+          let bestT = 1e9;
+          let rgb: [number, number, number] = [235, 178, 36]; // yellow lobby wall
+          const hit = (t: number, col: [number, number, number]) => {
+            if (t > 10 && t < bestT) {
+              bestT = t;
+              rgb = col;
+            }
+          };
+          // Floor (z <= zDoor) with portrait A4 paper right in front of sill
+          if (dy < -1e-4) {
+            const t = -camH / dy;
+            const wx = dx * t;
+            const wz = dz * t;
+            if (wz > 20 && wz <= zDoor) {
+              const onA4 = Math.abs(wx) <= 10.5 && wz >= zDoor - 30.7 && wz <= zDoor - 1.0;
+              hit(t, onA4 ? [226, 228, 224] : [192, 188, 178]);
+            }
+          }
+          // Front lobby wall + multi-bevel bronze trim at z = zFront (outside [-halfOuter, halfOuter])
+          if (dz > 1e-4) {
+            const t = zFront / dz;
+            const wx = dx * t;
+            const wy = camH + dy * t;
+            if (wy >= 0 && wy <= 230 && Math.abs(wx) >= halfOuter) {
+              const ax = Math.abs(wx);
+              let col: [number, number, number] = wy < 38 ? [228, 226, 220] : [238, 180, 32];
+              if (ax < halfOuter + 8) {
+                col = ax < halfOuter + 2.5 ? [82, 54, 24] : ax < halfOuter + 5.0 ? [156, 114, 66] : [96, 66, 30];
+              }
+              hit(t, col);
+            }
+          }
+          // Splayed left & right bronze return walls connecting (halfOuter, zFront) -> (halfInner, zDoor)
+          for (const sgn of [-1, 1] as const) {
+            const ax0 = sgn * halfOuter;
+            const ax1 = sgn * halfInner;
+            // Plane: (x - ax0) * (zDoor - zFront) - (z - zFront) * (ax1 - ax0) = 0
+            const nx = zDoor - zFront;
+            const nz = -(ax1 - ax0);
+            const den = dx * nx + dz * nz;
+            if (Math.abs(den) > 1e-5) {
+              const t = (ax0 * nx + zFront * nz) / den;
+              const wz = dz * t;
+              const wy = camH + dy * t;
+              if (t > 10 && wz >= zFront && wz <= zDoor && wy >= 0 && wy <= 220) {
+                hit(t, sgn < 0 ? [112, 92, 68] : [146, 128, 106]);
+              }
+            }
+          }
+          // Back closed elevator door leaf at z = zDoor
+          if (dz > 1e-4) {
+            const t = zDoor / dz;
+            const wx = dx * t;
+            const wy = camH + dy * t;
+            if (Math.abs(wx) <= halfInner && wy >= 0 && wy <= 215) {
+              const seam = Math.abs(wx) < 0.7;
+              hit(t, seam ? [75, 78, 82] : wy < 120 ? [184, 186, 188] : [118, 134, 152]);
+            }
+          }
+          px.set([...rgb, 255], 4 * (ew * y + x));
+        }
+      }
+      const det = autoDetectReferenceQuad(px, ew, eh, 'A4_PAPER', 1.0);
+      expect(det).not.toBeNull();
+      const span = autoDetectPassageSpan(px, ew, eh, det!, 'A4_PAPER', 1.0, 'ELEVATOR');
+      expect(span).not.toBeNull();
+      expect(Math.abs(span!.spanCm - 84)).toBeLessThan(4.0);
+    }
   });
 });

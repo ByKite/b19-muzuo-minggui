@@ -619,7 +619,8 @@ export function detectDoorJambSpan(
     return cor ? cor[0] : pk.latCm;
   };
 
-  const hasStrongOuterPeak = (pk: Peak, all: readonly Peak[], side: 'L' | 'R'): boolean => {
+  const maxOuterPeakGapCm = (pk: Peak, all: readonly Peak[], side: 'L' | 'R'): number => {
+    let maxGap = 0;
     for (const o of all) {
       if (o === pk) continue;
       if (o.score < pk.score * 0.50) continue;
@@ -634,9 +635,42 @@ export function detectDoorJambSpan(
           : (dxPx / width) * 140;
       if (outCm < 1.8 || outCm > 26) continue;
       if (o.fwdCm !== null && pk.fwdCm !== null && o.fwdCm > pk.fwdCm + 30) continue;
-      return true;
+      if (outCm > maxGap) maxGap = outCm;
     }
-    return false;
+    return maxGap;
+  };
+
+  const hasStrongOuterPeak = (pk: Peak, all: readonly Peak[], side: 'L' | 'R'): boolean =>
+    maxOuterPeakGapCm(pk, all, side) >= 1.8;
+
+  const isReturnPanelDistinctFromOpening = (innerPk: Peak, outerPk: Peak, side: 'L' | 'R'): boolean => {
+    const inDir = side === 'L' ? 1 : -1;
+    const dIn = Math.max(4, Math.round(width * 0.012));
+    const bandSamples: [number, number, number][] = [];
+    const innerSamples: [number, number, number][] = [];
+    const nS = 10;
+    for (let k = 0; k < nS; k++) {
+      const y = yTopScan + ((k + 0.5) / nS) * (yBotScan - yTopScan);
+      const xIn = innerPk.x + innerPk.slope * (y - yRef);
+      const xOut = outerPk.x + outerPk.slope * (y - yRef);
+      const xBand = (xIn + xOut) * 0.5;
+      const xOpen = xIn + inDir * dIn;
+      if (xBand < 4 || xBand > width - 5 || xOpen < 4 || xOpen > width - 5) continue;
+      bandSamples.push(sampleAvgAt(xBand, y));
+      innerSamples.push(sampleAvgAt(xOpen, y));
+    }
+    if (bandSamples.length < 5) return false;
+    const medBand: [number, number, number] = [
+      medianOf(bandSamples.map((c) => c[0])),
+      medianOf(bandSamples.map((c) => c[1])),
+      medianOf(bandSamples.map((c) => c[2])),
+    ];
+    const medOpen: [number, number, number] = [
+      medianOf(innerSamples.map((c) => c[0])),
+      medianOf(innerSamples.map((c) => c[1])),
+      medianOf(innerSamples.map((c) => c[2])),
+    ];
+    return rgbDist(medBand, medOpen) >= 24;
   };
 
   interface PairCand {
@@ -751,8 +785,10 @@ export function detectDoorJambSpan(
   };
 
   for (let pass = 0; pass < 2; pass++) {
-    const chosenHasOuterL = hasStrongOuterPeak(chosen.L, leftPeaks, 'L');
-    const chosenHasOuterR = hasStrongOuterPeak(chosen.R, rightPeaks, 'R');
+    const outerGapL = maxOuterPeakGapCm(chosen.L, leftPeaks, 'L');
+    const outerGapR = maxOuterPeakGapCm(chosen.R, rightPeaks, 'R');
+    const chosenHasOuterL = outerGapL >= 1.8;
+    const chosenHasOuterR = outerGapR >= 1.8;
     const bothAlreadyInner = chosenHasOuterL && chosenHasOuterR;
     const maxStepCm = scene === 'ELEVATOR' && bothAlreadyInner ? 7.5 : 26;
 
@@ -765,7 +801,6 @@ export function detectDoorJambSpan(
         p.xR <= chosen.xR + 6 &&
         p.xR - p.xL < chosen.xR - chosen.xL - width * 0.010;
       if (!strictlyNarrower) continue;
-      if (insetCmL > maxStepCm || insetCmR > maxStepCm) continue;
 
       const movedL = insetPxL > width * 0.005 && insetCmL >= 1.8;
       const movedR = insetPxR > width * 0.005 && insetCmR >= 1.8;
@@ -776,6 +811,80 @@ export function detectDoorJambSpan(
       const symmetricStep = movedL && movedR;
       const oppPolL = movedL && p.L.signedLum * chosen.L.signedLum < 0;
       const oppPolR = movedR && p.R.signedLum * chosen.R.signedLum < 0;
+
+      const deltaFwdL =
+        p.L.fwdCm !== null && chosen.L.fwdCm !== null ? (p.L.fwdCm - chosen.L.fwdCm) * fwdSign : 0;
+      const deltaFwdR =
+        p.R.fwdCm !== null && chosen.R.fwdCm !== null ? (p.R.fwdCm - chosen.R.fwdCm) * fwdSign : 0;
+      const groundInsetCmL =
+        p.L.latCm !== null && chosen.L.latCm !== null ? p.L.latCm - chosen.L.latCm : insetCmL;
+      const groundInsetCmR =
+        p.R.latCm !== null && chosen.R.latCm !== null ? chosen.R.latCm - p.R.latCm : insetCmR;
+
+      // Deep recessed elevator/doorway casing (e.g. multi-bevel bronze/titanium front frame):
+      // front ornamental molding may have both + and - bevel lines (so polarity may or may not flip),
+      // yet the true inner door opening sits BOTH symmetrically inward AND physically deeper in the recess
+      // behind distinct return-wall panels on both sides.
+      const symmetricRecessStep =
+        symmetricStep &&
+        p.oppositePolarity &&
+        insetCmL >= 4.5 &&
+        insetCmR >= 4.5 &&
+        insetCmL <= 26 &&
+        insetCmR <= 26 &&
+        deltaFwdL >= 8 &&
+        deltaFwdR >= 8 &&
+        deltaFwdL <= 44 &&
+        deltaFwdR <= 44 &&
+        p.L.rawY < chosen.L.rawY - height * 0.018 &&
+        p.R.rawY < chosen.R.rawY - height * 0.018 &&
+        p.pairScore >= chosen.pairScore * 0.52 &&
+        ((oppPolL && oppPolR) ||
+          (isReturnPanelDistinctFromOpening(p.L, chosen.L, 'L') &&
+            isReturnPanelDistinctFromOpening(p.R, chosen.R, 'R')));
+
+      // Asymmetric casing repair (ELEVATOR only): one side is already at the inner jamb (has a wide
+      // >= 7.5 cm outer casing outside it) while the other side is stuck on a front outer trim groove
+      // (< 6 cm outer lip), and a strong opposite-polarity inner jamb sits behind a solid return panel.
+      const asymRepairL =
+        scene === 'ELEVATOR' &&
+        !symmetricStep &&
+        movedL &&
+        sameR &&
+        p.oppositePolarity &&
+        outerGapR >= 7.5 &&
+        outerGapL < 6.0 &&
+        insetCmL >= 6.5 &&
+        insetCmL <= 25 &&
+        Math.abs(insetCmL - outerGapR) <= 13 &&
+        p.L.score >= Math.max(48, chosen.L.score * 0.50) &&
+        (Math.abs(p.L.signedLum) >= 18 || p.L.meanStep >= 38) &&
+        Math.abs(deltaFwdL) <= 38 &&
+        p.depthGapCm <= Math.max(24, chosen.depthGapCm + 12) &&
+        p.pairScore >= chosen.pairScore * 0.52 &&
+        isReturnPanelDistinctFromOpening(p.L, chosen.L, 'L');
+      const asymRepairR =
+        scene === 'ELEVATOR' &&
+        !symmetricStep &&
+        movedR &&
+        sameL &&
+        p.oppositePolarity &&
+        outerGapL >= 7.5 &&
+        outerGapR < 6.0 &&
+        insetCmR >= 6.5 &&
+        insetCmR <= 25 &&
+        Math.abs(insetCmR - outerGapL) <= 13 &&
+        p.R.score >= Math.max(48, chosen.R.score * 0.50) &&
+        (Math.abs(p.R.signedLum) >= 18 || p.R.meanStep >= 38) &&
+        Math.abs(deltaFwdR) <= 38 &&
+        p.depthGapCm <= Math.max(24, chosen.depthGapCm + 12) &&
+        p.pairScore >= chosen.pairScore * 0.52 &&
+        isReturnPanelDistinctFromOpening(p.R, chosen.R, 'R');
+      const asymRepairStep = asymRepairL || asymRepairR;
+
+      const effMaxStepCm = symmetricRecessStep || asymRepairStep ? 26 : maxStepCm;
+      if (insetCmL > effMaxStepCm || insetCmR > effMaxStepCm) continue;
+
       // Same-polarity step-down (wall -> casing -> darker inner reveal) is symmetric on both sides
       const monoStepL =
         symmetricStep &&
@@ -792,14 +901,18 @@ export function detectDoorJambSpan(
         insetCmR <= 20 &&
         p.R.rawY >= chosen.R.rawY - height * 0.025;
 
-      const validStepL = sameL || oppPolL || monoStepL;
-      const validStepR = sameR || oppPolR || monoStepR;
+      const validStepL = sameL || oppPolL || monoStepL || symmetricRecessStep || asymRepairL;
+      const validStepR = sameR || oppPolR || monoStepR || symmetricRecessStep || asymRepairR;
       if (!validStepL || !validStepR) continue;
 
       // On elevators, never allow a single-sided step into an already-inner side or mismatched polarity
       if (scene === 'ELEVATOR') {
         if (!p.oppositePolarity) continue;
-        if (!symmetricStep && ((movedL && chosenHasOuterL && insetCmL > 7.5) || (movedR && chosenHasOuterR && insetCmR > 7.5))) {
+        if (
+          !symmetricStep &&
+          !asymRepairStep &&
+          ((movedL && chosenHasOuterL && insetCmL > 7.5) || (movedR && chosenHasOuterR && insetCmR > 7.5))
+        ) {
           continue;
         }
       }
@@ -809,20 +922,12 @@ export function detectDoorJambSpan(
       // already-inner front bevel to step straight back along the SAME vertical reveal wall
       // (ground lateral shift <= 4.5 cm), while blocking lateral/deep jumps off a half-open
       // door leaf into its rear edge.
-      const deltaFwdL =
-        p.L.fwdCm !== null && chosen.L.fwdCm !== null ? (p.L.fwdCm - chosen.L.fwdCm) * fwdSign : 0;
-      const deltaFwdR =
-        p.R.fwdCm !== null && chosen.R.fwdCm !== null ? (p.R.fwdCm - chosen.R.fwdCm) * fwdSign : 0;
-      const groundInsetCmL =
-        p.L.latCm !== null && chosen.L.latCm !== null ? p.L.latCm - chosen.L.latCm : insetCmL;
-      const groundInsetCmR =
-        p.R.latCm !== null && chosen.R.latCm !== null ? chosen.R.latCm - p.R.latCm : insetCmR;
-      const maxDeltaFwd = symmetricStep ? 38 : 32;
-      if (movedL) {
+      const maxDeltaFwd = symmetricRecessStep ? 44 : symmetricStep ? 38 : 32;
+      if (movedL && !symmetricRecessStep && !asymRepairL) {
         if (deltaFwdL > maxDeltaFwd) continue;
         if (chosenHasOuterL && (groundInsetCmL > 4.5 || deltaFwdL > 26)) continue;
       }
-      if (movedR) {
+      if (movedR && !symmetricRecessStep && !asymRepairR) {
         if (deltaFwdR > maxDeltaFwd) continue;
         if (chosenHasOuterR && (groundInsetCmR > 4.5 || deltaFwdR > 26)) continue;
       }
