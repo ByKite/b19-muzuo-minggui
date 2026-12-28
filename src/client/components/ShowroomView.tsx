@@ -12,7 +12,7 @@ import {
   RotateCcw,
   Send,
 } from 'lucide-react';
-import { MARKETS } from '../../shared/engine';
+import { hasSingaporeZoneAPaidInstall, MARKETS } from '../../shared/engine';
 import type {
   FurnitureMaster,
   Market,
@@ -91,9 +91,9 @@ const INQUIRY_QUICK_QUESTIONS: Record<InquiryCategory, readonly string[]> = {
     '日常怎么保养，热锅放桌面会留印吗？',
   ],
   DELIVERY: [
-    '能帮我送上楼并安装好吗？',
+    '这是实木吗，能帮我装好吗？',
+    '示例邮区 A 可以预约付费安装吗？费用怎么算？',
     '清迈山区 / 东马运费怎么核算？',
-    '新加坡只送楼下，上楼和安装另收多少？',
   ],
   FIT: [
     '我家电梯门 82 cm 拆腿能进吗？',
@@ -381,6 +381,7 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
   const safeConsumerDeliveryText = evaluation.requiresZoneInquiry
     ? localCopy.pendingZoneText
     : listing.purchaseHint;
+  const sgZoneAPaidInstall = hasSingaporeZoneAPaidInstall(service);
 
   const primaryCtaLabel = isComplianceBlocked
     ? localCopy.ctaBlocked
@@ -694,9 +695,16 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
                           className="min-w-0 flex-1 rounded-[var(--radius-md)] border border-[#7C5D43] bg-[#FFFDF7] px-2 py-1 text-[16px] text-[#1F211C] sm:text-[13px]"
                         />
                       ) : (
-                        <span className="min-w-0 flex-1 leading-snug text-[#5C5E55]">
-                          {safeConsumerDeliveryText}
-                        </span>
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="leading-snug text-[#5C5E55]">
+                            {safeConsumerDeliveryText}
+                          </div>
+                          {sgZoneAPaidInstall && (
+                            <Badge tone="pass" className="max-w-full whitespace-normal text-[11px] font-medium">
+                              Sample Postal Zone A · Paid assembly
+                            </Badge>
+                          )}
+                        </div>
                       )}
                       <button
                         type="button"
@@ -901,7 +909,19 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
                 <span className="font-medium text-[#1F211C]">拆腿分 {master.cartons.length} 箱发货</span>
               </div>
               <div className="border-t border-[#E5DFD2] pt-2 text-[12px] text-[#5C5E55]">
-                配送条款：{service.coverageSummaryZh}
+                <div>配送条款：{service.coverageSummaryZh}</div>
+                {service.zones.length > 1 && (
+                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                    {service.zones.map((z) => (
+                      <span
+                        key={z.zoneId}
+                        className="rounded-[var(--radius-sm)] border border-[#E2DCCF] bg-[#FFFDF7] px-2 py-0.5 text-[11px] text-[#3F4139]"
+                      >
+                        {z.labelZh}
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
 

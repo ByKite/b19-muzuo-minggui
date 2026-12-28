@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { app } from '../server';
-import { createInitialCatalog } from '../src/shared/engine';
+import { applySingaporeServiceStage, createInitialCatalog } from '../src/shared/engine';
 
 const data = createInitialCatalog();
 const master = data.masters[0], service = data.services[1], listing = data.listings[1];
@@ -40,6 +40,12 @@ describe('离线接口', () => {
       expect(evaluation.publishAllowed).toBe(mode === 'controlled');
       if (mode === 'naive-raw') expect(evaluation.issues[0].code).toBe('MAT_CONFLICT_SOLID_VS_VENEER');
     }
+    const sgStage2 = applySingaporeServiceStage(service, 'STAGE_2_ZONE_A_PAID_INSTALL');
+    const sg2Res = await post('draft-copy', { master, service: sgStage2, market: 'SG', mode: 'controlled' });
+    expect(sg2Res.status).toBe(200);
+    const sg2Body = await sg2Res.json();
+    expect(sg2Body.draft.purchaseHint).toContain('Sample Postal Zone A only');
+    expect(sg2Body.evaluation.publishAllowed).toBe(true);
     expect(fetch).not.toHaveBeenCalled();
   });
 

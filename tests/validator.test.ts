@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import {
-  CLIENT_CATALOG_TEMPLATE_JSON, MARKETS, RED_TEAM_META, applyRedTeamAttack,
-  createInitialCatalog, evaluateAllMarkets, evaluateMarketListing, parseImportedCatalogJson,
+  CLIENT_CATALOG_TEMPLATE_JSON, MARKETS, RED_TEAM_META, SG_STAGE2_ZONE_ID,
+  applyRedTeamAttack, applySingaporeServiceStage, cleanListing, createInitialCatalog,
+  draftControlledCopyLocal, evaluateAllMarkets, evaluateMarketListing,
+  getSingaporeServiceStage, hasSingaporeZoneAPaidInstall, parseImportedCatalogJson,
   restoreListingFromMaster, runBatchCatalogAudit, trialCustomerServiceReply,
   verifyDesignerSolidWoodLegs,
 } from '../src/shared/engine';
@@ -14,16 +16,68 @@ const evaluate = (changes: Partial<MarketListing>) => evaluateMarketListing(mast
 const blocks = (changes: Partial<MarketListing>) => evaluate(changes).issues.filter(i => i.severity === 'BLOCK');
 
 describe('四地上架审校', () => {
-  it('默认仅载入大赛 B19 测试商品 MY-DT-140；新加坡默认仅送楼下；待核运费不等于免运费', () => {
+  it('默认仅载入大赛 B19 测试商品 MY-DT-140；新加坡首版送至楼下且不含安装；待核运费不等于免运费', () => {
     expect(masters.map(m => m.sku)).toEqual(['MY-DT-140']);
     expect(sg.deliveryPoint).toBe('DOWNSTAIRS');
+    expect(sg.installation).toBe('NONE');
+    expect(sg.coverageSummaryZh).toBe('送至楼下，不含安装');
+    expect(getSingaporeServiceStage(sg)).toBe('STAGE_1_DOWNSTAIRS_ONLY');
+    expect(hasSingaporeZoneAPaidInstall(sg)).toBe(false);
     expect(page.purchaseHint).toContain('Ground-floor drop-off only');
+    expect(page.purchaseHint).toContain('Assembly not included');
     const audit = runBatchCatalogAudit(masters, services, listings);
     expect(audit).toMatchObject({ total: 4, publishable: 4, blocked: 0, zoneInquiries: 2 });
     for (const row of audit.rows) {
       expect(row.effectiveReviewState).toBe('APPROVED');
       if (row.market === 'TH' || row.market === 'MY') expect(row.freeShippingAllowed).toBe(false);
     }
+  });
+
+  it('新加坡第二版切换：仅示例邮区 A 可预约付费安装，其余三地 Δ0 且免费安装承诺仍被拦截', () => {
+    const baseline = evaluateAllMarkets(master, services, listings);
+    const sgStage2 = applySingaporeServiceStage(sg, 'STAGE_2_ZONE_A_PAID_INSTALL');
+    expect(sgStage2.deliveryPoint).toBe('DOWNSTAIRS');
+    expect(sgStage2.installation).toBe('PAID');
+    expect(sgStage2.coverageSummaryZh).toBe('送至楼下，示例邮区 A 可预约付费安装');
+    expect(hasSingaporeZoneAPaidInstall(sgStage2)).toBe(true);
+    expect(getSingaporeServiceStage(sgStage2)).toBe('STAGE_2_ZONE_A_PAID_INSTALL');
+    expect(sgStage2.zones.map(z => z.zoneId)).toContain(SG_STAGE2_ZONE_ID);
+
+    const sgStage2Copy = draftControlledCopyLocal(master, sgStage2, 'SG', 'controlled');
+    expect(sgStage2Copy.purchaseHint).toContain('Ground-floor drop-off only');
+    expect(sgStage2Copy.purchaseHint).toContain('Sample Postal Zone A only');
+
+    const sgStage2Listing = cleanListing(master, sgStage2, page.revision + 1, page.specImage.revision);
+    const updatedServices = services.map(s => (s.market === 'SG' ? sgStage2 : s));
+    const updatedListings = listings.map(l => (l.market === 'SG' ? sgStage2Listing : l));
+    const after = evaluateAllMarkets(master, updatedServices, updatedListings);
+
+    expect(after.SG.publishAllowed).toBe(true);
+    expect(after.SG.requiresZoneInquiry).toBe(false);
+    expect(after.SG.projectionDigest).not.toBe(baseline.SG.projectionDigest);
+    for (const other of ['CN', 'TH', 'MY'] as const) {
+      expect(after[other].projectionDigest).toBe(baseline[other].projectionDigest);
+      expect(after[other]).toStrictEqual(baseline[other]);
+    }
+
+    // 第二版仍仅限示例邮区 A 付费安装，任何“包安装 / Free assembly”承诺仍被 INST-01 拦截
+    for (const badClaim of ['Free assembly', 'Free installation', '包安装']) {
+      const blocked = evaluateMarketListing(master, sgStage2, { ...sgStage2Listing, purchaseHint: badClaim });
+      expect(blocked.publishAllowed).toBe(false);
+      expect(blocked.issues.some(i => i.code === 'INSTALL_PROMISE_CONFLICT' && i.ruleTag === 'INST-01')).toBe(true);
+    }
+
+    // 模拟官方演示复合问法：「这是实木吗，能帮我装好吗？」
+    const q = '这是实木吗，能帮我装好吗？';
+    const cnReply = trialCustomerServiceReply(master, services[0], q);
+    const sg1Reply = trialCustomerServiceReply(master, sg, q);
+    const sg2Reply = trialCustomerServiceReply(master, sgStage2, q);
+    const thReply = trialCustomerServiceReply(master, services[2], q);
+    expect(cnReply.replyZh).toContain('非整桌实木');
+    expect(cnReply.replyZh).toContain('含安装');
+    expect(sg1Reply.replyZh).toContain('送至楼下，不含安装');
+    expect(sg2Reply.replyZh).toContain('示例邮区 A 可预约付费安装');
+    expect(thReply.replyZh).toContain('清迈山区及普吉离岛待核实');
   });
 
   it('导入客户产品资料 JSON 后自动生成四地商品页并纳入全店批量巡检', () => {

@@ -2,7 +2,7 @@ import type {
   BuyerFaqStats, FurnitureMaster, IssueCode, Market, MarketGateEvaluation, MarketListing,
   RegionalService, Role, ValidationIssue, WorkflowTicket,
 } from '../types';
-import { axes, CARTON_REGION, glossaryTerm, MARKETS, needsInquiry } from './presets';
+import { axes, CARTON_REGION, glossaryTerm, MARKET_META, MARKETS, needsInquiry } from './presets';
 
 const rules: Record<IssueCode, readonly [string, Role, string]> = {
   MAT_CONFLICT_SOLID_VS_VENEER: ['MAT-01', 'DESIGNER', '贴面不能宣称为实木，请核对用料表。'],
@@ -174,13 +174,17 @@ export function evaluateAllMarkets(master: FurnitureMaster, services: readonly R
 
 export function trialCustomerServiceReply(master: FurnitureMaster, service: RegionalService, questionZh: string,
   stats: BuyerFaqStats = { fitInquiries: 0, materialInquiries: 0, deliveryInquiries: 0, unresolvedLog: [] }) {
-  const category = /电梯|进门|楼道|尺寸|放得下|搬|fit|lift/i.test(questionZh) ? 'FIT'
-    : /材质|木|贴面|桌腿|桌面|oak|wood/i.test(questionZh) ? 'MATERIAL' : 'DELIVERY';
+  const asksFit = /电梯|进门|楼道|尺寸|放得下|搬|fit|lift/i.test(questionZh);
+  const asksMaterial = /材质|木|贴面|桌腿|桌面|oak|wood|veneer/i.test(questionZh);
+  const asksDelivery = /安装|装好|送货|送至|配送|邮区|楼下|包邮|运费|delivery|install|assembly|postcode/i.test(questionZh);
+  const category = asksFit ? 'FIT' : asksMaterial ? 'MATERIAL' : 'DELIVERY';
   const { market } = service;
   const owner: Role = category === 'MATERIAL' ? 'DESIGNER' : 'LOGISTICS';
   const facts = master.materials.filter(m => !/桌面|桌腿/.test(questionZh) || questionZh.includes(m.partLabelZh));
-  const unresolved = category === 'FIT' || (category === 'DELIVERY' ? needsInquiry(service)
-    : !facts.length || facts.some(m => !glossaryTerm(m)));
+  const deliveryPending = needsInquiry(service);
+  const materialUnresolved = !facts.length || facts.some(m => !glossaryTerm(m));
+  const unresolved = category === 'FIT'
+    || (category === 'DELIVERY' ? deliveryPending : materialUnresolved || (asksDelivery && deliveryPending));
   const key = ({ MATERIAL: 'materialInquiries', FIT: 'fitInquiries', DELIVERY: 'deliveryInquiries' } as const)[category];
   const id = `${master.sku}-${market}-${category}-${stats[key] + 1}`;
   const ticket: WorkflowTicket | null = unresolved ? {
@@ -189,9 +193,15 @@ export function trialCustomerServiceReply(master: FurnitureMaster, service: Regi
   } : null;
   const faqStats: BuyerFaqStats = { ...stats, [key]: stats[key] + 1,
     unresolvedLog: unresolved ? [...stats.unresolvedLog, { id, market, category, questionZh, owner }] : stats.unresolvedLog };
+  const materialSummary = facts.map(m => `${m.partLabelZh}：${glossaryTerm(m)?.zh ?? '用料待设计师核准'}`).join('；') || '用料待设计师核准';
+  const asksSolid = /实木|原木|solid\s+(?:oak|wood)|real\s+oak/i.test(questionZh);
+  const hasVeneer = facts.some(m => m.construction === 'WOOD_VENEER');
+  const materialReply = asksSolid && hasVeneer ? `非整桌实木，${materialSummary}` : materialSummary;
+  const deliveryReply = service.coverageSummaryZh + (deliveryPending ? '。请提供邮编以核实运费和售后。' : '。');
   const replyZh = category === 'FIT' ? '请提供电梯门宽、轿厢尺寸、楼道转角和房门净宽，交配送主管复核。'
-    : category === 'DELIVERY' ? service.coverageSummaryZh + (unresolved ? '。请提供邮编以核实运费和售后。' : '。')
-    : facts.map(m => `${m.partLabelZh}：${glossaryTerm(m)?.zh ?? '用料待设计师核准'}`).join('；') || '用料待设计师核准。';
+    : category === 'DELIVERY' ? deliveryReply
+    : asksDelivery ? `${materialReply}。配送与安装（${MARKET_META[market].labelZh}）：${deliveryReply}`
+    : materialReply;
   return { category, replyZh, unresolved, owner, ticket, faqStats };
 }
 

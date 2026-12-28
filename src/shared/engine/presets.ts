@@ -172,6 +172,95 @@ export function verifyDesignerSolidWoodLegs(master: FurnitureMaster, verified: b
     m.partId === 'LEGS' ? material(master.sku, 'LEGS', verified ? 'SOLID_WOOD' : 'UNKNOWN') : m) };
 }
 
+export const SG_STAGE2_ZONE_ID = 'sg-zone-a-install';
+export type SingaporeServiceStage = 'STAGE_1_DOWNSTAIRS_ONLY' | 'STAGE_2_ZONE_A_PAID_INSTALL';
+
+export function hasSingaporeZoneAPaidInstall(service: RegionalService): boolean {
+  return (
+    service.market === 'SG' &&
+    service.installation === 'PAID' &&
+    service.zones.some((z) => z.zoneId === SG_STAGE2_ZONE_ID && z.coverage === 'COVERED')
+  );
+}
+
+export function getSingaporeServiceStage(service: RegionalService): SingaporeServiceStage {
+  return hasSingaporeZoneAPaidInstall(service)
+    ? 'STAGE_2_ZONE_A_PAID_INSTALL'
+    : 'STAGE_1_DOWNSTAIRS_ONLY';
+}
+
+export function buildSingaporeServiceStagePatch(
+  stage: SingaporeServiceStage,
+): Pick<
+  RegionalService,
+  'deliveryPoint' | 'installation' | 'coverageSummaryZh' | 'adaptationReasonZh' | 'zones'
+> {
+  if (stage === 'STAGE_2_ZONE_A_PAID_INSTALL') {
+    return {
+      deliveryPoint: 'DOWNSTAIRS',
+      installation: 'PAID',
+      coverageSummaryZh: '送至楼下，示例邮区 A 可预约付费安装',
+      adaptationReasonZh:
+        '新加坡第二版更新：保持送至楼下，仅示例邮区 A 可预约付费安装，其余邮区仍不含安装。',
+      zones: [
+        {
+          zoneId: 'sg-curb',
+          labelZh: '新加坡本岛楼下卸货点（不含安装）',
+          labelLocal: 'Ground-floor drop-off (assembly excluded)',
+          currency: 'SGD',
+          coverage: 'COVERED',
+          verification: 'VERIFIED',
+          freightMinor: 0,
+          extraFeeKnown: true,
+          noteZh: '其余邮区仅送至楼下，不含安装',
+        },
+        {
+          zoneId: SG_STAGE2_ZONE_ID,
+          labelZh: '示例邮区 A（可预约付费安装）',
+          labelLocal: 'Sample Postal Zone A (paid assembly by appointment)',
+          currency: 'SGD',
+          coverage: 'COVERED',
+          verification: 'VERIFIED',
+          freightMinor: 0,
+          extraFeeKnown: true,
+          noteZh: '仅示例邮区 A 可预约付费安装，费用按预约单确认',
+        },
+      ],
+    };
+  }
+  return {
+    deliveryPoint: 'DOWNSTAIRS',
+    installation: 'NONE',
+    coverageSummaryZh: '送至楼下，不含安装',
+    adaptationReasonZh: '新加坡首版规则：送至楼下，不含安装；如需上楼或特殊搬运请提前评估。',
+    zones: [
+      {
+        zoneId: 'sg-curb',
+        labelZh: '新加坡本岛楼下卸货点（不含安装）',
+        labelLocal: 'Ground-floor / lift-landing drop-off (assembly excluded)',
+        currency: 'SGD',
+        coverage: 'COVERED',
+        verification: 'VERIFIED',
+        freightMinor: 0,
+        extraFeeKnown: true,
+        noteZh: '标准配送至楼下卸货点，不含安装',
+      },
+    ],
+  };
+}
+
+export function applySingaporeServiceStage(
+  service: RegionalService,
+  stage: SingaporeServiceStage,
+): RegionalService {
+  if (service.market !== 'SG') return service;
+  return {
+    ...service,
+    ...buildSingaporeServiceStagePatch(stage),
+    revision: service.revision + 1,
+  };
+}
+
 function regionalService(sku: string, market: Market): RegionalService {
   const pending = market === 'TH' || market === 'MY';
   function zone(zoneId: string, labelZh: string, labelLocal: string, confirmed = true): ServiceZoneRule {
@@ -182,29 +271,35 @@ function regionalService(sku: string, market: Market): RegionalService {
       noteZh: !confirmed ? '路线和附加费待核实' : pending ? '可送，运费按地址询价' : '标准配送范围',
     };
   }
+  const sgStage1 = buildSingaporeServiceStagePatch('STAGE_1_DOWNSTAIRS_ONLY');
   const zones = {
     CN: [zone('cn-city', '国内主城区', '国内主城区')],
-    SG: [zone('sg-curb', '新加坡本岛楼下卸货点', 'Ground-floor / lift-landing drop-off')],
+    SG: sgStage1.zones,
     TH: [zone('bkk', '曼谷主城', 'กรุงเทพฯ'), zone('cnx', '清迈山区', 'เขตภูเขาเชียงใหม่', false),
       zone('hkt', '普吉离岛', 'เกาะนอกภูเก็ต', false)],
     MY: [zone('west', '西马主城', 'Bandar utama Semenanjung'), zone('sabah', '沙巴', 'Sabah', false),
       zone('sarawak', '砂拉越', 'Sarawak', false)],
   };
   const coverageSummaryZh = {
-    CN: '国内主城送货入户，含安装', SG: '仅送至楼下卸货点，入户搬楼与安装另计',
+    CN: '国内主城送货入户，含安装', SG: sgStage1.coverageSummaryZh,
     TH: '曼谷主城可送，清迈山区及普吉离岛待核实', MY: '西马主城可送，东马沙巴、砂拉越跨海配送待核实',
   }[market];
   return {
     ruleId: `${sku}-${market}`, sku, market, revision: 1, coverageSummaryZh,
-    deliveryPoint: pending ? 'PENDING_ZONE' : market === 'SG' ? 'DOWNSTAIRS' : 'ROOM_OF_CHOICE',
-    installation: market === 'CN' ? 'INCLUDED' : market === 'SG' ? 'PAID' : 'UNKNOWN',
+    deliveryPoint: pending ? 'PENDING_ZONE' : market === 'SG' ? sgStage1.deliveryPoint : 'ROOM_OF_CHOICE',
+    installation: market === 'CN' ? 'INCLUDED' : market === 'SG' ? sgStage1.installation : 'UNKNOWN',
     verification: pending ? 'PENDING' : 'VERIFIED', afterSalesKnown: !pending,
     priceDisplay: (
       {
         'MY-DT-140': { CN: '¥3,680', SG: 'S$799', TH: '฿19,800', MY: 'RM 2,490' },
       }[sku] ?? { CN: '¥3,680', SG: 'S$799', TH: '฿19,800', MY: 'RM 2,490' }
     )[market],
-    zones: zones[market], adaptationReasonZh: pending ? '偏远地区附加费待核实，下单前需按邮编询价。' : coverageSummaryZh,
+    zones: zones[market],
+    adaptationReasonZh: pending
+      ? '偏远地区附加费待核实，下单前需按邮编询价。'
+      : market === 'SG'
+        ? sgStage1.adaptationReasonZh
+        : coverageSummaryZh,
   };
 }
 
@@ -232,6 +327,7 @@ export function draftControlledCopyLocal(master: FurnitureMaster, service: Regio
   const install = service.installation === 'INCLUDED';
   const room = service.deliveryPoint === 'ROOM_OF_CHOICE';
   const downstairs = service.deliveryPoint === 'DOWNSTAIRS';
+  const sgZoneAPaidInstall = hasSingaporeZoneAPaidInstall(service);
   const length = master.finished.lengthMm / 10;
   const copy: Record<Market, Copy> = {
     CN: {
@@ -245,8 +341,10 @@ export function draftControlledCopyLocal(master: FurnitureMaster, service: Regio
       title: `MUYE ${solidTop ? `Dining Table with ${name} Top` : `${name} Dining Table`} ${length}`,
       specText: `Assembled ${dim} · ${count} Cartons`,
       purchaseHint: inquiry ? 'Send your postcode to check delivery fees and after-sales coverage.'
-        : `${room ? 'Lift-accessible room delivery included.' : downstairs ? 'Ground-floor drop-off only. Lift or stair carry-up requires assessment.' : 'Doorstep drop-off.'} ${
-          install ? 'Assembly included.' : service.installation === 'PAID' ? 'Assembly costs extra.' : 'Check assembly options.'}`,
+        : sgZoneAPaidInstall
+          ? `${room ? 'Lift-accessible room delivery included.' : downstairs ? 'Ground-floor drop-off only.' : 'Doorstep drop-off.'} Paid assembly available by appointment in Sample Postal Zone A only.`
+          : `${room ? 'Lift-accessible room delivery included.' : downstairs ? 'Ground-floor drop-off only.' : 'Doorstep drop-off.'} ${
+            install ? 'Assembly included.' : service.installation === 'PAID' ? 'Paid assembly costs extra.' : 'Assembly not included.'}`,
       sceneStory: `Allow room around the ${length} cm table to pull out a chair.`,
     },
     TH: {

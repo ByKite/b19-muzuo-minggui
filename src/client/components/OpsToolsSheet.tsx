@@ -12,14 +12,18 @@ import {
   Upload,
 } from 'lucide-react';
 import {
+  buildSingaporeServiceStagePatch,
   cleanListing,
   CLIENT_CATALOG_TEMPLATE_JSON,
   CONTROLLED_GLOSSARY,
   evaluateMarketListing,
+  getSingaporeServiceStage,
+  hasSingaporeZoneAPaidInstall,
   MARKETS,
   RED_TEAM_META,
   runBatchCatalogAudit,
   trialCustomerServiceReply,
+  type SingaporeServiceStage,
 } from '../../shared/engine';
 import type {
   BuyerFaqStats,
@@ -35,6 +39,7 @@ import type {
 } from '../../shared/types';
 import { Badge } from './ui/badge';
 import { Button } from './ui/button';
+import { SegmentedControl } from './ui/segmented-control';
 import {
   Select,
   SelectContent,
@@ -126,6 +131,10 @@ const DELIVERY_OPTIONS: readonly {
 
 const CS_TRIAL_SAMPLES = [
   {
+    label: '买家复合追问：这是实木吗，能帮我装好吗？',
+    text: '这是实木吗，能帮我装好吗？',
+  },
+  {
     label: '违规试答 1：向新加坡买家承诺整桌全实木',
     text: 'Hi! Yes, this dining table is 100% solid oak wood throughout, very heavy and natural.',
   },
@@ -183,6 +192,13 @@ export const OpsToolsSheet: React.FC<OpsToolsSheetProps> = ({
   const skuListings = listings.filter((l) => l.sku === activeSku);
   const currentService = skuServices.find((s) => s.market === activeMarket)!;
   const currentListing = skuListings.find((l) => l.market === activeMarket)!;
+  const sgService = skuServices.find((s) => s.market === 'SG')!;
+  const sgStage = getSingaporeServiceStage(sgService);
+  const sgZoneAEnabled = hasSingaporeZoneAPaidInstall(sgService);
+
+  const handleSelectSgStage = (stage: SingaporeServiceStage) => {
+    onUpdateRegionalService('SG', buildSingaporeServiceStagePatch(stage));
+  };
 
   const isSpecTampered = currentListing.specImage.observedCartonCount !== master.cartons.length;
   const openTickets = tickets.filter((t) => t.status === 'OPEN');
@@ -383,6 +399,29 @@ export const OpsToolsSheet: React.FC<OpsToolsSheetProps> = ({
                 </Switch.Root>
               </label>
 
+              <label className="flex cursor-pointer items-center justify-between gap-3 rounded-[var(--radius-md)] border border-[#EAE4D7] bg-[#FAF8F3] px-3 py-2.5">
+                <div>
+                  <div className="text-[12.5px] font-medium text-[#1F211C]">
+                    新加坡服务更新：示例邮区 A 可预约付费安装
+                  </div>
+                  <div className="text-[11.5px] text-[#5C5E55]">
+                    开启后新加坡切换至第二版条款，中/泰/马三地自动保持不受影响（Δ0）
+                  </div>
+                </div>
+                <Switch.Root
+                  checked={sgZoneAEnabled}
+                  onCheckedChange={(checked) =>
+                    handleSelectSgStage(
+                      checked ? 'STAGE_2_ZONE_A_PAID_INSTALL' : 'STAGE_1_DOWNSTAIRS_ONLY',
+                    )
+                  }
+                  aria-label="切换新加坡示例邮区 A 付费安装规则"
+                  className="relative h-5 w-9 shrink-0 cursor-pointer rounded-full bg-[#D6D0C3] transition-colors data-[state=checked]:bg-[#23533A]"
+                >
+                  <Switch.Thumb className="block h-4 w-4 translate-x-0.5 rounded-full bg-[#FFFDF7] shadow transition-transform data-[state=checked]:translate-x-[18px]" />
+                </Switch.Root>
+              </label>
+
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                 <Button
                   variant={isSpecTampered ? 'danger' : 'secondary'}
@@ -447,53 +486,112 @@ export const OpsToolsSheet: React.FC<OpsToolsSheetProps> = ({
                   return (
                     <div
                       key={mkt}
-                      className="flex flex-col gap-2 rounded-[var(--radius-lg)] border border-[#DFD9CC] bg-[#FFFDF7] p-3 sm:flex-row sm:items-center sm:justify-between"
+                      className="rounded-[var(--radius-lg)] border border-[#DFD9CC] bg-[#FFFDF7] p-3"
                     >
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-2">
-                          <span className="text-[13.5px] font-semibold text-[#1F211C]">
-                            {MARKET_NAME_ZH[mkt]}
-                          </span>
-                          <Badge tone={isPending ? 'warn' : 'pass'}>
-                            {isPending ? '含待核分区' : '已核实'}
-                          </Badge>
-                          <span className="font-mono-tech text-[12px] text-[#7C5D43]">
-                            {srv.priceDisplay}
-                          </span>
+                      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-[13.5px] font-semibold text-[#1F211C]">
+                              {MARKET_NAME_ZH[mkt]}
+                            </span>
+                            <Badge tone={isPending ? 'warn' : 'pass'}>
+                              {isPending ? '含待核分区' : '已核实'}
+                            </Badge>
+                            {mkt === 'SG' && sgZoneAEnabled && (
+                              <Badge tone="pass">第二版 · 示例邮区 A</Badge>
+                            )}
+                            <span className="font-mono-tech text-[12px] text-[#7C5D43]">
+                              {srv.priceDisplay}
+                            </span>
+                          </div>
+                          <div className="mt-0.5 text-[12px] text-[#5C5E55]">
+                            {srv.coverageSummaryZh}
+                          </div>
                         </div>
-                        <div className="mt-0.5 text-[12px] text-[#5C5E55]">
-                          {srv.coverageSummaryZh}
+
+                        <div className="w-full shrink-0 sm:w-[168px]">
+                          <Select
+                            disabled={isPending}
+                            value={srv.deliveryPoint}
+                            onValueChange={(val) => {
+                              const dp = val as DeliveryPoint;
+                              const chosen = DELIVERY_OPTIONS.find((o) => o.value === dp);
+                              if (mkt === 'SG' && dp === 'DOWNSTAIRS') {
+                                handleSelectSgStage(sgStage);
+                                return;
+                              }
+                              onUpdateRegionalService(mkt, {
+                                deliveryPoint: dp,
+                                coverageSummaryZh: chosen?.summaryZh ?? srv.coverageSummaryZh,
+                                ...(mkt === 'SG' && dp !== 'DOWNSTAIRS'
+                                  ? {
+                                      installation: dp === 'ROOM_OF_CHOICE' ? 'INCLUDED' : 'NONE',
+                                      zones: buildSingaporeServiceStagePatch('STAGE_1_DOWNSTAIRS_ONLY').zones,
+                                    }
+                                  : {}),
+                              });
+                            }}
+                          >
+                            <SelectTrigger
+                              size="sm"
+                              aria-label={`设置${MARKET_NAME_ZH[mkt]}送达方式`}
+                            >
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {DELIVERY_OPTIONS.map((opt) => (
+                                <SelectItem key={opt.value} value={opt.value}>
+                                  {opt.label}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
                         </div>
                       </div>
 
-                      <div className="w-full shrink-0 sm:w-[168px]">
-                        <Select
-                          disabled={isPending}
-                          value={srv.deliveryPoint}
-                          onValueChange={(val) => {
-                            const dp = val as DeliveryPoint;
-                            const chosen = DELIVERY_OPTIONS.find((o) => o.value === dp);
-                            onUpdateRegionalService(mkt, {
-                              deliveryPoint: dp,
-                              coverageSummaryZh: chosen?.summaryZh ?? srv.coverageSummaryZh,
-                            });
-                          }}
-                        >
-                          <SelectTrigger
+                      {mkt === 'SG' && (
+                        <div className="mt-3 space-y-2 border-t border-[#EAE5D9] pt-2.5">
+                          <div className="flex flex-wrap items-center justify-between gap-1.5">
+                            <span className="text-[12px] font-medium text-[#1F211C]">
+                              新加坡服务条款阶段切换
+                            </span>
+                            <span className="text-[11px] text-[#6B6B63]">
+                              仅作用于新加坡，其余三地不受影响
+                            </span>
+                          </div>
+                          <SegmentedControl
+                            ariaLabel="切换新加坡服务条款阶段"
+                            value={sgStage}
+                            onValueChange={handleSelectSgStage}
                             size="sm"
-                            aria-label={`设置${MARKET_NAME_ZH[mkt]}送达方式`}
-                          >
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {DELIVERY_OPTIONS.map((opt) => (
-                              <SelectItem key={opt.value} value={opt.value}>
-                                {opt.label}
-                              </SelectItem>
+                            fullWidth
+                            options={[
+                              {
+                                value: 'STAGE_1_DOWNSTAIRS_ONLY',
+                                label: '首版 · 不含安装',
+                              },
+                              {
+                                value: 'STAGE_2_ZONE_A_PAID_INSTALL',
+                                label: '第二版 · 邮区 A 付费安装',
+                              },
+                            ]}
+                          />
+                          <div className="flex flex-wrap gap-1.5 pt-0.5">
+                            {srv.zones.map((z) => (
+                              <span
+                                key={z.zoneId}
+                                className={`inline-flex items-center rounded-[var(--radius-sm)] border px-2 py-0.5 text-[11.5px] ${
+                                  z.zoneId === 'sg-zone-a-install'
+                                    ? 'border-[#23533A]/35 bg-[#EDF4EF] font-medium text-[#23533A]'
+                                    : 'border-[#E2DCCF] bg-[#FAF7F0] text-[#5C5E55]'
+                                }`}
+                              >
+                                {z.labelZh}
+                              </span>
                             ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   );
                 })}

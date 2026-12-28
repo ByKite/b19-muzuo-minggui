@@ -10,7 +10,7 @@ import {
   FolderUp,
   RotateCcw,
 } from 'lucide-react';
-import { MARKETS } from '../../shared/engine';
+import { hasSingaporeZoneAPaidInstall, MARKETS } from '../../shared/engine';
 import type {
   FurnitureMaster,
   Market,
@@ -271,18 +271,24 @@ export const FourMarketMatrix: React.FC<FourMarketMatrixProps> = ({
 
     // delivery
     const issue = blockIssues.find((i) => i.field === 'purchaseHint' || i.field === 'service');
+    const sgZoneAPaid = hasSingaporeZoneAPaidInstall(service);
     return (
       <div className="space-y-1.5">
         <div className="flex flex-wrap items-center gap-1.5 text-[12px] font-medium text-[#1F211C]">
           <span>{DELIVERY_POINT_ZH[service.deliveryPoint]}</span>
           <span className="text-[#BFB8A9]">·</span>
-          <span>{INSTALL_ZH[service.installation]}</span>
+          <span>{sgZoneAPaid ? '示例邮区 A 可预约付费安装' : INSTALL_ZH[service.installation]}</span>
         </div>
         <div className="text-[12px] leading-snug text-[#5C5E55]">
           {ev.requiresZoneInquiry && !issue
             ? '部分跨海或偏远分区待核实，买家端已隐藏包邮字样'
             : listing.purchaseHint}
         </div>
+        {sgZoneAPaid && !issue && (
+          <Badge tone="pass" className="max-w-full whitespace-normal text-[11px]">
+            第二版 · 仅示例邮区 A 可预约付费安装
+          </Badge>
+        )}
         {issue && (
           <button
             type="button"
@@ -496,9 +502,11 @@ export const FourMarketMatrix: React.FC<FourMarketMatrixProps> = ({
                       <div className="mt-1.5 flex items-center justify-between gap-1.5">
                         {getMarketStatusBadge(mkt)}
                         {evaluations[mkt].publishAllowed &&
-                          evaluations[mkt].projectionDigest === baselineDigests[mkt] && (
+                          (evaluations[mkt].projectionDigest === baselineDigests[mkt] ? (
                             <span className="text-[11px] font-normal text-[#6B6B63]">未受影响</span>
-                          )}
+                          ) : (
+                            <span className="text-[11px] font-medium text-[#23533A]">已独立更新</span>
+                          ))}
                       </div>
                     </th>
                   ))}
@@ -621,7 +629,9 @@ export const FourMarketMatrix: React.FC<FourMarketMatrixProps> = ({
                   <span className="text-[12px] text-[#5C5E55]">
                     {inspectedEval.projectionDigest === baselineDigests[inspectMarket]
                       ? '与主档基线完全一致（未受他国改动影响）'
-                      : '当前站点存在已修改或待复核内容'}
+                      : inspectedEval.publishAllowed
+                        ? '已按新条款独立更新并通过审校（他国未受影响）'
+                        : '当前站点存在冲突或待复核内容'}
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
@@ -709,11 +719,35 @@ export const FourMarketMatrix: React.FC<FourMarketMatrixProps> = ({
                     <strong className="text-[#1F211C]">
                       {DELIVERY_POINT_ZH[inspectedService.deliveryPoint]}
                     </strong>{' '}
-                    · {INSTALL_ZH[inspectedService.installation]}
+                    ·{' '}
+                    {hasSingaporeZoneAPaidInstall(inspectedService)
+                      ? '示例邮区 A 可预约付费安装'
+                      : INSTALL_ZH[inspectedService.installation]}
                   </div>
                   <div>覆盖说明：{inspectedService.coverageSummaryZh}</div>
                   <div>本地化说明：{inspectedService.adaptationReasonZh}</div>
                 </div>
+                {inspectedService.zones.length > 0 && (
+                  <div className="mt-2.5 space-y-1.5 border-t border-[#E5DFD2] pt-2.5">
+                    <div className="text-[11.5px] font-medium text-[#5C5E55]">分区明细</div>
+                    <div className="space-y-1">
+                      {inspectedService.zones.map((z) => (
+                        <div
+                          key={z.zoneId}
+                          className="flex items-start justify-between gap-2 rounded-[var(--radius-sm)] border border-[#E5DFD2] bg-[#FFFDF7] px-2.5 py-1.5 text-[12px]"
+                        >
+                          <div className="min-w-0">
+                            <div className="font-medium text-[#1F211C]">{z.labelZh}</div>
+                            <div className="text-[11px] text-[#6B6B63]">{z.noteZh}</div>
+                          </div>
+                          <Badge tone={z.coverage === 'COVERED' ? 'pass' : 'warn'}>
+                            {z.coverage === 'COVERED' ? '已核实' : '待核实'}
+                          </Badge>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           </SheetContent>
