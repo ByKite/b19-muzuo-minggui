@@ -67,15 +67,21 @@ export const SpecSheetPreviewSvg: React.FC<SpecSheetPreviewSvgProps> = ({
   const category: ProductCategory = master.category ?? 'TABLE';
   const isRound = master.shape === 'ROUND' || master.shape === 'CYLINDRICAL';
 
-  const lMm = Math.max(100, master.finished.lengthMm);
-  const wMm = Math.max(100, master.finished.widthMm);
-  const hMm = Math.max(100, master.finished.heightMm);
-  const diamMm = isRound ? Math.max(100, master.diameterMm ?? Math.max(lMm, wMm)) : null;
+  const rawLMm = Math.max(1, master.finished.lengthMm);
+  const rawWMm = Math.max(1, master.finished.widthMm);
+  const rawHMm = Math.max(1, master.finished.heightMm);
+  const rawDiamMm = isRound ? Math.max(1, master.diameterMm ?? Math.max(rawLMm, rawWMm)) : null;
+  const lMm = Math.max(100, rawLMm);
+  const wMm = Math.max(100, rawWMm);
+  const hMm = Math.max(100, rawHMm);
+  const diamMm = isRound ? Math.max(100, rawDiamMm ?? Math.max(lMm, wMm)) : null;
   const seatHMm = master.seatHeightMm ?? null;
+  const hasThinAxis = rawLMm < 100 || rawWMm < 100 || rawHMm < 100;
 
-  const lText = diamMm ? `Φ${formatCm(diamMm)}` : formatCm(lMm);
-  const wText = diamMm ? `Φ${formatCm(diamMm)}` : formatCm(wMm);
-  const hText = formatCm(hMm);
+  // Dimension text MUST always reflect authentic master mm (never clamped!)
+  const lText = rawDiamMm ? `Φ${formatCm(rawDiamMm)}` : formatCm(rawLMm);
+  const wText = rawDiamMm ? `Φ${formatCm(rawDiamMm)}` : formatCm(rawWMm);
+  const hText = formatCm(rawHMm);
 
   // Unified true-aspect scale mapping real L / W / H into front (y: 30..80) and plan (y: 96..152) boxes
   const drawingLeft = 40;
@@ -596,7 +602,7 @@ export const SpecSheetPreviewSvg: React.FC<SpecSheetPreviewSvgProps> = ({
       >
         {/* Subtle technical title tag */}
         <text x="6" y="10" fontSize="7.5" fontFamily="var(--sans)" fill="#787870">
-          {CATEGORY_LABEL_ZH[category]} · 单位 cm
+          {CATEGORY_LABEL_ZH[category]} · 单位 cm{hasThinAxis ? ' · 薄边保底加粗显示' : ''}
         </text>
 
         {/* Top length / diameter dimension line */}

@@ -93,7 +93,9 @@ export const DimensionField: React.FC<DimensionFieldProps> = ({
     const rounded = Math.round(parsed * 10) / 10;
     setDraft(String(rounded));
     setErrorMsg(null);
-    onChangeCm(rounded);
+    if (valueCm === null || Math.abs(rounded - valueCm) > 1e-6) {
+      onChangeCm(rounded);
+    }
   };
 
   const sourceTag =

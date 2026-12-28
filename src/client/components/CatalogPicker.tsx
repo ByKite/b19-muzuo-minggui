@@ -78,7 +78,8 @@ export const CatalogPicker: React.FC<CatalogPickerProps> = ({
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return masters.filter((m) => {
+    const includeSlideTag = q.startsWith('s') || q.startsWith('p');
+    const matched = masters.filter((m) => {
       if (seriesFilter !== 'ALL' && (m.seriesCode || 'OTHER') !== seriesFilter) return false;
       if (riskFilter === 'BLOCK' && !hasBlockFlag(m)) return false;
       if (riskFilter === 'MAT02' && !hasAmbiguousSpecies(m)) return false;
@@ -90,12 +91,21 @@ export const CatalogPicker: React.FC<CatalogPickerProps> = ({
         m.designNameEn,
         m.seriesNameZh ?? '',
         m.rawMaterialText ?? '',
-        m.sourcePrintedPage ?? '',
-        m.sourceSlide ? `s${String(m.sourceSlide).padStart(3, '0')}` : '',
+        includeSlideTag ? (m.sourcePrintedPage ?? '') : '',
+        includeSlideTag && m.sourceSlide ? `s${String(m.sourceSlide).padStart(3, '0')}` : '',
       ]
         .join(' ')
         .toLowerCase();
       return hay.includes(q);
+    });
+    if (!q) return matched;
+    return [...matched].sort((a, b) => {
+      const aSku = a.sku.toLowerCase().includes(q) ? 0 : 1;
+      const bSku = b.sku.toLowerCase().includes(q) ? 0 : 1;
+      if (aSku !== bSku) return aSku - bSku;
+      const aName = a.designNameZh.toLowerCase().includes(q) ? 0 : 1;
+      const bName = b.designNameZh.toLowerCase().includes(q) ? 0 : 1;
+      return aName - bName;
     });
   }, [masters, query, seriesFilter, riskFilter]);
 
@@ -167,10 +177,10 @@ export const CatalogPicker: React.FC<CatalogPickerProps> = ({
         </span>
         {activeBlocked && (
           <span
-            aria-label="原册存在阻断错漏"
+            aria-label="原册存在高风险待核项"
             className="inline-flex items-center rounded bg-[#B8352B] px-1.5 py-0.5 text-[10.5px] font-semibold text-[#FFFDF7]"
           >
-            异常
+            待核
           </span>
         )}
         <span className="inline-flex shrink-0 items-center gap-1 rounded bg-[#FFFDF7]/14 px-1.5 py-0.5 text-[11px] font-medium text-[#F3F0E8]">
@@ -187,19 +197,35 @@ export const CatalogPicker: React.FC<CatalogPickerProps> = ({
         >
           <div className="space-y-3">
             {/* Search input */}
-            <div className="relative">
-              <Search
-                className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#787870]"
-                aria-hidden="true"
-              />
-              <input
-                type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="搜款名、英文名、货号、木种或页码（如 棕悦 / Walnut / A-AZ-004 / 沙比利）"
-                aria-label="搜索商品目录"
-                className="w-full rounded-[var(--radius-md)] border border-[#CFC8B9] bg-[#FFFDF7] py-2 pr-3 pl-9 text-[14px] text-[#1F211C] placeholder:text-[#8E8A80] focus:border-[#1F2A22] focus:outline-none"
-              />
+            <div className="flex items-center gap-2">
+              <div className="relative flex-1">
+                <Search
+                  className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#787870]"
+                  aria-hidden="true"
+                />
+                <input
+                  type="search"
+                  autoFocus
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="搜款名、英文名、货号或木种（如 AZ-004 / 棕悦 / Walnut / AY-001）"
+                  aria-label="搜索商品目录"
+                  className="w-full rounded-[var(--radius-md)] border border-[#CFC8B9] bg-[#FFFDF7] py-2 pr-3 pl-9 text-[14px] text-[#1F211C] placeholder:text-[#8E8A80] focus:border-[#1F2A22] focus:outline-none"
+                />
+              </div>
+              {(query || riskFilter !== 'ALL' || seriesFilter !== 'ALL') && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQuery('');
+                    setRiskFilter('ALL');
+                    setSeriesFilter('ALL');
+                  }}
+                  className="btn-press shrink-0 cursor-pointer rounded-[var(--radius-md)] border border-[#CFC8B9] bg-[#FAF8F2] px-2.5 py-2 text-[12px] font-medium text-[#545249] hover:bg-[#EFECE3]"
+                >
+                  清空筛选
+                </button>
+              )}
             </div>
 
             {/* Quick risk filters */}
@@ -207,7 +233,7 @@ export const CatalogPicker: React.FC<CatalogPickerProps> = ({
               {(
                 [
                   ['ALL', `全部 ${masters.length}`],
-                  ...(blockCount > 0 ? [['BLOCK', `原册阻断错漏 (${blockCount})`] as const] : []),
+                  ...(blockCount > 0 ? [['BLOCK', `高风险待核 (${blockCount})`] as const] : []),
                   ...(mat02Count > 0 ? [['MAT02', `缺具体木种 (${mat02Count})`] as const] : []),
                   ...(featuredCount > 0 ? [['FEATURED', `主推款 ★ (${featuredCount})`] as const] : []),
                 ] as const

@@ -187,18 +187,8 @@ export const App: React.FC = () => {
     [currentMaster, measurements, effectiveCarryMode],
   );
 
-  // Showroom reflects the currently selected catalog SKU
-  const showroomFitReport = useMemo(
-    () =>
-      evaluateFullRoute(
-        currentMaster,
-        measurements,
-        currentMaster.detachableLegs && currentMaster.cartons.length > 1
-          ? 'SPLIT_CARTONS'
-          : 'WHOLE_TABLE',
-      ),
-    [currentMaster, measurements],
-  );
+  // Showroom shares the active carry mode with Fit Check so status never contradicts across tabs
+  const showroomFitReport = fitReport;
 
   const showroomFitSummary: ShowroomFitSummary = useMemo(() => {
     const bn = showroomFitReport.bottleneckScene
@@ -555,7 +545,7 @@ export const App: React.FC = () => {
       if (firstSku) setActiveSku(firstSku);
       toast(
         `已导入 ${summary.importedCount} 款客户产品主档${
-          summary.blockFlagCount > 0 ? `，自动检出 ${summary.blockFlagCount} 项原册阻断错漏` : ''
+          summary.blockFlagCount > 0 ? `，自动检出 ${summary.blockFlagCount} 项原册高风险待核项` : ''
         }`,
       );
       return { ok: true, summary };
@@ -600,8 +590,24 @@ export const App: React.FC = () => {
     setListings((prev) =>
       prev.map((item) => {
         if (item.sku !== currentMaster.sku) return item;
-        const srv = updatedServicesMap[item.market];
-        return cleanListing(updatedMaster, srv, item.revision + 1, item.specImage.revision + 1);
+        const oldSrv = currentServicesMap[item.market];
+        const newSrv = updatedServicesMap[item.market];
+        const prevDefault = cleanListing(currentMaster, oldSrv, item.revision, item.specImage.revision);
+        const prevSafe = cleanListing(currentMaster, oldSrv, item.revision, item.specImage.revision, { useSafeTitle: true });
+        const userEditedTitle = item.title !== prevDefault.title && item.title !== prevSafe.title;
+        const userEditedHint = item.purchaseHint !== prevDefault.purchaseHint;
+        const regenerated = cleanListing(
+          updatedMaster,
+          newSrv,
+          item.revision + 1,
+          item.specImage.revision + 1,
+          { useSafeTitle: item.title === prevSafe.title },
+        );
+        return {
+          ...regenerated,
+          title: userEditedTitle ? item.title : regenerated.title,
+          purchaseHint: userEditedHint ? item.purchaseHint : regenerated.purchaseHint,
+        };
       }),
     );
     toast(`已切换规格：${variant.labelZh}`);

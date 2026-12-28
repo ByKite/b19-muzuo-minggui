@@ -53,8 +53,17 @@ function detectSpeciesInClaim(claim: string): Species | null {
   return null;
 }
 const shipping = /包邮|免运费|免费(?:配送|送货)|\bfree\s+(?:shipping|delivery)\b|ส่งฟรี|penghantaran\s+percuma/giu;
-const installation = /包安装|含安装|免费安装|\bfree\s+(?:installation|assembly)\b|ติดตั้งฟรี|pemasangan\s+percuma/giu;
-const cartons = /(\d+)\s*(?:箱|cartons?\b|boxes\b|box\b|กล่อง|kotak\b)|(?:cartons?|boxes|箱数|kotak)\s*[:：]\s*(\d+)/giu;
+const installation = /包安装|含安装|免费安装|\bfree\s+(?:installation|install|assembly|setup)\b|\b(?:installation|assembly)\s+included\b|\bincludes?\s+(?:free\s+)?(?:installation|assembly)\b|ติดตั้งฟรี|pemasangan\s+percuma/giu;
+const upstairsDelivery = /送货上楼|送货入户|\b(?:deliver|delivery)\s+(?:upstairs|into\s+your\s+room|to\s+(?:your\s+)?(?:room|apartment|flat))\b/giu;
+const seatHeightClaim = /(?:座高|坐高|\bseat\s*height\b|\bSH\b)\s*[:：]?\s*(\d{1,4}(?:\.\d{1,2})?)\s*(mm|cm|毫米|厘米)?/giu;
+const zhCartonDigits: Record<string, number> = {
+  一: 1, 二: 2, 两: 2, 兩: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10,
+};
+const cartons = /(\d+|[一二两兩三四五六七八九十])\s*(?:箱(?!边?柜|架|桌|椅|凳|抽)|cartons?\b|boxes\b|box\b|กล่อง|kotak\b)|(?:cartons?|boxes|箱数|kotak)\s*[:：]\s*(\d+|[一二两兩三四五六七八九十])/giu;
+function parseCartonCountToken(token: string | undefined): number {
+  if (!token) return NaN;
+  return /^\d+$/.test(token) ? Number(token) : (zhCartonDigits[token] ?? NaN);
+}
 const axis = String.raw`(\d{1,8}(?:\.\d{1,6})?)\s*(mm|cm|毫米|厘米|มม\.?|ซม\.?|inches|inch|in\b|")?`;
 const dimensions = new RegExp([axis, axis, axis].join(String.raw`\s*[x×*]\s*`), 'giu');
 const roundDimensions = new RegExp(String.raw`[ΦØ⌀]\s*${axis}\s*[x×*]\s*${axis}`, 'giu');
@@ -62,8 +71,9 @@ const roundDimensions = new RegExp(String.raw`[ΦØ⌀]\s*${axis}\s*[x×*]\s*${a
 export function parseSpecText(raw: string) {
   const { text } = normalized(raw);
   const match = [...text.matchAll(cartons)][0];
+  const parsedCount = match ? parseCartonCountToken(match[1] ?? match[2]) : NaN;
   const dimension = text.match(dimensions)?.[0] ?? text.match(roundDimensions)?.[0];
-  return { count: match ? Number(match[1] ?? match[2]) : null, dimension: dimension?.trim() };
+  return { count: Number.isFinite(parsedCount) ? parsedCount : null, dimension: dimension?.trim() };
 }
 
 const extraParts: readonly [PartId, RegExp][] = [
@@ -104,16 +114,19 @@ function speciesMismatchFact(
   master: FurnitureMaster,
   part: ReturnType<typeof partOf>,
   claimedSpecies: Species,
-): FurnitureMaster['materials'][number] | null {
+): { fact: FurnitureMaster['materials'][number]; code: 'MAT_SPECIES_MISMATCH' | 'MAT_UNSUPPORTED_CLAIM' } | null {
   const facts = master.materials.filter(m => part === 'WHOLE' || m.partId === part);
   const concrete = facts.filter((m) => m.species !== 'UNKNOWN' && m.species !== 'OTHER');
-  if (!concrete.length) return null;
-  if (part === 'WHOLE') {
-    if (concrete.some((m) => m.species === claimedSpecies)) return null;
-    return concrete[0] ?? null;
+  if (concrete.length) {
+    if (part === 'WHOLE') {
+      if (concrete.some((m) => m.species === claimedSpecies)) return null;
+      return { fact: concrete[0]!, code: 'MAT_SPECIES_MISMATCH' };
+    }
+    const mismatched = concrete.find((m) => m.species !== claimedSpecies);
+    return mismatched ? { fact: mismatched, code: 'MAT_SPECIES_MISMATCH' } : null;
   }
-  const mismatched = concrete.find((m) => m.species !== claimedSpecies);
-  return mismatched ?? null;
+  const unknownWood = facts.find((m) => m.species === 'UNKNOWN');
+  return unknownWood ? { fact: unknownWood, code: 'MAT_UNSUPPORTED_CLAIM' } : null;
 }
 
 function dimensionIssue(master: FurnitureMaster, match: RegExpMatchArray): IssueCode | null {
@@ -206,8 +219,8 @@ export function evaluateMarketListing(
         const part = partOf(before, text.slice(m.index + m[0].length));
         const mismatch = speciesMismatchFact(master, part, sp.species);
         if (mismatch) {
-          const expectedTerm = glossaryTerm(mismatch, glossary)?.zh ?? mismatch.species;
-          report(m, 'MAT_SPECIES_MISMATCH', `${mismatch.partLabelZh} · ${expectedTerm}`, true);
+          const expectedTerm = glossaryTerm(mismatch.fact, glossary)?.zh ?? mismatch.fact.species;
+          report(m, mismatch.code, `${mismatch.fact.partLabelZh} · ${expectedTerm}`, true);
         }
       }
     }
@@ -234,14 +247,28 @@ export function evaluateMarketListing(
       const code = dimensionIssue(master, m);
       if (code) report(m, code, expectedSize);
     }
+    if (master.seatHeightMm) {
+      for (const m of text.matchAll(seatHeightClaim)) {
+        const val = Number(m[1]);
+        const unit = m[2] ?? 'cm';
+        const mmVal = /^mm|毫米/i.test(unit) ? val : val * 10;
+        if (Math.abs(mmVal - master.seatHeightMm) >= 5) {
+          report(m, 'DIM_VALUE_DRIFT', `座高 ${master.seatHeightMm / 10} cm`);
+        }
+      }
+    }
     for (const m of text.matchAll(cartons)) {
-      if (Number(m[1] ?? m[2]) !== master.cartons.length) report(m, 'CARTON_TEXT_MISMATCH', expectedCount);
+      const count = parseCartonCountToken(m[1] ?? m[2]);
+      if (Number.isFinite(count) && count !== master.cartons.length) report(m, 'CARTON_TEXT_MISMATCH', expectedCount);
     }
     if (!freeShippingAllowed) for (const m of text.matchAll(shipping)) {
       if (!negation.test(text.slice(0, m.index))) report(m, 'SHIPPING_PROMISE_UNVERIFIED', '按区域确认运费');
     }
     if (service.installation !== 'INCLUDED') for (const m of text.matchAll(installation)) {
       if (!negation.test(text.slice(0, m.index))) report(m, 'INSTALL_PROMISE_CONFLICT', '未含免费安装');
+    }
+    if (service.deliveryPoint === 'DOWNSTAIRS') for (const m of text.matchAll(upstairsDelivery)) {
+      if (!negation.test(text.slice(0, m.index))) report(m, 'INSTALL_PROMISE_CONFLICT', '仅送至楼下卸货点');
     }
   }
   if (specImage.observedCartonCount !== master.cartons.length) {

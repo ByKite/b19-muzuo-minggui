@@ -368,7 +368,7 @@ export function regionalService(sku: string, market: Market): RegionalService {
       zone('sarawak', '砂拉越', 'Sarawak', false)],
   };
   const coverageSummaryZh = {
-    CN: '国内主城送货入户，含安装', SG: sgStage1.coverageSummaryZh,
+    CN: '国内主城送货入户，含安装（需预约）', SG: sgStage1.coverageSummaryZh,
     TH: '曼谷主城可送，清迈山区及普吉离岛待核实', MY: '西马主城可送，东马沙巴、砂拉越跨海配送待核实',
   }[market];
   return {
@@ -463,7 +463,7 @@ export function draftControlledCopyLocal(master: FurnitureMaster, service: Regio
       title: `${brandZh}${solidTop ? `${words.CN} · 桌面：${name}` : `${name}${words.CN}`} ${length}`,
       specText: `成品 ${dim}${count ? ` · 共 ${count} 箱` : ''}`,
       purchaseHint: inquiry ? '请提供收货地址，先确认配送范围、运费和售后服务。'
-        : `${room ? '送货入户' : downstairs ? '仅送至楼下卸货点' : '送至门口'}，${install ? '含安装' : service.installation === 'NONE' ? '不含安装' : '安装安排请咨询客服'}。`,
+        : `${room ? '送货入户' : downstairs ? '仅送至楼下卸货点' : '送至门口'}，${install ? '含安装，需预约' : service.installation === 'NONE' ? '不含安装' : '安装安排请咨询客服'}。`,
       sceneStory: master.spaceSceneZh.startsWith('源自《沐野产品册')
         ? `摆放${words.CN}前请核对可用空间，并留出通行距离。` : master.spaceSceneZh,
     },
@@ -521,7 +521,13 @@ export function draftControlledCopyLocal(master: FurnitureMaster, service: Regio
 // Normalized bounding box matching `<rect x="196" y="88" width="92" height="24">` inside SpecSheetPreviewSvg viewBox="0 0 300 168"
 export const CARTON_REGION = { x: 0.653, y: 0.524, w: 0.307, h: 0.143 } as const;
 
-export function cleanListing(master: FurnitureMaster, service: RegionalService, revision = 1, assetRevision = 1): MarketListing {
+export function cleanListing(
+  master: FurnitureMaster,
+  service: RegionalService,
+  revision = 1,
+  assetRevision = 1,
+  options?: { readonly useSafeTitle?: boolean },
+): MarketListing {
   const { market, ruleId } = service;
   const count = master.cartons.length;
   const specImage: SpecImageAsset = {
@@ -531,7 +537,7 @@ export function cleanListing(master: FurnitureMaster, service: RegionalService, 
     conflictRegion: null, source: 'SVG_LAYER',
   };
   const copy = draftControlledCopyLocal(master, service, market, 'controlled');
-  const conflictingName = market === 'SG' && master.catalogAuditFlags?.some(f =>
+  const conflictingName = !options?.useSafeTitle && market === 'SG' && master.catalogAuditFlags?.some(f =>
     f.code === 'MAT-03' && f.severity === 'BLOCK' && f.field === 'designNameEn');
   return {
     pageId: `${ruleId}-page`, sku: master.sku, market, ruleId, language: MARKET_META[market].language, revision,
@@ -542,7 +548,7 @@ export function cleanListing(master: FurnitureMaster, service: RegionalService, 
 }
 
 export function restoreListingFromMaster(master: FurnitureMaster, service: RegionalService, currentListing: MarketListing): MarketListing {
-  return { ...cleanListing(master, service, currentListing.revision + 1, currentListing.specImage.revision + 1),
+  return { ...cleanListing(master, service, currentListing.revision + 1, currentListing.specImage.revision + 1, { useSafeTitle: true }),
     pageId: currentListing.pageId };
 }
 

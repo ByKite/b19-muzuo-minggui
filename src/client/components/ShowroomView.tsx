@@ -414,13 +414,14 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
       }
       const label =
         termLabel ?? ({ CN: '实木', SG: 'Solid Wood', TH: 'ไม้จริง', MY: 'Kayu Padu' }[market]);
+      const fromCatalog = Boolean(master.sourceSlide);
       return market === 'CN'
-        ? `${label}（已核对主档用料）`
+        ? `${label}（${fromCatalog ? '原册记录' : '已核对主档用料'}）`
         : market === 'SG'
-          ? `${label} (verified in master spec)`
+          ? `${label} (${fromCatalog ? 'per catalog record' : 'verified in master spec'})`
           : market === 'TH'
-            ? `${label} (ยืนยันตามข้อมูลหลัก)`
-            : `${label} (disahkan dalam spesifikasi induk)`;
+            ? `${label} (${fromCatalog ? 'ตามแคตตาล็อก' : 'ยืนยันตามข้อมูลหลัก'})`
+            : `${label} (${fromCatalog ? 'mengikut katalog' : 'disahkan dalam spesifikasi induk'})`;
     }
     if (termLabel) return termLabel;
     if (master.rawMaterialText && market === 'CN') return `${master.rawMaterialText}（以主档为准）`;
@@ -852,14 +853,18 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
                               : 'border-[#D6D0C3] bg-[#FFFDF7] text-[#3F4139] hover:border-[#7C5D43]'
                           }`}
                         >
-                          <span className="font-mono-tech">{v.labelZh}</span>
-                          {v.priceDisplayCn && (
+                          <span className="font-mono-tech">
+                            {market === 'CN'
+                              ? v.labelZh
+                              : v.labelZh.replace(/·\s*(¥[\d,/]+)/, '· 原册参考 $1')}
+                          </span>
+                          {v.priceDisplayCn && !v.labelZh.includes(v.priceDisplayCn) && (
                             <span
                               className={`ml-1.5 text-[11px] ${
                                 active ? 'text-[#DFDDD4]' : 'text-[#7C5D43]'
                               }`}
                             >
-                              {v.priceDisplayCn}
+                              {market === 'CN' ? v.priceDisplayCn : `原册 ${v.priceDisplayCn}`}
                             </span>
                           )}
                         </button>
@@ -1110,7 +1115,9 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
           </div>
 
           <div className="sm:px-6">
-            {category === 'TABLE' ? (
+            {category === 'TABLE' &&
+            Math.max(lCm, wCm) >= 100 &&
+            !/边桌|茶桌|梳妆|书桌|条桌/.test(master.designNameZh) ? (
               <>
                 <h2 className="font-serif-muye m-0 text-[15px] font-semibold text-[#1F211C]">
                   餐厅建议落位空间
@@ -1187,7 +1194,13 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
                       {mat.construction === 'UNKNOWN'
                         ? '待主创补录证据'
                         : matTerm
-                          ? `${matTerm.zh}${mat.construction === 'SOLID_WOOD' ? '（已核证据）' : ''}`
+                          ? `${matTerm.zh}${
+                              mat.construction === 'SOLID_WOOD'
+                                ? master.sourceSlide
+                                  ? '（原册记录）'
+                                  : '（已核证据）'
+                                : ''
+                            }`
                           : '待补充受控词条'}
                       <span className="block text-[11px] text-[#787870]">
                         依据：{mat.evidence.sourceDoc}
@@ -1237,17 +1250,35 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
           widthClass="sm:max-w-[480px]"
         >
           <div className="space-y-4 text-[13px]">
-            <div className="flex items-start gap-2.5 rounded-[var(--radius-lg)] border border-[#23533A]/30 bg-[#EDF4EF] p-3.5 text-[#23533A]">
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-              <div>
-                <div className="font-semibold">主档事实与入户通道均已通过核验</div>
-                <div className="mt-0.5 text-[12px]">
-                  {fitSummary.hasUserMeasurements
-                    ? `按你的实测尺寸，拆腿 ${master.cartons.length} 箱可正常入户（余量 ${fitMarginBadge}）。`
-                    : `当前按示例户型「${fitSummary.templateLabelZh}」通过（余量 ${fitMarginBadge}），实际发货前建议输入你家最窄净宽复核。`}
+            {isRouteTight || isPackagingUnverified ? (
+              <div className="flex items-start gap-2.5 rounded-[var(--radius-lg)] border border-[#9A5B13]/35 bg-[#FBF4E6] p-3.5 text-[#7A480E]">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#9A5B13]" aria-hidden="true" />
+                <div>
+                  <div className="font-semibold">
+                    {isRouteTight
+                      ? `局部通道余量偏紧（${fitMarginBadge}）· 发货前须现场复核`
+                      : '原册未披露实测外箱 · 当前按估测值推演'}
+                  </div>
+                  <div className="mt-0.5 text-[12px] text-[#5C4520]">
+                    {isRouteTight
+                      ? `最紧环节（${fitSummary.bottleneckLabelZh ?? '入户通道'}）余量仅 ${fitMarginBadge}，请勿直接承诺顺利入户，发货前须由物流核实外箱尺寸与现场净宽。`
+                      : `当前按裸尺各轴加 6 cm 估测 ${master.cartons.length} 箱推演（余量 ${fitMarginBadge}），发货前须由物流实测外箱尺寸并确认拆装方式。`}
+                  </div>
                 </div>
               </div>
-            </div>
+            ) : (
+              <div className="flex items-start gap-2.5 rounded-[var(--radius-lg)] border border-[#23533A]/30 bg-[#EDF4EF] p-3.5 text-[#23533A]">
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                <div>
+                  <div className="font-semibold">主档事实与入户通道均已通过核验</div>
+                  <div className="mt-0.5 text-[12px]">
+                    {fitSummary.hasUserMeasurements
+                      ? `按你的实测尺寸，${isSplitCarton ? `拆腿 ${master.cartons.length} 箱` : `${master.cartons.length} 箱`}预计可正常入户（余量 ${fitMarginBadge}）。`
+                      : `当前按示例户型「${fitSummary.templateLabelZh}」预计可通过（余量 ${fitMarginBadge}），实际发货前建议输入你家最窄净宽复核。`}
+                  </div>
+                </div>
+              </div>
+            )}
 
             <div className="space-y-2 rounded-[var(--radius-lg)] border border-[#E2DCCF] bg-[#FAF7F0] p-3.5">
               <div className="flex items-center gap-1.5 font-semibold text-[#1F211C]">

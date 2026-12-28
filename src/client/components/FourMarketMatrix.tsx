@@ -224,7 +224,7 @@ export const FourMarketMatrix: React.FC<FourMarketMatrixProps> = ({
     return (
       <Badge tone="pass">
         <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
-        <span>正常可售</span>
+        <span>页面核验通过</span>
       </Badge>
     );
   };

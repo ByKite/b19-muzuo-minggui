@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { app } from '../server';
 import {
   applyMasterVariant, auditCatalogMaster, cleanListing, CLIENT_CATALOG_TEMPLATE_JSON, CONTROLLED_GLOSSARY,
-  createMeasurementsFromTemplate, draftControlledCopyLocal, evaluateAllMarkets, evaluateFullRoute,
-  evaluateMarketListing, importClientCatalog, parseImportedCatalogJson, runBatchCatalogAudit,
+  createInitialCatalog, createMeasurementsFromTemplate, draftControlledCopyLocal, evaluateAllMarkets, evaluateFullRoute,
+  evaluateMarketListing, importClientCatalog, parseImportedCatalogJson, restoreListingFromMaster, runBatchCatalogAudit,
 } from '../src/shared/engine';
 import type { CatalogImportResult, FurnitureMaster, PartId } from '../src/shared/types';
 
@@ -257,5 +257,41 @@ describe('客户主档兼容与边界校验', () => {
     expect(await response.json()).toMatchObject({ specImage: { observedCartonCount: 1, observedDimensionText: 'Φ80 × 75 cm' } });
     expect((await post({ ...master, category: 'OTHER' })).status).toBe(400);
     expect((await post({ ...master, seatHeightMm: -10 })).status).toBe(400);
+  });
+
+  it('拦截中文数字箱数、英文含装/上楼承诺、座高漂移与缺树种擅冠胡桃木，棕悦点恢复立即消除 MAT-03，且不误伤六箱边柜', () => {
+    const initial = createInitialCatalog();
+    const m0 = initial.masters[0], cn0 = initial.services[0], sg0 = initial.services[1];
+    expect(cleanListing(m0, cn0).purchaseHint).toContain('需预约');
+    expect(evaluateMarketListing(m0, sg0, { ...cleanListing(m0, sg0), specText: '140 × 80 × 75 cm · 三箱' }).issues.map(i => i.ruleTag)).toContain('CARTON-01');
+    expect(evaluateMarketListing(m0, sg0, { ...cleanListing(m0, sg0), purchaseHint: 'Assembly included.' }).issues.map(i => i.ruleTag)).toContain('INST-01');
+    expect(evaluateMarketListing(m0, sg0, { ...cleanListing(m0, sg0), purchaseHint: 'We deliver upstairs.' }).issues.map(i => i.ruleTag)).toContain('INST-01');
+    const az04 = lookup('A-AZ-004'), sg04 = serviceFor(az04);
+    const bad04 = full.listings.find(l => l.sku === 'A-AZ-004' && l.market === 'SG')!;
+    expect(evaluateMarketListing(az04, sg04, bad04).publishAllowed).toBe(false);
+    const restored04 = restoreListingFromMaster(az04, sg04, bad04);
+    expect(evaluateMarketListing(az04, sg04, restored04).publishAllowed).toBe(true);
+    const ay01 = lookup('A-AY-001'), sgAy01 = serviceFor(ay01);
+    expect(evaluateMarketListing(ay01, sgAy01, { ...cleanListing(ay01, sgAy01), specText: 'Assembled 52 × 57 × 75 cm · seat height 99 cm' }).issues.map(i => i.ruleTag)).toContain('DIM-01');
+    const az12 = lookup('A-AZ-012'), sg12 = serviceFor(az12);
+    expect(evaluateMarketListing(az12, sg12, { ...cleanListing(az12, sg12), title: 'Walnut Dressing Table' }).issues.map(i => i.ruleTag)).toContain('MAT-02');
+    const batch = runBatchCatalogAudit(full.masters, full.services, full.listings);
+    const sixBox = full.masters.filter(m => /六箱|七箱/.test(m.designNameZh));
+    expect(sixBox.length).toBeGreaterThan(0);
+    for (const item of sixBox) {
+      expect(batch.rows.filter(r => r.sku === item.sku && r.issues.some(i => i.severity === 'BLOCK'))).toHaveLength(0);
+    }
+  });
+
+  it('高大于长的边桌与座椅在门洞与直角楼道测算中与长宽互换保持旋转不变', () => {
+    const sg = createMeasurementsFromTemplate('sg-hdb');
+    for (const sku of ['A-AZ-031', 'A-AY-001', 'A-AZ-020']) {
+      const m = lookup(sku);
+      const swapped = { ...m, finished: { ...m.finished, lengthMm: m.finished.widthMm, widthMm: m.finished.lengthMm } };
+      const r1 = evaluateFullRoute(m, sg, 'WHOLE_TABLE');
+      const r2 = evaluateFullRoute(swapped, sg, 'WHOLE_TABLE');
+      expect(r1.stages.DOORWAY.marginCm).toBeCloseTo(r2.stages.DOORWAY.marginCm!, 6);
+      expect(r1.stages.L_CORRIDOR.marginCm).toBeCloseTo(r2.stages.L_CORRIDOR.marginCm!, 6);
+    }
   });
 });

@@ -441,14 +441,28 @@ export const OpsToolsSheet: React.FC<OpsToolsSheetProps> = ({
 
   const isSpecTampered = currentListing.specImage.observedCartonCount !== master.cartons.length;
   const openTickets = tickets.filter((t) => t.status === 'OPEN');
-  const batchReport = useMemo(
-    () => runBatchCatalogAudit(masters, services, listings, glossary),
-    [masters, services, listings, glossary],
+  const batchReport = useMemo(() => {
+    if (!open || activeTab !== 'AUDIT') {
+      return { total: listings.length, publishable: listings.length, blocked: 0, pendingZones: 0, rows: [] };
+    }
+    return runBatchCatalogAudit(masters, services, listings, glossary);
+  }, [open, activeTab, masters, services, listings, glossary]);
+  const directConflictCount = useMemo(
+    () => batchReport.rows.filter((r) => r.issues.some((i) => i.severity === 'BLOCK')).length,
+    [batchReport.rows],
+  );
+  const pendingMasterReviewCount = Math.max(
+    0,
+    batchReport.total - batchReport.publishable - directConflictCount,
   );
   const sortedAuditRows = useMemo(() => {
     const base = auditOnlyBlocked
       ? batchReport.rows.filter((r) => !r.publishAllowed)
-      : [...batchReport.rows].sort((a, b) => Number(a.publishAllowed) - Number(b.publishAllowed));
+      : [...batchReport.rows].sort((a, b) => {
+          const aBlock = a.issues.some((i) => i.severity === 'BLOCK') ? 0 : a.publishAllowed ? 2 : 1;
+          const bBlock = b.issues.some((i) => i.severity === 'BLOCK') ? 0 : b.publishAllowed ? 2 : 1;
+          return aBlock - bBlock;
+        });
     return base;
   }, [batchReport.rows, auditOnlyBlocked]);
   const blockedAuditCount = batchReport.total - batchReport.publishable;
@@ -547,7 +561,7 @@ export const OpsToolsSheet: React.FC<OpsToolsSheetProps> = ({
         res.ok
           ? {
               ok: true,
-              text: `已导入「${res.summary.sourceLabelZh}」共 ${res.summary.importedCount} 款（跳过 ${res.summary.skippedCount} 款），检出 ${res.summary.blockFlagCount} 项原册阻断错漏、${res.summary.ambiguousSpeciesCount} 款待补具体木种。`,
+              text: `已导入「${res.summary.sourceLabelZh}」共 ${res.summary.importedCount} 款（跳过 ${res.summary.skippedCount} 款），检出 ${res.summary.blockFlagCount} 项原册高风险待核项、${res.summary.ambiguousSpeciesCount} 款待补具体木种。`,
             }
           : { ok: false, text: res.error },
       );
@@ -1161,7 +1175,7 @@ export const OpsToolsSheet: React.FC<OpsToolsSheetProps> = ({
                       </div>
                     </div>
                     <div className="rounded-[var(--radius-md)] border border-[#B8352B]/30 bg-[#FDF5F3] p-2">
-                      <div className="text-[11px] text-[#B8352B]">原册阻断错漏</div>
+                      <div className="text-[11px] text-[#B8352B]">高风险待核项</div>
                       <div className="font-mono-tech mt-0.5 text-[15px] font-semibold text-[#B8352B]">
                         {importSummary.blockFlagCount} 项
                       </div>
@@ -1190,7 +1204,7 @@ export const OpsToolsSheet: React.FC<OpsToolsSheetProps> = ({
                     <div className="space-y-1.5">
                       <div className="flex items-center gap-1 text-[12px] font-semibold text-[#B8352B]">
                         <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
-                        <span>原册阻断错漏清单（点击直达对应款式核验）</span>
+                        <span>原册高风险待核清单（点击直达对应款式核验）</span>
                       </div>
                       <div className="max-h-[210px] space-y-1.5 overflow-y-auto pr-1">
                         {importSummary.criticalFindings
@@ -1258,11 +1272,13 @@ export const OpsToolsSheet: React.FC<OpsToolsSheetProps> = ({
                           : 'border-[#DFD9CC] bg-[#FFFDF7] text-[#3F4139] hover:border-[#B8352B]'
                       }`}
                     >
-                      仅看拦截 ({blockedAuditCount})
+                      仅看未通过 ({blockedAuditCount})
                     </button>
                   )}
-                  <Badge tone={batchReport.publishable === batchReport.total ? 'pass' : 'danger'}>
-                    通过 {batchReport.publishable} / {batchReport.total}
+                  <Badge tone={batchReport.publishable === batchReport.total ? 'pass' : 'warn'}>
+                    通过 {batchReport.publishable}
+                    {directConflictCount > 0 ? ` · 冲突 ${directConflictCount}` : ''}
+                    {pendingMasterReviewCount > 0 ? ` · 待复核 ${pendingMasterReviewCount}` : ''}
                   </Badge>
                 </div>
               </div>
@@ -1277,30 +1293,37 @@ export const OpsToolsSheet: React.FC<OpsToolsSheetProps> = ({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#EAE5D9]">
-                    {(auditExpanded ? sortedAuditRows : sortedAuditRows.slice(0, 40)).map((r) => (
-                      <tr key={`${r.sku}-${r.market}`} className="hover:bg-[#FAF7F0]">
-                        <td className="font-mono-tech px-2.5 py-1.5">{r.sku}</td>
-                        <td className="px-2.5 py-1.5 font-medium">{MARKET_NAME_ZH[r.market]}</td>
-                        <td className="px-2.5 py-1.5">
-                          {r.publishAllowed ? (
-                            <span className="font-medium text-[#23533A]">核验通过</span>
-                          ) : (
-                            <span className="font-semibold text-[#B8352B]">
-                              存在冲突（已拦截）
-                            </span>
-                          )}
-                        </td>
-                        <td className="px-2.5 py-1.5 text-right">
-                          <button
-                            type="button"
-                            onClick={() => onJumpToSku(r.sku, r.market, 'SHOWROOM')}
-                            className="cursor-pointer text-[11.5px] font-medium text-[#7C5D43] hover:text-[#1F2A22] hover:underline"
-                          >
-                            查看
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
+                    {(auditExpanded ? sortedAuditRows : sortedAuditRows.slice(0, 40)).map((r) => {
+                      const hasDirectBlock = r.issues.some((i) => i.severity === 'BLOCK');
+                      return (
+                        <tr key={`${r.sku}-${r.market}`} className="hover:bg-[#FAF7F0]">
+                          <td className="font-mono-tech px-2.5 py-1.5">{r.sku}</td>
+                          <td className="px-2.5 py-1.5 font-medium">{MARKET_NAME_ZH[r.market]}</td>
+                          <td className="px-2.5 py-1.5">
+                            {r.publishAllowed ? (
+                              <span className="font-medium text-[#23533A]">页面核验通过</span>
+                            ) : hasDirectBlock ? (
+                              <span className="font-semibold text-[#B8352B]">
+                                页面内容冲突（已拦截）
+                              </span>
+                            ) : (
+                              <span className="font-medium text-[#9A5B13]">
+                                等待主档复核
+                              </span>
+                            )}
+                          </td>
+                          <td className="px-2.5 py-1.5 text-right">
+                            <button
+                              type="button"
+                              onClick={() => onJumpToSku(r.sku, r.market, 'SHOWROOM')}
+                              className="cursor-pointer text-[11.5px] font-medium text-[#7C5D43] hover:text-[#1F2A22] hover:underline"
+                            >
+                              查看
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>

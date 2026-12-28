@@ -269,7 +269,7 @@ type Solution = Pick<StageCheckResult, 'detailZh' | 'requiredValueZh' | 'observe
 const cm = (...values: number[]) => values.map(v => +v.toFixed(2)).join(' × ') + ' cm';
 
 function doorway({ dims }: Item, p: Values<'doorway'>): Solution {
-  const [length, width, height] = dims;
+  const [length, width, height] = [...dims].sort((x, y) => y - x);
   const { widthCm: dw, heightCm: dh } = p;
   // 正放、侧立之间，两轴余量各自为凸函数，较小值的最大值只可能在端点或交点。
   const poses = [0, Math.PI / 2];
@@ -308,7 +308,8 @@ function elevator(item: Item, p: Values<'elevator'>): Solution {
 }
 
 function turns(item: Item, p: Values<'lCorridor'>) {
-  const [a, w, h] = item.dims;
+  const [d0, d1, d2] = item.dims;
+  const [a, w, h] = d0 >= Math.max(d1, d2) ? [d0, d1, d2] : [...item.dims].sort((x, y) => y - x);
   const path = { ...BUILDING_PRESETS[0], corridorWidth1Cm: p.width1Cm, corridorWidth2Cm: p.width2Cm };
   return [[w, h], [h, w]].map(([b, height]) => {
     const turn = evaluateCorridorTurn(item.label, a, b, height, path);

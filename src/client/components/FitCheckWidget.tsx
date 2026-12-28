@@ -1119,7 +1119,7 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
               ? '现场入户复核清单'
               : '入户测算确认单'
           }
-          description={`${activeFurnitureTitle} · ${ACCESS_MODE_OPTIONS.find((o) => o.value === measurements.accessMode)?.label} · ${carryMode === 'SPLIT_CARTONS' ? '拆腿分箱' : '整桌搬运'}`}
+          description={`${activeFurnitureTitle} · ${ACCESS_MODE_OPTIONS.find((o) => o.value === measurements.accessMode)?.label} · ${carryMode === 'SPLIT_CARTONS' ? '拆腿分箱' : master.category && master.category !== 'TABLE' ? '整件搬运' : '整桌搬运'}`}
           widthClass="sm:max-w-[500px]"
         >
           <div className="space-y-4 text-[13px]">
