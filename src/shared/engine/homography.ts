@@ -2,8 +2,10 @@ import type { PhotoCalibrationInput, PhotoCalibrationResult, Point2D } from '../
 import {
   detectPassageSpanDeep,
   detectReferenceQuadDeep,
+  type PassageSceneHint,
   type PassageSpanResult,
 } from './quadDetector';
+export type { PassageSceneHint, PassageSpanResult } from './quadDetector';
 
 type Quad = NonNullable<PhotoCalibrationInput['refCornersPx']>;
 type Matrix = readonly (readonly number[])[];
@@ -518,8 +520,8 @@ export function autoDetectReferenceQuad(
 }
 
 /**
- * Automatically locate inner doorway / elevator jamb endpoints on the floor threshold plane
- * above a detected reference quad, gated by physical calibrated width (`55..185 cm`).
+ * Automatically locate passage boundary endpoints on the floor plane above/around a detected
+ * reference quad (vertical doorway/elevator jambs as well as converging staircase/corridor walls).
  */
 export function autoDetectPassageSpan(
   rgba: Uint8ClampedArray | Uint8Array,
@@ -528,20 +530,28 @@ export function autoDetectPassageSpan(
   refQuad: Quad,
   refType: PhotoCalibrationInput['refType'],
   zoomFactor = 1.0,
+  sceneHint: PassageSceneHint = 'DOORWAY',
 ): PassageSpanResult | null {
   if (refType === 'NONE') return null;
-  return detectPassageSpanDeep(rgba, width, height, refQuad, (segment) => {
-    const res = calibrateFloorPhoto({
-      sceneType: 'ELEVATOR_FLOOR',
-      refType,
-      imageWidthPx: width,
-      imageHeightPx: height,
-      refCornersPx: refQuad,
-      primarySegmentPx: segment,
-      secondarySegmentPx: null,
-      verticalTopPx: null,
-      zoomFactor,
-    });
-    return res.status === 'CALIBRATED' ? res.primarySpanCm : null;
-  });
+  return detectPassageSpanDeep(
+    rgba,
+    width,
+    height,
+    refQuad,
+    (segment) => {
+      const res = calibrateFloorPhoto({
+        sceneType: 'ELEVATOR_FLOOR',
+        refType,
+        imageWidthPx: width,
+        imageHeightPx: height,
+        refCornersPx: refQuad,
+        primarySegmentPx: segment,
+        secondarySegmentPx: null,
+        verticalTopPx: null,
+        zoomFactor,
+      });
+      return res.status === 'CALIBRATED' ? res.primarySpanCm : null;
+    },
+    sceneHint,
+  );
 }

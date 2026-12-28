@@ -310,17 +310,15 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
       // and explicitly mark the caliper as awaiting user endpoint alignment.
       if (isCustomPhoto && autoAlignedUploadSeqRef.current !== imageLoadSeq) {
         autoAlignedUploadSeqRef.current = imageLoadSeq;
-        const allowAutoJamb = targetScene === 'DOORWAY' || targetScene === 'ELEVATOR';
-        const autoSpan = allowAutoJamb
-          ? autoDetectPassageSpan(
-              imgData.data,
-              canvas.width,
-              canvas.height,
-              detected,
-              refType,
-              zoomFactor,
-            )
-          : null;
+        const autoSpan = autoDetectPassageSpan(
+          imgData.data,
+          canvas.width,
+          canvas.height,
+          detected,
+          refType,
+          zoomFactor,
+          targetScene,
+        );
 
         if (autoSpan) {
           setPrimarySeg(autoSpan.segment);
@@ -643,7 +641,7 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
           <div className="flex items-center justify-between gap-2">
             <Badge tone="pass" className="font-semibold">
               {isCustomPhoto && autoJambSnapped && !hasDraggedEndpoint
-                ? '已识别比例尺并初对齐门框'
+                ? '已识别比例尺并自动对齐通道边界'
                 : '自动识别通过'}
             </Badge>
             <span className="font-mono-tech text-[11.5px] text-[#5C5E55]">
@@ -987,7 +985,7 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
                     <span>
                       {autoJambSnapped ? (
                         <>
-                          已自动标定地面比例尺并初对齐门框内边，可拖动<strong>左右圆点</strong>微调。
+                          已自动标定地面比例尺并初对齐两侧内边界，可拖动<strong>左右圆点</strong>微调。
                         </>
                       ) : (
                         <>

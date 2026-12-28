@@ -682,4 +682,154 @@ describe('全图自动识别、0.6× 广角与无参照粗估', () => {
       expect(Math.abs(span!.spanCm - 92)).toBeLessThan(3.0);
     }
   });
+
+  it('样本外通用通道回归：楼梯（木踏板+绳索护栏+白墙）、2700K暖光直走廊、单侧开放空地拒识', () => {
+    const w = 480, h = 640;
+    const f = (26 / 36) * Math.max(w, h);
+    const cx = w / 2, cy = h / 2;
+    const pitch = 26 * (Math.PI / 180);
+    const camH = 122;
+    const cp = Math.cos(pitch), sp = Math.sin(pitch);
+
+    const rayDir = (u: number, v: number): [number, number, number] => {
+      const ux = u - cx, uy = v - cy;
+      const dy = uy * cp + f * sp;
+      const z = -uy * sp + f * cp;
+      const inv = 1 / Math.hypot(ux, -dy, z);
+      return [ux * inv, -dy * inv, z * inv];
+    };
+
+    // 1. Wooden staircase with vertical rope railing on left & white sidewall on right (GT = 84 cm)
+    {
+      const halfW = 42;
+      const stairZ0 = 112;
+      const rise = 18, run = 28;
+      const px = new Uint8ClampedArray(w * h * 4);
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const [dx, dy, dz] = rayDir(x + 0.5, y + 0.5);
+          let bestT = 1e9;
+          let rgb: [number, number, number] = [165, 160, 152];
+          const hit = (t: number, col: [number, number, number]) => {
+            if (t > 10 && t < bestT) { bestT = t; rgb = col; }
+          };
+          if (dx > 1e-4) {
+            const t = halfW / dx;
+            const pz = dz * t;
+            if (pz >= stairZ0 - 30 && pz <= stairZ0 + 8 * run + 50) hit(t, [212, 212, 210]);
+          }
+          for (let k = 0; k < 7; k++) {
+            const yS = k * rise, zF = stairZ0 + k * run, zB = zF + run;
+            if (dy < -1e-4) {
+              const t = (yS - camH) / dy;
+              const wx = dx * t, wz = dz * t;
+              if (wx >= -halfW && wx <= halfW && wz >= zF && wz <= zB) {
+                const onA4 = k === 0 && Math.abs(wx) <= 14.85 && Math.abs(wz - (stairZ0 + 14)) <= 10.5;
+                hit(t, onA4 ? [238, 240, 242] : [110, 86, 64]);
+              }
+            }
+            if (dz > 1e-4) {
+              const t = zF / dz;
+              const wx = dx * t, wy = camH + dy * t;
+              if (wx >= -halfW && wx <= halfW && wy >= yS - rise && wy <= yS) hit(t, [192, 196, 200]);
+            }
+          }
+          if (dx < -1e-4) {
+            const t = (-halfW - 1.5) / dx;
+            const pz = dz * t;
+            if (pz >= stairZ0 - 20 && pz <= stairZ0 + 7 * run && (((pz % 5.5) + 5.5) % 5.5) < 2.0) {
+              hit(t, [122, 98, 72]);
+            }
+          }
+          px.set([...rgb, 255], 4 * (w * y + x));
+        }
+      }
+      const det = autoDetectReferenceQuad(px, w, h, 'A4_PAPER', 1.0);
+      expect(det).not.toBeNull();
+      // Must auto-snap accurately both under STAIR hint AND default DOORWAY hint
+      for (const hint of ['STAIR', 'DOORWAY'] as const) {
+        const span = autoDetectPassageSpan(px, w, h, det!, 'A4_PAPER', 1.0, hint);
+        expect(span).not.toBeNull();
+        expect(Math.abs(span!.spanCm - 84)).toBeLessThan(3.5);
+      }
+    }
+
+    // 2. Warm 2700K dim straight corridor (GT = 104 cm) — tests relSat warm-light A4 + converging walls
+    {
+      const halfW = 52;
+      const px = new Uint8ClampedArray(w * h * 4);
+      const tint = [1.02, 0.92, 0.78] as const;
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const [dx, dy, dz] = rayDir(x + 0.5, y + 0.5);
+          let bestT = 1e9;
+          let rgb: [number, number, number] = [190, 184, 174];
+          const hit = (t: number, col: [number, number, number]) => {
+            if (t > 10 && t < bestT) { bestT = t; rgb = col; }
+          };
+          if (dy < -1e-4) {
+            const t = -camH / dy;
+            const wx = dx * t, wz = dz * t;
+            if (wz > 20 && wz < 600) {
+              const onA4 = Math.abs(wx) <= 14.85 && Math.abs(wz - 150) <= 10.5;
+              hit(t, onA4 ? [240, 241, 243] : [108, 102, 96]);
+            }
+          }
+          if (dx < -1e-4) {
+            const t = -halfW / dx;
+            const pz = dz * t, py = camH + dy * t;
+            if (pz > 20 && pz < 550 && py >= 0) hit(t, [206, 198, 186]);
+          }
+          if (dx > 1e-4) {
+            const t = halfW / dx;
+            const pz = dz * t, py = camH + dy * t;
+            if (pz > 20 && pz < 550 && py >= 0) hit(t, [202, 194, 182]);
+          }
+          px.set([
+            Math.min(255, Math.round(rgb[0] * tint[0])),
+            Math.min(255, Math.round(rgb[1] * tint[1])),
+            Math.min(255, Math.round(rgb[2] * tint[2])),
+            255,
+          ], 4 * (w * y + x));
+        }
+      }
+      const det = autoDetectReferenceQuad(px, w, h, 'A4_PAPER', 1.0);
+      expect(det).not.toBeNull();
+      const span = autoDetectPassageSpan(px, w, h, det!, 'A4_PAPER', 1.0, 'L_CORRIDOR');
+      expect(span).not.toBeNull();
+      expect(Math.abs(span!.spanCm - 104)).toBeLessThan(3.5);
+    }
+
+    // 3. Open floor with only a left wall (no right boundary) -> must return null without hallucinating
+    {
+      const px = new Uint8ClampedArray(w * h * 4);
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const [dx, dy, dz] = rayDir(x + 0.5, y + 0.5);
+          let bestT = 1e9;
+          let rgb: [number, number, number] = [218, 216, 212];
+          const hit = (t: number, col: [number, number, number]) => {
+            if (t > 10 && t < bestT) { bestT = t; rgb = col; }
+          };
+          if (dy < -1e-4) {
+            const t = -camH / dy;
+            const wx = dx * t, wz = dz * t;
+            if (wz > 20 && wz < 400) {
+              const onA4 = Math.abs(wx) <= 14.85 && Math.abs(wz - 150) <= 10.5;
+              hit(t, onA4 ? [242, 243, 244] : [152, 148, 142]);
+            }
+          }
+          if (dx < -1e-4) {
+            const t = -75 / dx;
+            const pz = dz * t, py = camH + dy * t;
+            if (pz > 20 && pz < 350 && py >= 0) hit(t, [224, 222, 216]);
+          }
+          px.set([...rgb, 255], 4 * (w * y + x));
+        }
+      }
+      const det = autoDetectReferenceQuad(px, w, h, 'A4_PAPER', 1.0);
+      expect(det).not.toBeNull();
+      expect(autoDetectPassageSpan(px, w, h, det!, 'A4_PAPER', 1.0, 'L_CORRIDOR')).toBeNull();
+    }
+  });
 });

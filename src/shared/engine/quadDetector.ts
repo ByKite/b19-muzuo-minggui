@@ -576,7 +576,15 @@ function verifyAndScoreQuad(
   const intTexture = intDiffSum / Math.max(1, intDiffN);
 
   if (refType === 'A4_PAPER') {
-    const blankOk = intLum >= 85 && intSat <= 58 && intLumStd <= 52 && intTexture <= 20;
+    const intRelSat = intSat / Math.max(1, intLum);
+    // Relative chroma (sat / lum) is invariant under warm 2700K–3000K tungsten hallway lighting,
+    // where bright white paper (lum ~225, sat ~55) still has low relSat (~0.24) while colored
+    // posters, wood grain, and warm sunlight patches have relSat >= 0.36.
+    const blankOk =
+      intLum >= 85 &&
+      intLumStd <= 52 &&
+      intTexture <= 20 &&
+      (intSat <= 58 || (intSat <= 74 && intRelSat <= 0.29));
     const printedDocOk =
       intP75Lum >= 125 &&
       intSat <= 28 &&
@@ -1069,10 +1077,18 @@ export function detectReferenceQuadDeep(
       if (refType === 'A4_PAPER') {
         const lumJump = compLum - ringLum;
         const satDrop = ringSat - compSat;
+        const compRelSat = compSat / Math.max(1, compLum);
+        const ringRelSat = ringSat / Math.max(1, ringLum);
         const lumOk = lumJump >= (extractHullQuad ? 8 : 12) && ringContrast >= 18;
         const chromaOk = lumJump >= -4 && satDrop >= 14 && ringContrast >= 26;
         if (!lumOk && !chromaOk) continue;
-        if (compLum < 85 || compSat > 58 || (compSat > 36 && compSat > ringSat - 4)) continue;
+        // Compare relative chroma (sat / lum) so bright white paper on a dark floor under 2700K
+        // warm lighting isn't rejected for having higher raw R-B than the darker floor.
+        const satTooHigh =
+          compSat > 74 ||
+          (compSat > 58 && compRelSat > 0.29) ||
+          (compSat > 36 && compSat > ringSat - 4 && compRelSat > ringRelSat + 0.03);
+        if (compLum < 85 || satTooHigh) continue;
         if (lumStd > (compSat <= 32 && compLum >= 120 ? 68 : 52)) continue;
 
         const centerBias = 1 - Math.abs((minX + maxX) / (2 * dw) - 0.5) * 0.4;
@@ -1132,18 +1148,24 @@ export function detectReferenceQuadDeep(
         const gi = y * dw + x;
         const lum = lumGrid[gi]!;
         const sat = satGrid[gi]!;
-        if (lum >= 85 && sat <= 66) {
+        if (lum >= 85 && (sat <= 66 || (sat <= 76 && sat / Math.max(1, lum) <= 0.30))) {
           const localLum = boxMean(intLum, x, y, rWide);
           const localSat = boxMean(intSat, x, y, rWide);
           const dLum = lum - localLum;
           const dSat = localSat - sat;
-          if (lum >= 110 && sat <= 52 && dLum >= 26) {
+          const relSat = sat / Math.max(1, lum);
+          const localRelSat = localSat / Math.max(1, localLum);
+          if (lum >= 110 && (sat <= 52 || relSat <= 0.27) && dLum >= 26) {
             maskStrong[gi] = 1;
           }
-          if (lum >= 90 && dLum + 0.55 * Math.max(0, dSat) >= 15 && (sat <= 50 || dSat >= 6)) {
+          if (
+            lum >= 90 &&
+            dLum + 0.55 * Math.max(0, dSat) >= 15 &&
+            (sat <= 50 || dSat >= 6 || relSat <= localRelSat + 0.02)
+          ) {
             maskPercept[gi] = 1;
           }
-          if (sat <= 46) {
+          if (sat <= 46 || relSat <= 0.26) {
             const fineLum = boxMean(intLum, x, y, rFine);
             const dFine = lum - fineLum;
             if (dFine >= 11 || (dFine >= 6 && dSat >= 10)) {
@@ -1151,7 +1173,7 @@ export function detectReferenceQuadDeep(
             }
           }
         }
-        if (lum >= globalThresh && sat <= 46) {
+        if (lum >= globalThresh && (sat <= 46 || sat / Math.max(1, lum) <= 0.26)) {
           maskGlobal[gi] = 1;
         }
         // High-purity white channel isolates bright A4 paper from adjacent off-white / checkerboard tiles
@@ -1380,24 +1402,488 @@ export function detectReferenceQuadDeep(
   return best ? best.quad : null;
 }
 
+export type PassageSceneHint = 'DOORWAY' | 'ELEVATOR' | 'L_CORRIDOR' | 'T_JUNCTION' | 'STAIR';
+
 export interface PassageSpanResult {
   readonly segment: readonly [Point2D, Point2D];
   readonly spanCm: number;
   readonly leftSlope: number;
   readonly rightSlope: number;
+  readonly kind?: 'jamb' | 'passage';
+}
+
+/**
+ * Detect left & right passage boundaries on non-doorway scenes: staircases (wood/stone/concrete
+ * treads flanked by walls, stringers, ropes, spindles, or glass balustrades), straight corridors,
+ * hallways, and booth aisles.
+ *
+ * Combines two complementary physical cues anchored to the detected floor reference quad:
+ * 1. Multi-row ground-plane floor/tread termination walk (color departure + balustrade/railing
+ *    high-frequency texture jump + anti-grout/plank-seam lookahead + slanted linear fit).
+ * 2. Upward-converging sidewall/baseboard/stair-stringer Radon tracing starting at `y = refCy`
+ *    and climbing upward until the corridor back wall or stair top.
+ */
+function detectConvergingPassageSpan(
+  rgba: Uint8ClampedArray | Uint8Array,
+  width: number,
+  height: number,
+  refQuad: Quad,
+  measureSpanCm: (segment: readonly [Point2D, Point2D]) => number | null,
+): PassageSpanResult | null {
+  const q = orderQuadCW(refQuad);
+  const refMinX = Math.min(q[0][0], q[1][0], q[2][0], q[3][0]);
+  const refMaxX = Math.max(q[0][0], q[1][0], q[2][0], q[3][0]);
+  const refTopY = Math.min(q[0][1], q[1][1], q[2][1], q[3][1]);
+  const refBotY = Math.max(q[0][1], q[1][1], q[2][1], q[3][1]);
+  const refH = refBotY - refTopY;
+  const refW = refMaxX - refMinX;
+  const refCy = (refTopY + refBotY) / 2;
+  if (refH < 10 || refW < 14) return null;
+
+  const rgbAt = (x: number, y: number): readonly [number, number, number] => {
+    const ix = Math.max(0, Math.min(width - 1, Math.round(x)));
+    const iy = Math.max(0, Math.min(height - 1, Math.round(y)));
+    const p = (iy * width + ix) * 4;
+    return [rgba[p]!, rgba[p + 1]!, rgba[p + 2]!];
+  };
+
+  const rgbDiff = (a: readonly [number, number, number], b: readonly [number, number, number]) =>
+    Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+
+  /** Compute exact [xMin, xMax] horizontal intersection of row `y` with the ordered refQuad. */
+  const refRowSpan = (y: number): readonly [number, number] => {
+    let xLo = refMinX;
+    let xHi = refMaxX;
+    const xs: number[] = [];
+    for (let i = 0; i < 4; i++) {
+      const [x1, y1] = q[i]!;
+      const [x2, y2] = q[(i + 1) % 4]!;
+      if ((y1 <= y && y2 > y) || (y2 <= y && y1 > y)) {
+        xs.push(x1 + ((y - y1) * (x2 - x1)) / (y2 - y1));
+      }
+    }
+    if (xs.length >= 2) {
+      xLo = Math.min(...xs);
+      xHi = Math.max(...xs);
+    }
+    return [xLo, xHi];
+  };
+
+  /** Local horizontal roughness over a 12px outward window starting at (x, y). */
+  const outwardRoughness = (x: number, y: number, dir: -1 | 1): number => {
+    let sum = 0;
+    let cnt = 0;
+    for (let k = 0; k <= 12; k += 2) {
+      const px = x + dir * k;
+      if (px < 3 || px > width - 4) break;
+      const a = rgbAt(px - 2, y);
+      const b = rgbAt(px + 2, y);
+      sum += rgbDiff(a, b);
+      cnt++;
+    }
+    return cnt > 0 ? sum / cnt : 0;
+  };
+
+  // Sample median floor/tread RGB immediately flanking left & right of the A4 quad
+  const sampleFlank = (dir: -1 | 1): { rgb: readonly [number, number, number]; rough: number; ok: boolean } => {
+    const rs: number[] = [];
+    const gs: number[] = [];
+    const bs: number[] = [];
+    const roughs: number[] = [];
+    const padMin = Math.max(5, Math.round(refW * 0.06));
+    const padMax = Math.max(16, Math.round(refW * 0.22));
+    for (let r = 0; r < 5; r++) {
+      const y = refTopY + (0.14 + r * 0.18) * refH;
+      const [xLo, xHi] = refRowSpan(y);
+      const anchor = dir < 0 ? xLo : xHi;
+      for (let d = padMin; d <= padMax; d += 3) {
+        const x = anchor + dir * d;
+        if (x < 6 || x > width - 7) continue;
+        const c = rgbAt(x, y);
+        rs.push(c[0]);
+        gs.push(c[1]);
+        bs.push(c[2]);
+        roughs.push(rgbDiff(rgbAt(x - 2, y), rgbAt(x + 2, y)));
+      }
+    }
+    if (rs.length < 6) return { rgb: [128, 128, 128], rough: 99, ok: false };
+    const rough = medianOf(roughs);
+    return { rgb: [medianOf(rs), medianOf(gs), medianOf(bs)], rough, ok: rough < 22 };
+  };
+
+  const flankL = sampleFlank(-1);
+  const flankR = sampleFlank(1);
+  const fallbackRgb: readonly [number, number, number] = flankL.ok
+    ? flankL.rgb
+    : flankR.ok
+      ? flankR.rgb
+      : [128, 128, 128];
+  const baseRoughL = flankL.ok ? flankL.rough : flankR.ok ? flankR.rough : 8;
+  const baseRoughR = flankR.ok ? flankR.rough : flankL.ok ? flankL.rough : 8;
+  const initRgbL = flankL.ok ? flankL.rgb : fallbackRgb;
+  const initRgbR = flankR.ok ? flankR.rgb : fallbackRgb;
+
+  // Signal A: Multi-row ground-plane floor/tread termination walk
+  interface FloorBoundaryFit {
+    readonly xAtMid: number;
+    readonly slope: number;
+    readonly mad: number;
+    readonly inliers: number;
+    readonly meanStep: number;
+  }
+
+  const walkFloorSide = (dir: -1 | 1): FloorBoundaryFit | null => {
+    const initRgb = dir < 0 ? initRgbL : initRgbR;
+    const rough0 = Math.max(4, Math.min(18, dir < 0 ? baseRoughL : baseRoughR));
+    const curThresh = Math.max(32, rough0 * 3.0);
+    const initThresh = Math.max(44, rough0 * 3.5);
+    const roughThresh = Math.max(22, rough0 * 3.2);
+    const lookMin = Math.max(6, Math.round(width * 0.01));
+    const lookMax = Math.max(18, Math.round(width * 0.032));
+    const margin = Math.max(5, Math.round(width * 0.009));
+
+    const hits: { x: number; y: number; step: number }[] = [];
+    const nRows = 7;
+    for (let k = 0; k < nRows; k++) {
+      const y = refTopY + (0.08 + (k / (nRows - 1)) * 0.84) * refH;
+      const [xLo, xHi] = refRowSpan(y);
+      const startX = Math.round((dir < 0 ? xLo : xHi) + dir * 5);
+      let cR = initRgb[0];
+      let cG = initRgb[1];
+      let cB = initRgb[2];
+
+      let hitX = -1;
+      let hitStep = 0;
+      const xLim = dir < 0 ? margin : width - 1 - margin;
+
+      for (let x = startX; dir < 0 ? x >= xLim : x <= xLim; x += dir) {
+        const c = rgbAt(x, y);
+        const dCur = Math.hypot(c[0] - cR, c[1] - cG, c[2] - cB);
+        const dInit = rgbDiff(c, initRgb);
+        const stepNear = rgbDiff(
+          sampleRgbBilinear(rgba, width, height, x + 1.5 * dir, y),
+          sampleRgbBilinear(rgba, width, height, x - 1.5 * dir, y),
+        );
+        const localR = outwardRoughness(x, y, dir);
+
+        const offColor = dCur > curThresh || dInit > initThresh;
+        // Require the current pixel itself to cross a sharp edge or color shift before using
+        // outward roughness so the 12px lookahead window never pre-triggers 3–4px before a wall.
+        const offTex = localR > roughThresh && (stepNear > 18 || dCur > curThresh * 0.6);
+
+        if (offColor || offTex) {
+          // Anti-grout / anti-plank-seam lookahead: ignore narrow 1–4 px seams that return to floor
+          // (including seams lying 5–10 px before a wall, where [6..18 px] lands on the wall itself)
+          let nearFloorCnt = 0;
+          for (let m = 2; m <= 5; m++) {
+            const px = x + dir * m;
+            if (px < 2 || px > width - 3) break;
+            if (rgbDiff(rgbAt(px, y), initRgb) <= initThresh * 0.82) nearFloorCnt++;
+          }
+          if (nearFloorCnt >= 3 && localR <= roughThresh) {
+            continue;
+          }
+          let returnCnt = 0;
+          let probeCnt = 0;
+          for (let m = lookMin; m <= lookMax; m += 2) {
+            const px = x + dir * m;
+            if (px < 2 || px > width - 3) break;
+            probeCnt++;
+            const pc = rgbAt(px, y);
+            const pDiff = rgbDiff(pc, initRgb);
+            const pStep = rgbDiff(rgbAt(px - 2, y), rgbAt(px + 2, y));
+            if (pDiff <= initThresh * 0.90 && pStep <= roughThresh * 0.85) {
+              returnCnt++;
+            }
+          }
+          if (probeCnt >= 4 && returnCnt / probeCnt >= 0.55) {
+            continue;
+          }
+
+          // Sub-pixel centered edge peak refinement within [-2..+4 px] outward along `dir`
+          let bestX = x;
+          let bestS = stepNear;
+          for (let dd = -2; dd <= 4; dd++) {
+            const rx = x + dd * dir;
+            if (rx < 4 || rx > width - 5) continue;
+            const s = rgbDiff(
+              sampleRgbBilinear(rgba, width, height, rx + 1.5 * dir, y),
+              sampleRgbBilinear(rgba, width, height, rx - 1.5 * dir, y),
+            );
+            if (s > bestS) {
+              bestS = s;
+              bestX = rx;
+            }
+          }
+          hitX = bestX;
+          hitStep = Math.max(bestS, localR);
+          break;
+        }
+
+        if (dCur < curThresh * 0.65 && localR < roughThresh * 0.7) {
+          cR = cR * 0.93 + c[0] * 0.07;
+          cG = cG * 0.93 + c[1] * 0.07;
+          cB = cB * 0.93 + c[2] * 0.07;
+        }
+      }
+
+      // Reject hits right on the image frame edge (indicates open floor going off-screen)
+      if (hitX >= margin + 2 && hitX <= width - 1 - margin - 2) {
+        hits.push({ x: hitX, y, step: hitStep });
+      }
+    }
+
+    if (hits.length < 4) return null;
+
+    // Robust slanted linear fit x(y) = xAtMid + slope * (y - refCy) using pairwise median slope
+    const slopes: number[] = [];
+    for (let i = 0; i < hits.length; i++) {
+      for (let j = i + 1; j < hits.length; j++) {
+        const dy = hits[j]!.y - hits[i]!.y;
+        if (Math.abs(dy) >= refH * 0.22) {
+          slopes.push((hits[j]!.x - hits[i]!.x) / dy);
+        }
+      }
+    }
+    const rawSlope = slopes.length > 0 ? medianOf(slopes) : 0;
+    const slope = Math.max(-1.4, Math.min(1.4, rawSlope));
+    const intercepts = hits.map((h) => h.x - slope * (h.y - refCy));
+    const xAtMid = medianOf(intercepts);
+    const resids = hits.map((h) => Math.abs(h.x - (xAtMid + slope * (h.y - refCy))));
+    const mad = medianOf(resids);
+    const tol = Math.max(5.5, width * 0.014);
+    const inliers = hits.filter((_, i) => resids[i]! <= tol);
+    if (inliers.length < 4 || mad > tol) return null;
+
+    const meanStep = inliers.reduce((s, h) => s + h.step, 0) / inliers.length;
+    return { xAtMid, slope, mad, inliers: inliers.length, meanStep };
+  };
+
+  const floorL = walkFloorSide(-1);
+  const floorR = walkFloorSide(1);
+
+  // Signal B: Upward-converging sidewall / stair-stringer / baseboard Radon trace from y = refCy upward
+  const yBase = refCy;
+  const yTopLimit = Math.max(height * 0.10, refTopY - height * 0.58);
+  const scanSpanY = yBase - yTopLimit;
+  const nStepsY = 26;
+  const stepX = Math.max(3, Math.round(width / 170));
+
+  interface ConvergeRay {
+    readonly xBase: number;
+    readonly slope: number;
+    readonly score: number;
+    readonly reachFrac: number;
+  }
+
+  const scoreConvergingRay = (xBase: number, slope: number, side: -1 | 1): ConvergeRay => {
+    const outDir = side;
+    const inDir = -side as -1 | 1;
+    let sumScore = 0;
+    let strongCnt = 0;
+    let validCnt = 0;
+    let missStreak = 0;
+    let maxReach = 0;
+
+    for (let k = 0; k < nStepsY; k++) {
+      const frac = k / (nStepsY - 1);
+      const y = yBase - frac * scanSpanY;
+      const x = xBase + slope * (y - yBase);
+      // Stop once the converging ray approaches image edge or crosses past passage centerline
+      if (x < 14 || x > width - 15) break;
+      if (side < 0 && x > width * 0.62) break;
+      if (side > 0 && x < width * 0.38) break;
+
+      validCnt++;
+      // Sample inward vs outward patches (wall/baseboard color contrast) + outward texture (railings/ropes)
+      const inA = rgbAt(x + inDir * 4, y);
+      const inB = rgbAt(x + inDir * 10, y);
+      const inC = rgbAt(x + inDir * 15, y);
+      const outA = rgbAt(x + outDir * 4, y);
+      const outB = rgbAt(x + outDir * 10, y);
+      const outC = rgbAt(x + outDir * 15, y);
+
+      const inM: readonly [number, number, number] = [
+        (inA[0] + inB[0] + inC[0]) / 3,
+        (inA[1] + inB[1] + inC[1]) / 3,
+        (inA[2] + inB[2] + inC[2]) / 3,
+      ];
+      const outM: readonly [number, number, number] = [
+        (outA[0] + outB[0] + outC[0]) / 3,
+        (outA[1] + outB[1] + outC[1]) / 3,
+        (outA[2] + outB[2] + outC[2]) / 3,
+      ];
+      const patchDiff = rgbDiff(inM, outM);
+      const nearStep = rgbDiff(rgbAt(x + outDir * 3, y), rgbAt(x + inDir * 3, y));
+      const wallStep = Math.min(patchDiff, nearStep * 1.35 + 10);
+
+      const outR = outwardRoughness(x + outDir * 2, y, outDir);
+      const inR = outwardRoughness(x + inDir * 2, y, inDir);
+      const texStep = Math.max(0, outR - inR * 1.35) * 1.45;
+      const eff = Math.max(wallStep, texStep);
+
+      if (eff >= 22) {
+        sumScore += Math.tanh(eff / 58) * 100;
+        strongCnt++;
+        missStreak = 0;
+        maxReach = frac;
+      } else {
+        missStreak++;
+        // Stop cleanly once ray hits corridor back wall above the floor baseboard
+        if (k >= 4 && missStreak >= 4) break;
+      }
+    }
+
+    if (strongCnt < 6 || maxReach < 0.24 || validCnt < 7) {
+      return { xBase, slope, score: 0, reachFrac: 0 };
+    }
+    const contRatio = strongCnt / Math.max(1, Math.round(maxReach * (nStepsY - 1)) + 1);
+    if (contRatio < 0.52) return { xBase, slope, score: 0, reachFrac: 0 };
+
+    const score = (sumScore / nStepsY) * (0.55 + 0.45 * contRatio) * (0.65 + 0.35 * maxReach);
+    return { xBase, slope, score, reachFrac: maxReach };
+  };
+
+  const leftConvSlopes = [-0.08, -0.14, -0.20, -0.28, -0.36, -0.46, -0.58, -0.72, -0.88, -1.05];
+  const rightConvSlopes = [0.08, 0.14, 0.20, 0.28, 0.36, 0.46, 0.58, 0.72, 0.88, 1.05];
+
+  const findConvergingPeaks = (xStart: number, xEnd: number, slopes: readonly number[], side: -1 | 1): ConvergeRay[] => {
+    if (xEnd <= xStart) return [];
+    const prof: ConvergeRay[] = [];
+    for (let x = xStart; x <= xEnd; x += stepX) {
+      let best: ConvergeRay = { xBase: x, slope: 0, score: 0, reachFrac: 0 };
+      for (const s of slopes) {
+        const r = scoreConvergingRay(x, s, side);
+        if (r.score > best.score) best = r;
+      }
+      prof.push(best);
+    }
+    const rad = Math.max(3, Math.round((width * 0.03) / stepX));
+    return prof.filter((p, i) => {
+      if (p.score < 14) return false;
+      for (let j = Math.max(0, i - rad); j <= Math.min(prof.length - 1, i + rad); j++) {
+        if (prof[j]!.score > p.score) return false;
+        if (prof[j]!.score === p.score && j < i) return false;
+      }
+      return true;
+    });
+  };
+
+  const convLeft = findConvergingPeaks(
+    Math.round(width * 0.03),
+    Math.round(Math.min(width * 0.75, refMinX - 4)),
+    leftConvSlopes,
+    -1,
+  );
+  const convRight = findConvergingPeaks(
+    Math.round(Math.max(width * 0.25, refMaxX + 4)),
+    Math.round(width * 0.97),
+    rightConvSlopes,
+    1,
+  );
+
+  // Case 1 & Case 2: Fuse converging sidewall pairs with exact ground-plane floor/tread endpoints
+  interface ConvPair {
+    readonly xL: number;
+    readonly xR: number;
+    readonly sL: number;
+    readonly sR: number;
+    readonly cm: number;
+    readonly score: number;
+  }
+
+  const pairs: ConvPair[] = [];
+  for (const L of convLeft) {
+    for (const R of convRight) {
+      if (R.xBase - L.xBase < width * 0.24) continue;
+      // Converging walls must narrow going upward without crossing in the visible corridor/stair span
+      const yCheck = yBase - Math.min(L.reachFrac, R.reachFrac) * scanSpanY;
+      const xLTop = L.xBase + L.slope * (yCheck - yBase);
+      const xRTop = R.xBase + R.slope * (yCheck - yBase);
+      if (xRTop - xLTop < width * 0.08) continue;
+      if (Math.abs(L.slope + R.slope) > 0.55) continue;
+
+      // Prefer exact ground-plane floor/tread walk endpoints when they agree with the converging rays
+      const agreeL = floorL && Math.abs(floorL.xAtMid - L.xBase) <= width * 0.14;
+      const agreeR = floorR && Math.abs(floorR.xAtMid - R.xBase) <= width * 0.14;
+      const xL = agreeL ? floorL!.xAtMid : L.xBase;
+      const xR = agreeR ? floorR!.xAtMid : R.xBase;
+      if (xL < width * 0.02 || xR > width * 0.98 || xR - xL < width * 0.22) continue;
+
+      const cm = measureSpanCm([
+        [xL, yBase],
+        [xR, yBase],
+      ]);
+      if (cm === null || cm < 52 || cm > 220) continue;
+
+      const floorBonus = (agreeL ? 1.45 : 0.85) * (agreeR ? 1.45 : 0.85);
+      const symBonus = 1 / (1 + Math.abs(L.slope + R.slope) * 2.2);
+      pairs.push({
+        xL,
+        xR,
+        sL: L.slope,
+        sR: R.slope,
+        cm,
+        score: Math.sqrt(L.score * R.score) * floorBonus * symBonus,
+      });
+    }
+  }
+
+  if (pairs.length > 0) {
+    pairs.sort((a, b) => b.score - a.score);
+    const best = pairs[0]!;
+    return {
+      segment: [
+        [Math.round(best.xL * 10) / 10, Math.round(yBase * 10) / 10],
+        [Math.round(best.xR * 10) / 10, Math.round(yBase * 10) / 10],
+      ],
+      spanCm: best.cm,
+      leftSlope: best.sL,
+      rightSlope: best.sR,
+      kind: 'passage',
+    };
+  }
+
+  // Case 3: Crisp bilateral floor/tread boundaries (e.g., close-up steep stair tread or short hall)
+  if (
+    floorL &&
+    floorR &&
+    floorL.inliers >= 5 &&
+    floorR.inliers >= 5 &&
+    floorL.mad <= Math.max(4.0, width * 0.010) &&
+    floorR.mad <= Math.max(4.0, width * 0.010) &&
+    floorL.meanStep >= 28 &&
+    floorR.meanStep >= 28 &&
+    floorL.slope <= 0.06 &&
+    floorR.slope >= -0.06 &&
+    floorR.xAtMid - floorL.xAtMid >= width * 0.24
+  ) {
+    const cm = measureSpanCm([
+      [floorL.xAtMid, yBase],
+      [floorR.xAtMid, yBase],
+    ]);
+    if (cm !== null && cm >= 52 && cm <= 220) {
+      return {
+        segment: [
+          [Math.round(floorL.xAtMid * 10) / 10, Math.round(yBase * 10) / 10],
+          [Math.round(floorR.xAtMid * 10) / 10, Math.round(yBase * 10) / 10],
+        ],
+        spanCm: cm,
+        leftSlope: floorL.slope,
+        rightSlope: floorR.slope,
+        kind: 'passage',
+      };
+    }
+  }
+
+  return null;
 }
 
 /**
  * Automatically locate the left & right inner vertical doorway/elevator jambs at the floor
  * threshold plane above a detected floor reference quad.
- *
- * Uses bilateral color-step tilted Radon scanning (ignores 1-2px elevator door center seams),
- * perspective symmetry (`slopeL + slopeR ≈ 0`), ray-foot floor termination (stops where the
- * vertical wall meets the floor rather than extrapolating underground), opposite-polarity inner-
- * opening preference (ignores outer black door casing trim), and calibrated physical width gating
- * (`55..185 cm`). Returns `null` on open corridors/hallways without symmetric vertical jambs.
  */
-export function detectPassageSpanDeep(
+function detectDoorJambSpan(
   rgba: Uint8ClampedArray | Uint8Array,
   width: number,
   height: number,
@@ -1765,6 +2251,7 @@ export function detectPassageSpanDeep(
       spanCm: refinedCm,
       leftSlope: refL.slope,
       rightSlope: refR.slope,
+      kind: 'jamb',
     };
   }
 
@@ -1776,5 +2263,35 @@ export function detectPassageSpanDeep(
     spanCm: chosen.cm,
     leftSlope: chosen.L.slope,
     rightSlope: chosen.R.slope,
+    kind: 'jamb',
   };
+}
+
+/**
+ * Unified universal passage boundary detector covering all 5 real-world indoor delivery scenes:
+ * - Tier 1 (`detectDoorJambSpan`): doorways, elevator frames, glass mullions, half-open door leaves.
+ * - Tier 2/3 (`detectConvergingPassageSpan`): staircases (treads + walls/ropes/balusters/glass),
+ *   straight corridors, hallways, L/T arms, and exhibition/office aisles.
+ */
+export function detectPassageSpanDeep(
+  rgba: Uint8ClampedArray | Uint8Array,
+  width: number,
+  height: number,
+  refQuad: Quad,
+  measureSpanCm: (segment: readonly [Point2D, Point2D]) => number | null,
+  sceneHint: PassageSceneHint = 'DOORWAY',
+): PassageSpanResult | null {
+  if (width < 80 || height < 80 || rgba.length < width * height * 4) return null;
+  const preferConverging =
+    sceneHint === 'STAIR' || sceneHint === 'L_CORRIDOR' || sceneHint === 'T_JUNCTION';
+  if (preferConverging) {
+    return (
+      detectConvergingPassageSpan(rgba, width, height, refQuad, measureSpanCm) ??
+      detectDoorJambSpan(rgba, width, height, refQuad, measureSpanCm)
+    );
+  }
+  return (
+    detectDoorJambSpan(rgba, width, height, refQuad, measureSpanCm) ??
+    detectConvergingPassageSpan(rgba, width, height, refQuad, measureSpanCm)
+  );
 }
