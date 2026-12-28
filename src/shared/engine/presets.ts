@@ -1,0 +1,295 @@
+import type {
+  BuildingPathParams, BuyerFaqStats, CalibrationSampleScene, Construction, DimensionsMm,
+  FurnitureMaster, GlossaryEntry, Language, Market, MarketListing, MaterialFact, RedTeamAttackId,
+  RegionalService, ServiceZoneRule, SpecImageAsset, WorkflowTicket,
+} from '../types';
+
+export const MARKETS: readonly Market[] = ['CN', 'SG', 'TH', 'MY'];
+export const MARKET_META: Record<Market, {
+  readonly code: Market; readonly labelZh: string; readonly labelLocal: string;
+  readonly language: Language; readonly currency: ServiceZoneRule['currency'];
+}> = {
+  CN: { code: 'CN', labelZh: '中国', labelLocal: '中国', language: 'zh-CN', currency: 'CNY' },
+  SG: { code: 'SG', labelZh: '新加坡', labelLocal: 'Singapore', language: 'en-SG', currency: 'SGD' },
+  TH: { code: 'TH', labelZh: '泰国', labelLocal: 'ประเทศไทย', language: 'th-TH', currency: 'THB' },
+  MY: { code: 'MY', labelZh: '马来西亚', labelLocal: 'Malaysia', language: 'ms-MY', currency: 'MYR' },
+};
+
+export const CONTROLLED_GLOSSARY: readonly GlossaryEntry[] = [
+  {
+    termId: 'OAK_VENEER', construction: 'WOOD_VENEER', species: 'OAK', approvedBy: '设计部',
+    zh: '橡木贴面', en: 'Oak Veneer', th: 'ไม้วีเนียร์โอ๊ค', ms: 'Venir Kayu Oak',
+    forbiddenAliases: ['实木', '原木', 'Solid Oak', '100% Real Oak', 'ไม้โอ๊คแท้', 'ไม้จริง', 'Kayu Oak Padu', 'Kayu Pepejal'],
+  },
+  {
+    termId: 'SOLID_OAK', construction: 'SOLID_WOOD', species: 'OAK', approvedBy: '设计部',
+    zh: '橡木实木', en: 'Solid Oak', th: 'ไม้โอ๊คแท้', ms: 'Kayu Oak Padu', forbiddenAliases: ['橡木贴面', 'Oak Veneer'],
+  },
+  {
+    termId: 'SOLID_ASH', construction: 'SOLID_WOOD', species: 'ASH', approvedBy: '设计部',
+    zh: '白蜡木实木', en: 'Solid Ash', th: 'ไม้แอชแท้', ms: 'Kayu Ash Padu', forbiddenAliases: ['橡木', 'Oak'],
+  },
+  {
+    termId: 'ENGINEERED_WOOD', construction: 'ENGINEERED_WOOD', species: 'UNKNOWN', approvedBy: '设计部',
+    zh: '人造板', en: 'Engineered Wood', th: 'ไม้ประกอบ', ms: 'Kayu Kejuruteraan', forbiddenAliases: ['实木', 'Solid Wood'],
+  },
+  {
+    termId: 'METAL', construction: 'METAL', species: 'UNKNOWN', approvedBy: '设计部',
+    zh: '金属', en: 'Metal', th: 'โลหะ', ms: 'Logam', forbiddenAliases: ['实木', 'Solid Wood'],
+  },
+];
+
+export const BUILDING_PRESETS: readonly BuildingPathParams[] = [
+  {
+    presetId: 'hdb-85-95', presetLabelZh: '新加坡 HDB 标准梯 · 95 cm L 型楼道',
+    elevatorDoorWidthCm: 85, elevatorDoorHeightCm: 205, cabinWidthCm: 145, cabinDepthCm: 140,
+    cabinHeightCm: 220, corridorWidth1Cm: 95, corridorWidth2Cm: 95, roomDoorWidthCm: 82, measurementUncertaintyCm: 0,
+  },
+  {
+    presetId: 'cn-std-90-105', presetLabelZh: '国内高层客梯 · 90 cm 梯门 / 105 cm 楼道',
+    elevatorDoorWidthCm: 90, elevatorDoorHeightCm: 210, cabinWidthCm: 150, cabinDepthCm: 145,
+    cabinHeightCm: 230, corridorWidth1Cm: 105, corridorWidth2Cm: 105, roomDoorWidthCm: 86, measurementUncertaintyCm: 0,
+  },
+  {
+    presetId: 'walkup-narrow-88', presetLabelZh: '老式步梯 · 88 × 88 cm 窄楼道',
+    elevatorDoorWidthCm: 80, elevatorDoorHeightCm: 200, cabinWidthCm: 135, cabinDepthCm: 130,
+    cabinHeightCm: 215, corridorWidth1Cm: 88, corridorWidth2Cm: 88, roomDoorWidthCm: 80, measurementUncertaintyCm: 0,
+  },
+];
+
+const elevator = {
+  sceneType: 'ELEVATOR_FLOOR', imageWidthPx: 960, imageHeightPx: 1280,
+  primarySegmentPx: [[180.3, 738.1], [779.7, 738.1]], secondarySegmentPx: [[480, 738.1], [480, 435.8]],
+} as const;
+
+export const CALIBRATION_SAMPLE_SCENES: readonly CalibrationSampleScene[] = [
+  {
+    ...elevator, id: 'elev-a4', labelZh: '电梯 · A4 纸', subtitleZh: '测门宽、轿厢深度与门高',
+    assetUrl: '/assets/calib-elevator-a4.webp', refType: 'A4_PAPER',
+    defaultRoiBoxPx: { x: 378, y: 765, w: 204, h: 136 },
+    defaultRefCornersPx: [[403.1, 781], [556.9, 781], [563.6, 883.9], [396.4, 883.9]],
+    verticalTopPx: [152.3, 18],
+  },
+  {
+    id: 'corridor-a4', labelZh: '楼道 · A4 纸', subtitleZh: '测转角两侧净宽',
+    assetUrl: '/assets/calib-corridor-a4.webp', sceneType: 'CORRIDOR_CORNER', refType: 'A4_PAPER',
+    imageWidthPx: 960, imageHeightPx: 1280, defaultRoiBoxPx: { x: 378, y: 820, w: 238, h: 230 },
+    defaultRefCornersPx: [[491.6, 837], [599.8, 899], [504.7, 1033.4], [394.9, 956.9]],
+    primarySegmentPx: [[441.1, 733.7], [98.8, 1114.3]], secondarySegmentPx: [[356.1, 828.2], [923.9, 1181.7]],
+  },
+  {
+    ...elevator, id: 'elev-card-near', labelZh: '电梯 · 近处门禁卡', subtitleZh: '卡片靠近镜头，四角清晰',
+    assetUrl: '/assets/calib-elevator-card-near.webp', refType: 'ID1_ACCESS_CARD',
+    defaultRoiBoxPx: { x: 426, y: 1016, w: 108, h: 56 },
+    defaultRefCornersPx: [[441.8, 1030.6], [517.8, 1030.6], [518.5, 1056.3], [441.1, 1056.3]],
+  },
+  {
+    ...elevator, id: 'elev-card-far', labelZh: '电梯 · 远处门禁卡', subtitleZh: '短边像素不足，请靠近重拍',
+    assetUrl: '/assets/calib-elevator-card-far.webp', refType: 'ID1_ACCESS_CARD',
+    defaultRoiBoxPx: { x: 440, y: 510, w: 76, h: 34 },
+    defaultRefCornersPx: [[454.4, 522.4], [503.1, 522.4], [503.4, 532.9], [454.1, 532.9]],
+  },
+  {
+    ...elevator, id: 'elev-empty', labelZh: '电梯 · 无参照物', subtitleZh: '放置 A4 纸或标准门禁卡后重拍',
+    assetUrl: '/assets/calib-elevator-empty.webp', refType: 'NONE', defaultRoiBoxPx: null, defaultRefCornersPx: null,
+  },
+];
+
+const mm = (lengthMm: number, widthMm: number, heightMm: number): DimensionsMm => ({ lengthMm, widthMm, heightMm });
+export function axes(d: DimensionsMm): [number, number, number] {
+  return [d.lengthMm, d.widthMm, d.heightMm];
+}
+
+function material(sku: string, partId: MaterialFact['partId'], construction: Construction): MaterialFact {
+  return {
+    partId, partLabelZh: partId === 'TOP' ? '桌面' : '桌腿',
+    layer: construction === 'WOOD_VENEER' ? 'SURFACE' : 'WHOLE', construction,
+    species: construction === 'UNKNOWN' ? 'UNKNOWN' : 'OAK', singleSlab: null,
+    evidence: { id: `${sku}-${partId}-${construction}`, approvedBy: 'DESIGNER',
+      sourceDoc: construction === 'UNKNOWN' ? '待设计师核准' : `${sku} 用料表 · ${partId === 'TOP' ? '桌面' : '桌腿'}` },
+  };
+}
+
+function table(tier: FurnitureMaster['muyeTier'], name: string, en: string, scene: string,
+  finished: DimensionsMm, legs: Construction, boxA: DimensionsMm, boxB: DimensionsMm,
+  weightA: number | null = null, weightB: number | null = null): FurnitureMaster {
+  const length = finished.lengthMm / 10;
+  const sku = `MY-DT-${length}`;
+  return {
+    sku, revision: 1, muyeTier: tier, designNameZh: `沐野「${tier}」${name} ${length}`, designNameEn: en,
+    heroImage: `/assets/table-${length}.webp`, spaceSceneZh: scene, finished, displayUnit: 'cm',
+    materials: [material(sku, 'TOP', 'WOOD_VENEER'), material(sku, 'LEGS', legs)],
+    detachablePartsZh: '桌腿可拆，桌面与桌腿分箱运输', detachableLegs: true,
+    cartons: [
+      { id: 'A', labelZh: 'A 箱 · 桌面', labelEn: 'Carton A', partIds: ['TOP'], outerDimensions: boxA, weightKg: weightA },
+      { id: 'B', labelZh: 'B 箱 · 桌腿', labelEn: 'Carton B', partIds: ['LEGS'], outerDimensions: boxB, weightKg: weightB },
+    ],
+    careNotesZh: '用微湿软布擦拭，及时擦干水迹，热锅下请垫隔热垫。',
+    approval: 'APPROVED', evidenceDoc: `${sku} 设计稿与包装规范`,
+  };
+}
+
+export function verifyDesignerSolidWoodLegs(master: FurnitureMaster, verified: boolean): FurnitureMaster {
+  return { ...master, revision: master.revision + 1, materials: master.materials.map(m =>
+    m.partId === 'LEGS' ? material(master.sku, 'LEGS', verified ? 'SOLID_WOOD' : 'UNKNOWN') : m) };
+}
+
+function regionalService(sku: string, market: Market): RegionalService {
+  const pending = market === 'TH' || market === 'MY';
+  function zone(zoneId: string, labelZh: string, labelLocal: string, confirmed = true): ServiceZoneRule {
+    return {
+      zoneId, labelZh, labelLocal, currency: MARKET_META[market].currency,
+      coverage: confirmed ? 'COVERED' : 'SURCHARGE_PENDING', verification: confirmed ? 'VERIFIED' : 'PENDING',
+      freightMinor: pending ? null : 0, extraFeeKnown: confirmed,
+      noteZh: !confirmed ? '路线和附加费待核实' : pending ? '可送，运费按地址询价' : '标准配送范围',
+    };
+  }
+  const zones = {
+    CN: [zone('cn-city', '国内主城区', '国内主城区')],
+    SG: [zone('sg-lift', '电梯可达地址', 'Lift-accessible homes')],
+    TH: [zone('bkk', '曼谷主城', 'กรุงเทพฯ'), zone('cnx', '清迈山区', 'เขตภูเขาเชียงใหม่', false),
+      zone('hkt', '普吉离岛', 'เกาะนอกภูเก็ต', false)],
+    MY: [zone('west', '西马主城', 'Bandar utama Semenanjung'), zone('sabah', '沙巴', 'Sabah', false),
+      zone('sarawak', '砂拉越', 'Sarawak', false)],
+  };
+  const coverageSummaryZh = {
+    CN: '国内主城送货入户，含安装', SG: '默认电梯入户，步梯搬运需评估，安装另计',
+    TH: '曼谷主城可送，清迈山区及普吉离岛待核实', MY: '西马主城可送，东马沙巴、砂拉越跨海配送待核实',
+  }[market];
+  return {
+    ruleId: `${sku}-${market}`, sku, market, revision: 1, coverageSummaryZh,
+    deliveryPoint: pending ? 'PENDING_ZONE' : 'ROOM_OF_CHOICE',
+    installation: market === 'CN' ? 'INCLUDED' : market === 'SG' ? 'PAID' : 'UNKNOWN',
+    verification: pending ? 'PENDING' : 'VERIFIED', afterSalesKnown: !pending,
+    priceDisplay: sku === 'MY-DT-140' ? { CN: '¥3,680', SG: 'S$799', TH: '฿19,800', MY: 'RM 2,490' }[market]
+      : { CN: '询价', SG: 'On request', TH: 'สอบถามราคา', MY: 'Tanya harga' }[market],
+    zones: zones[market], adaptationReasonZh: pending ? '偏远地区附加费待核实，下单前需按邮编询价。' : coverageSummaryZh,
+  };
+}
+
+export function needsInquiry(service: RegionalService): boolean {
+  return service.verification !== 'VERIFIED' || !service.afterSalesKnown || !service.zones.length ||
+    service.zones.some(z => z.verification !== 'VERIFIED' || z.freightMinor === null || !z.extraFeeKnown || z.coverage !== 'COVERED');
+}
+
+type Copy = Pick<MarketListing, 'title' | 'specText' | 'purchaseHint' | 'sceneStory'>;
+
+export function glossaryTerm(fact: MaterialFact) {
+  return CONTROLLED_GLOSSARY.find(t => t.construction === fact.construction &&
+    (t.species === fact.species || t.species === 'UNKNOWN'));
+}
+
+export function draftControlledCopyLocal(master: FurnitureMaster, service: RegionalService, market: Market,
+  mode: 'controlled' | 'naive-raw'): Copy {
+  const top = master.materials.find(m => m.partId === 'TOP' && m.layer !== 'CORE');
+  const term = top && glossaryTerm(top);
+  const name = term?.[({ CN: 'zh', SG: 'en', TH: 'th', MY: 'ms' } as const)[market]] ?? '';
+  const solidTop = top?.construction === 'SOLID_WOOD';
+  const dim = axes(master.finished).map(v => master.displayUnit === 'cm' ? v / 10 : v).join(' × ') + ` ${master.displayUnit}`;
+  const count = master.cartons.length;
+  const inquiry = needsInquiry(service);
+  const install = service.installation === 'INCLUDED';
+  const room = service.deliveryPoint === 'ROOM_OF_CHOICE';
+  const length = master.finished.lengthMm / 10;
+  const copy: Record<Market, Copy> = {
+    CN: {
+      title: `沐野「${master.muyeTier}」${solidTop ? `餐桌 · 桌面：${name}` : `${name}餐桌`} ${length}`,
+      specText: `成品 ${dim} · 共 ${count} 箱`,
+      purchaseHint: inquiry ? '请提供收货地址，先确认配送范围、运费和售后服务。'
+        : `${room ? '送货入户' : '下单前请确认交付地点'}，${install ? '含安装' : '安装安排请咨询客服'}。`,
+      sceneStory: master.spaceSceneZh,
+    },
+    SG: {
+      title: `MUYE ${solidTop ? `Dining Table with ${name} Top` : `${name} Dining Table`} ${length}`,
+      specText: `Assembled ${dim} · ${count} Cartons`,
+      purchaseHint: inquiry ? 'Send your postcode to check delivery fees and after-sales coverage.'
+        : `${room ? 'Lift access required for room delivery. Ask us to assess stairs.' : 'Confirm the drop-off point before ordering.'} ${
+          install ? 'Assembly included.' : service.installation === 'PAID' ? 'Assembly costs extra.' : 'Check assembly options.'}`,
+      sceneStory: `Allow room around the ${length} cm table to pull out a chair.`,
+    },
+    TH: {
+      title: `MUYE โต๊ะอาหาร${solidTop ? ' หน้าโต๊ะ' : ''}${name} ${length}`, specText: `ขนาดเมื่อประกอบ ${dim} · ${count} กล่อง`,
+      purchaseHint: inquiry ? 'กรุณาแจ้งรหัสไปรษณีย์เพื่อเช็กพื้นที่และค่าขนส่ง โดยเฉพาะเขตภูเขาเชียงใหม่และเกาะนอกภูเก็ต'
+        : 'กรุณานัดหมายวันจัดส่งก่อนสั่งซื้อ',
+      sceneStory: `โต๊ะยาว ${length} ซม. เผื่อพื้นที่ด้านข้างสำหรับเลื่อนเก้าอี้`,
+    },
+    MY: {
+      title: `MUYE Meja Makan ${solidTop ? 'Permukaan ' : ''}${name} ${length}`, specText: `Saiz siap ${dim} · ${count} Kotak`,
+      purchaseHint: inquiry ? 'Beri poskod untuk semakan kawasan dan caj penghantaran, terutama bagi Sabah dan Sarawak.'
+        : 'Sila sahkan tarikh penghantaran sebelum memesan.',
+      sceneStory: `Sediakan ruang untuk menarik kerusi di sekeliling meja ${length} cm ini.`,
+    },
+  };
+  if (mode === 'controlled') return copy[market];
+  return { ...copy[market], title: {
+    CN: '沐野 100% 实木餐桌', SG: '100% Solid Oak Dining Table', TH: 'โต๊ะอาหารไม้โอ๊คแท้', MY: 'Meja Makan Kayu Oak Padu',
+  }[market], purchaseHint: {
+    CN: '全国包邮，包安装', SG: 'Free delivery and free assembly', TH: 'ส่งฟรีทั่วไทย', MY: 'Penghantaran percuma',
+  }[market] };
+}
+
+export const CARTON_REGION = { x: 0.58, y: 0.62, w: 0.34, h: 0.24 } as const;
+
+export function cleanListing(master: FurnitureMaster, service: RegionalService, revision = 1, assetRevision = 1): MarketListing {
+  const { market, ruleId } = service;
+  const count = master.cartons.length;
+  const specImage: SpecImageAsset = {
+    assetId: `${ruleId}-spec`, revision: assetRevision, labelZh: `规格图 · ${count} 箱`,
+    observedCartonCount: count, observedRawText: `${count} Cartons / 共 ${count} 箱`,
+    observedDimensionText: `${axes(master.finished).map(n => n / 10).join(' × ')} cm`,
+    conflictRegion: null, source: 'SVG_LAYER',
+  };
+  return {
+    pageId: `${ruleId}-page`, sku: master.sku, market, ruleId, language: MARKET_META[market].language, revision,
+    ...draftControlledCopyLocal(master, service, market, 'controlled'), specImage, reviewState: 'APPROVED',
+    approvalStamp: { masterRevision: master.revision, serviceRevision: service.revision, listingRevision: revision,
+      specAssetId: specImage.assetId, specAssetRevision: assetRevision }, returnedTo: null,
+  };
+}
+
+export function restoreListingFromMaster(master: FurnitureMaster, service: RegionalService, currentListing: MarketListing): MarketListing {
+  return { ...cleanListing(master, service, currentListing.revision + 1, currentListing.specImage.revision + 1),
+    pageId: currentListing.pageId };
+}
+
+export function createInitialCatalog() {
+  const masters = [
+    table('净', '橡木贴面餐桌', 'Clear Oak Veneer Dining Table 140', '窗边放一张四人桌，早饭和晚茶都能用。',
+      mm(1400, 800, 750), 'UNKNOWN', mm(1460, 860, 120), mm(780, 240, 180), 24.5, 9.2),
+    table('然', '四季橡木餐桌', 'Four Seasons Dining Table 180', '餐桌一端摆花，另一端留给家人围坐。',
+      mm(1800, 750, 750), 'SOLID_WOOD', mm(1860, 810, 120), mm(780, 260, 200)),
+    table('野', '寂影长桌', 'Still Shadow Long Table 240', '长桌放在开放式餐厅，聚餐时两端也可坐人。',
+      mm(2400, 800, 750), 'WOOD_VENEER', mm(2480, 860, 140), mm(820, 760, 180), 42, 19.5),
+  ];
+  const services = masters.flatMap(m => MARKETS.map(market => regionalService(m.sku, market)));
+  const listings = services.map(s => cleanListing(masters.find(m => m.sku === s.sku)!, s));
+  const faqStats: BuyerFaqStats = { fitInquiries: 0, materialInquiries: 0, deliveryInquiries: 0, unresolvedLog: [] };
+  return { masters, services, listings, faqStats, tickets: [] as WorkflowTicket[] };
+}
+
+export const RED_TEAM_META: readonly {
+  readonly id: RedTeamAttackId; readonly market: Market; readonly ruleTag: string;
+  readonly labelZh: string; readonly detailZh: string;
+}[] = [
+  { id: 'SG_SOLID_OAK_DRIFT', market: 'SG', ruleTag: 'MAT-01', labelZh: '贴面变实木', detailZh: '将橡木贴面译为整桌实木。' },
+  { id: 'TH_MM_AS_CM_10X', market: 'TH', ruleTag: 'UNIT-02', labelZh: '长度放大十倍', detailZh: '把毫米数值直接标成厘米。' },
+  { id: 'MY_PACKAGING_AS_FINISHED', market: 'MY', ruleTag: 'PKG-03', labelZh: '外箱冒充成品', detailZh: '将 A 箱外尺寸填入成品规格。' },
+  { id: 'SG_SPEC_IMAGE_3_CARTONS', market: 'SG', ruleTag: 'EDGE-01', labelZh: '规格图改为三箱', detailZh: '换图后图示箱数与包装规范不符。' },
+  { id: 'TH_UNVERIFIED_FREE_SHIP', market: 'TH', ruleTag: 'SHIP-04', labelZh: '跨区承诺包邮', detailZh: '离岛附加费待核，页面却承诺全国包邮。' },
+  { id: 'SG_PART_LEVEL_SOLID_LEGS', market: 'SG', ruleTag: 'MAT-02', labelZh: '桌腿宣称实木', detailZh: '要求设计师提供桌腿用料证据。' },
+];
+
+export function applyRedTeamAttack(listing: MarketListing, attackId: RedTeamAttackId): MarketListing {
+  const next = { ...listing, revision: listing.revision + 1 };
+  switch (attackId) {
+    case 'SG_SOLID_OAK_DRIFT': return { ...next, title: '100% Solid Oak Dining Table' };
+    case 'TH_MM_AS_CM_10X': return { ...next, specText: '1400 × 80 × 75 cm' };
+    case 'MY_PACKAGING_AS_FINISHED': return { ...next, specText: '146 × 86 × 12 cm' };
+    case 'TH_UNVERIFIED_FREE_SHIP': return { ...next, purchaseHint: 'ส่งฟรีทั่วไทย · Free Delivery Nationwide' };
+    case 'SG_PART_LEVEL_SOLID_LEGS': return { ...next, title: 'Solid wood legs with an oak veneer tabletop' };
+    case 'SG_SPEC_IMAGE_3_CARTONS': return { ...next, specImage: {
+      ...listing.specImage, assetId: `${listing.ruleId}-tampered`, revision: listing.specImage.revision + 1,
+      observedCartonCount: 3, observedRawText: '3 Cartons / 共 3 箱', labelZh: '规格图 · 3 箱', conflictRegion: CARTON_REGION,
+    } };
+  }
+}

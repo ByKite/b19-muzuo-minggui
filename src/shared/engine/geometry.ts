@@ -1,0 +1,275 @@
+import type {
+  BuildingPathParams, CorridorTurnEvaluation, ElevatorEntryEvaluation, FurnitureMaster,
+  MarketGateEvaluation, Point2D, RouteFitSummary,
+} from '../types';
+import { axes } from './presets';
+
+const rad = Math.PI / 180;
+const halfPi = Math.PI / 2;
+const eps = 1e-8;
+type Quad = CorridorTurnEvaluation['poseAtAngle']['corners'];
+type Dims = ElevatorEntryEvaluation['dimsCm'];
+
+function status(margin: number, uncertainty: number): CorridorTurnEvaluation['status'] {
+  return margin < -eps ? 'BLOCKED' : margin <= eps ? 'TOUCH' : margin <= uncertainty ? 'REVIEW' : 'PASS';
+}
+
+function minimum(f: (t: number) => number, lo: number, hi: number) {
+  const k = (Math.sqrt(5) - 1) / 2;
+  for (let i = 0; i < 70; i++) {
+    const l = hi - k * (hi - lo), r = lo + k * (hi - lo);
+    if (f(l) < f(r)) hi = r;
+    else lo = l;
+  }
+  return (lo + hi) / 2;
+}
+
+function rectangle(a: number, b: number, t: number): Quad {
+  const s = Math.sin(t), c = Math.cos(t);
+  return [[0, a * s], [a * c, 0], [a * c + b * s, b * c], [b * s, a * s + b * c]];
+}
+
+function clip(poly: readonly Point2D[], axis: 0 | 1, bound: number): Point2D[] {
+  const out: Point2D[] = [];
+  let prev = poly[poly.length - 1];
+  for (const p of poly) {
+    if ((prev[axis] >= bound) !== (p[axis] >= bound)) {
+      const r = (bound - prev[axis]) / (p[axis] - prev[axis]);
+      out.push([prev[0] + r * (p[0] - prev[0]), prev[1] + r * (p[1] - prev[1])]);
+    }
+    if (p[axis] >= bound) out.push(p);
+    prev = p;
+  }
+  return out;
+}
+
+function area(poly: readonly Point2D[]) {
+  return Math.abs(poly.reduce((sum, p, i) => {
+    const q = poly[(i + 1) % poly.length];
+    return sum + p[0] * q[1] - p[1] * q[0];
+  }, 0)) / 2;
+}
+
+export function evaluateCorridorTurn(itemLabelZh: string, lengthCm: number, thicknessCm: number,
+  heightCm: number, path: BuildingPathParams, angleDeg = 45): CorridorTurnEvaluation {
+  const { corridorWidth1Cm: w1, corridorWidth2Cm: w2, measurementUncertaintyCm } = path;
+  const a = lengthCm, b = thicknessCm;
+  const limit = (t: number) => (w1 * Math.cos(t) + w2 * Math.sin(t) - b) / (Math.sin(t) * Math.cos(t));
+  const gap = (t: number) => w1 * Math.cos(t) + w2 * Math.sin(t) - a * Math.sin(t) * Math.cos(t) - b;
+  const critical = w1 === w2 ? Math.PI / 4 : minimum(limit, 0.01, halfPi - 0.01);
+  const maxAllowedLengthCm = w1 === w2 ? 2 * Math.SQRT2 * w1 - 2 * b : limit(critical);
+  // 两侧各减去同一净宽，直到某个角度的内侧长边恰好碰到墙角。
+  const reserve = (t: number) => gap(t) / (Math.sin(t) + Math.cos(t));
+  const tightest = w1 === w2 ? critical : minimum(reserve, 0, halfPi);
+  const margin = w1 === w2 ? w1 - (a + 2 * b) / (2 * Math.SQRT2)
+    : Math.min(reserve(tightest), w1 - b, w2 - b);
+  let firstCollisionAngleDeg: number | null = null;
+  if (margin < -eps) {
+    let lo = 0, hi = tightest;
+    for (let i = 0; i < 60; i++) {
+      const t = (lo + hi) / 2;
+      if (gap(t) >= 0) lo = t;
+      else hi = t;
+    }
+    firstCollisionAngleDeg = gap(0) <= 0 ? 0 : hi / rad;
+  }
+  const theta = Math.max(0, Math.min(90, angleDeg)) * rad;
+  const corners = rectangle(a, b, theta);
+  const polygon = clip(clip(corners, 0, w2), 1, w1);
+  const collisionAreaCm2 = area(polygon);
+  return {
+    itemLabelZh, lengthCm, thicknessCm, heightCm, status: status(margin, measurementUncertaintyCm),
+    criticalAngleDeg: critical / rad, maxAllowedLengthCm, lengthMarginCm: maxAllowedLengthCm - a,
+    corridorWidthMarginCm: margin, firstCollisionAngleDeg,
+    poseAtAngle: { angleDeg: theta / rad, corners, collisionPolygon: collisionAreaCm2 > eps ? polygon : [],
+      collisionAreaCm2, gapCm: gap(theta) },
+    sweptEnvelopePolygons: Array.from({ length: 19 }, (_, i) => rectangle(a, b, i * 5 * rad)),
+  };
+}
+
+// 在一个旋转平面内，投影的极值、约束交点把所有可行倾角划分为连续区间。
+// 门平面切过矩形时，最大弦长是沿两组对边方向分别求得的上界中较小者。
+function elevatorPoses(dims: Dims, p: BuildingPathParams) {
+  const capacity = [p.cabinWidthCm, p.cabinDepthCm, p.cabinHeightCm];
+  const door = [p.elevatorDoorWidthCm, Infinity, p.elevatorDoorHeightCm];
+  const poses = [];
+  for (const fixed of [0, 1, 2]) {
+    const [i, j] = [[1, 2], [0, 2], [0, 1]][fixed];
+    for (let k = 0; k < 3; k++) {
+      const [long, short] = dims.filter((_, n) => n !== k);
+      const radius = Math.hypot(long, short);
+      const angles = [0, halfPi];
+      for (const axis of [i, j]) {
+        const a = axis === i ? long : short, b = axis === i ? short : long;
+        const phase = Math.atan2(a, b);
+        for (const cap of [capacity[axis], door[axis]]) {
+          if (cap < radius) {
+            const delta = Math.acos(cap / radius);
+            angles.push(phase - delta, phase + delta);
+          }
+        }
+        if (fixed !== 1 && axis !== 1) {
+          if (door[axis] >= a) angles.push(Math.asin(a / door[axis]));
+          if (door[axis] >= b) angles.push(Math.acos(b / door[axis]));
+        }
+      }
+      // 两个方向剩余空间相等处可能取得最大的轿厢净余量。
+      if (long > short) {
+        const delta = (capacity[i] - capacity[j]) / ((long - short) * Math.SQRT2);
+        if (Math.abs(delta) <= 1) angles.push(Math.PI / 4 + Math.asin(delta));
+      }
+      const bounds = angles.filter(t => t >= 0 && t <= halfPi).sort((a, b) => a - b);
+      const samples = new Set(bounds);
+      for (let n = 1; n < bounds.length; n++) samples.add((bounds[n] + bounds[n - 1]) / 2);
+      function pose(t: number) {
+        const s = Math.sin(t), c = Math.cos(t);
+        const extent = [0, 0, 0];
+        extent[fixed] = dims[k];
+        extent[i] = long * s + short * c;
+        extent[j] = long * c + short * s;
+        const width = fixed === 2 ? Math.min(long / s, short / c) : extent[0];
+        const height = fixed === 0 ? Math.min(long / c, short / s) : extent[2];
+        const cabin = Math.min(...capacity.map((v, n) => v - extent[n]));
+        const headroom = door[2] - height;
+        return { fixed, t, extent, width, height, cabin, headroom, margin: Math.min(cabin, headroom, door[0] - width) };
+      }
+      for (const t of samples) poses.push(pose(t));
+    }
+  }
+  return poses;
+}
+
+function solveElevator(itemLabelZh: string, dimsCm: Dims, path: BuildingPathParams) {
+  const [l, w, h] = [...dimsCm].sort((a, b) => b - a);
+  const poses = elevatorPoses([l, w, h], path);
+  const fits = poses.filter(o => o.cabin >= -eps);
+  const entry = fits.filter(o => o.headroom >= -eps);
+  const candidates = entry.length ? entry : fits.length ? fits : poses;
+  const minWidth = Math.min(...candidates.map(o => o.width));
+  const doorMargin = path.elevatorDoorWidthCm - minWidth;
+  const best = candidates.reduce((a, b) => {
+    const diff = !fits.length ? b.cabin - a.cabin : !entry.length ? b.headroom - a.headroom : b.margin - a.margin;
+    if (Math.abs(diff) > eps) return diff > 0 ? b : a;
+    return b.cabin > a.cabin + eps ? b : a;
+  });
+  const tilt = Math.round(best.t / rad * 10) / 10;
+  const s = Math.sin(tilt * rad), c = Math.cos(tilt * rad);
+  const thinDepth = l * s + w * c, thinHeight = l * c + w * s;
+  const { cabinDepthCm: cd, cabinHeightCm: ch, elevatorDoorWidthCm: dw } = path;
+  // 可读倾角按 0.1° 报告；只有取整后仍满足原约束，才用该姿态的实际余量。
+  const depth = l * s + h * c, height = l * c + h * s;
+  const roundedMargin = Math.min(cd - depth, ch - height, path.cabinWidthCm - w);
+  const round = best.fixed === 0 && best.width === w && roundedMargin >= 0 &&
+    Math.min(l / c, h / s) <= path.elevatorDoorHeightCm &&
+    roundedMargin >= Math.min(best.cabin, path.measurementUncertaintyCm) && roundedMargin > 0;
+  const cabinStaticMarginCm = round ? roundedMargin : best.cabin;
+  const doorClearance = Math.min(dw - best.width, round ? path.elevatorDoorHeightCm - Math.min(l / c, h / s) : best.headroom);
+  const margin = Math.min(cabinStaticMarginCm, doorClearance);
+  const pose = ['绕宽轴向轿厢深处倾斜', '在门面内旋转', '水平转向'][best.fixed];
+  const explanationZh = !fits.length ? '各正交和单轴倾斜姿态均超出轿厢。'
+    : !entry.length ? `门洞高度不足，截面至少需要 ${best.height.toFixed(2)} cm。`
+    : `轿厢可容，连续穿门所需最小净宽 ${minWidth.toFixed(2)} cm，门宽${doorMargin < -eps ? '缺' : '余'} ${Math.abs(doorMargin).toFixed(2)} cm。`;
+  const lower = (n: number) => (Math.floor(n * 10) / 10).toFixed(1);
+  let thinEdgeTowardsDoorNoteZh = `${h} cm 薄边朝门，${w} cm 宽面转入深高平面，${tilt}° 时至少需 ` +
+    `${lower(thinDepth)} × ${lower(thinHeight)} cm，${thinDepth > cd || thinHeight > ch ? '超出' : '未超出'}轿厢 ${cd} × ${ch} cm。`;
+  if (round && h <= dw && dw < w) {
+    const roll = Math.atan2(h, w) + Math.acos(dw / Math.hypot(w, h));
+    const rolledHeight = l * c + (w * Math.sin(roll) + h * Math.cos(roll)) * s;
+    thinEdgeTowardsDoorNoteZh += `绕长轴滚转至投影宽 ${dw} cm，高度${rolledHeight > ch ? '超限，' : ''}达 ${rolledHeight.toFixed(1)} cm。`;
+  }
+  const evaluation: ElevatorEntryEvaluation = {
+    itemLabelZh, dimsCm: [l, w, h], status: status(margin, path.measurementUncertaintyCm),
+    cabinStaticFits: !!fits.length, cabinStaticTiltDeg: fits.length ? (round ? tilt : best.t / rad) : null,
+    cabinStaticMarginCm, cabinDepthExtentCm: round ? depth : best.extent[1],
+    cabinHeightExtentCm: round ? height : best.extent[2], minRequiredDoorWidthCm: minWidth,
+    doorWidthMarginCm: dw - minWidth, recommendedPoseZh: fits.length ? `${pose} ${tilt}°` : '请复核搬运路线',
+    explanationZh, thinEdgeTowardsDoorNoteZh,
+  };
+  return { evaluation, doorClearance };
+}
+
+export function evaluateElevatorEntry(itemLabelZh: string, dimsCm: Dims, path: BuildingPathParams): ElevatorEntryEvaluation {
+  return solveElevator(itemLabelZh, dimsCm, path).evaluation;
+}
+
+type Mode = RouteFitSummary['mode'];
+type Stage = RouteFitSummary['bottleneckStage'];
+type Action = RouteFitSummary['ctaAction'];
+
+function route(master: FurnitureMaster, path: BuildingPathParams, mode: Mode, angleDeg: number) {
+  const split = mode === 'SPLIT_CARTONS';
+  const items = split ? master.cartons.flatMap(c => c.outerDimensions ? [{ label: c.labelZh, dims: c.outerDimensions }] : [])
+    : [{ label: '整桌', dims: master.finished }];
+  const corridorEvaluations: CorridorTurnEvaluation[] = [];
+  const elevatorEvaluations: ElevatorEntryEvaluation[] = [];
+  const checks: { stage: Stage; margin: number }[] = [];
+  const missing = split && (!master.detachableLegs || !items.length || items.length !== master.cartons.length);
+  for (const item of items) {
+    const [a, b, c] = axes(item.dims).map(n => n / 10);
+    const { evaluation: lift, doorClearance } = solveElevator(item.label, [a, b, c], path);
+    elevatorEvaluations.push(lift);
+    const [length, mid, thin] = lift.dimsCm;
+    const turns = split ? [evaluateCorridorTurn(item.label, length, thin, mid, path, angleDeg)]
+      : [evaluateCorridorTurn('整桌平放', a, b, c, path, angleDeg), evaluateCorridorTurn('整桌侧立', a, c, b, path, angleDeg)];
+    corridorEvaluations.push(...turns);
+    checks.push({ stage: 'ELEVATOR_CABIN', margin: lift.cabinStaticMarginCm },
+      { stage: 'ELEVATOR_DOOR', margin: doorClearance },
+      { stage: 'L_CORRIDOR', margin: Math.max(...turns.map(t => t.corridorWidthMarginCm)) },
+      { stage: 'ROOM_DOOR', margin: path.roomDoorWidthCm - thin });
+  }
+  const worst = checks.reduce((a, b) => b.margin < a.margin ? b : a, { stage: 'NONE' as Stage, margin: Infinity });
+  const worstWidthMarginCm = checks.length ? worst.margin : 0;
+  const safeMarginCm = worstWidthMarginCm - path.measurementUncertaintyCm;
+  const overallStatus: RouteFitSummary['overallStatus'] = worstWidthMarginCm < -eps ? 'BLOCKED'
+    : missing || safeMarginCm <= eps ? 'REVIEW' : safeMarginCm < 3 ? 'WARN_TIGHT' : 'PASS';
+  return { mode, overallStatus, bottleneckStage: worst.stage, worstWidthMarginCm, safeMarginCm,
+    corridorEvaluations, elevatorEvaluations };
+}
+
+function deliveryDecision(state: RouteFitSummary['overallStatus']): RouteFitSummary['deliveryDecision'] {
+  // 演示分组，待接入门店真实送装记录；复核后按避免一次退改的收益上限估算。
+  const [sampleOrders, historicalSuccessCount] = {
+    BLOCKED: [20, 2], REVIEW: [30, 20], WARN_TIGHT: [50, 44], PASS: [100, 98],
+  }[state];
+  const smoothedSuccessRate = (historicalSuccessCount + 1) / (sampleOrders + 2);
+  const failureCostSgd = 180, preCheckCostSgd = 12;
+  const expectedLossWithoutCheckSgd = failureCostSgd * (1 - smoothedSuccessRate);
+  return {
+    cohortLabelZh: `送装样本（模拟）· ${state}`, sampleOrders, historicalSuccessCount, smoothedSuccessRate,
+    failureCostSgd, preCheckCostSgd, expectedLossWithoutCheckSgd, expectedLossWithCheckSgd: preCheckCostSgd,
+    netSavingPerOrderSgd: expectedLossWithoutCheckSgd - preCheckCostSgd, triggerPreConfirmTicket: state !== 'PASS',
+    ticketReasonZh: { BLOCKED: '当前搬运路径受阻，需复核替代方案。', REVIEW: '净余量不足以覆盖测量误差，请实测。',
+      WARN_TIGHT: '安全余量不足 3 cm，请配送主管预确认。', PASS: '安全余量充足。' }[state],
+  };
+}
+
+export function evaluateRouteFit(master: FurnitureMaster, path: BuildingPathParams, mode: Mode,
+  gate: MarketGateEvaluation, angleDeg = 45): RouteFitSummary {
+  const result = route(master, path, mode, angleDeg);
+  const blocked = result.overallStatus === 'BLOCKED' || result.overallStatus === 'REVIEW';
+  const split = blocked && mode === 'WHOLE_TABLE' && master.detachableLegs &&
+    ['PASS', 'WARN_TIGHT'].includes(route(master, path, 'SPLIT_CARTONS', angleDeg).overallStatus);
+  const local = (cn: string, sg: string, th: string, my: string) => ({ CN: cn, SG: sg, TH: th, MY: my })[gate.market];
+  let ctaAction: Action;
+  if (!gate.publishAllowed || master.approval !== 'APPROVED') {
+    ctaAction = { kind: 'BLOCKED_BY_COMPLIANCE', labelZh: '暂不可购买',
+      labelLocal: local('暂不可购买', 'Under review', 'กำลังตรวจสอบ', 'Dalam semakan'), subNoteZh: '商品需通过审校后上架。' };
+  } else if (blocked && !split) {
+    ctaAction = { kind: 'BOOK_WALKUP_ASSESSMENT', labelZh: '预约搬楼评估',
+      labelLocal: local('预约搬楼评估', 'Book a carry-up assessment', 'นัดประเมินการขนย้าย', 'Tempah penilaian'),
+      subNoteZh: '请配送主管复核现场净宽与搬运方案。' };
+  } else if (gate.requiresZoneInquiry) {
+    ctaAction = { kind: 'CONFIRM_DELIVERY_ZONE', labelZh: '确认配送分区',
+      labelLocal: local('确认配送分区', 'Check delivery zone', 'ตรวจสอบพื้นที่จัดส่ง', 'Semak zon penghantaran'),
+      subNoteZh: '提供邮编，确认运费与售后范围。' };
+  } else if (split) {
+    ctaAction = { kind: 'ADD_SPLIT_CARTONS', labelZh: '拆腿分箱加入购物车',
+      labelLocal: local('拆腿分箱加入购物车', 'Add split cartons', 'แยกกล่องใส่รถเข็น', 'Tambah dalam kotak berasingan'),
+      subNoteZh: '整桌无法安全通过，桌面和桌腿可分箱搬运。' };
+  } else {
+    ctaAction = { kind: 'ADD_TO_CART', labelZh: '加入购物车',
+      labelLocal: local('加入购物车', 'Add to cart', 'เพิ่มลงรถเข็น', 'Tambah ke troli'),
+      subNoteZh: result.overallStatus === 'WARN_TIGHT' ? '送货前需确认现场净宽。' : null };
+  }
+  return { ...result, ctaAction, deliveryDecision: deliveryDecision(result.overallStatus) };
+}

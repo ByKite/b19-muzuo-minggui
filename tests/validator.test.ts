@@ -1,0 +1,133 @@
+import { describe, expect, it } from 'vitest';
+import fc from 'fast-check';
+import {
+  MARKETS, RED_TEAM_META, applyRedTeamAttack, createInitialCatalog, evaluateAllMarkets,
+  evaluateMarketListing, restoreListingFromMaster, runBatchCatalogAudit, trialCustomerServiceReply,
+  verifyDesignerSolidWoodLegs,
+} from '../src/shared/engine';
+import type { MarketListing } from '../src/shared/types';
+
+const { masters, services, listings, faqStats } = createInitialCatalog();
+const master = masters[0], sg = services[1], page = listings[1];
+const evaluate = (changes: Partial<MarketListing>) => evaluateMarketListing(master, sg, { ...page, ...changes });
+const blocks = (changes: Partial<MarketListing>) => evaluate(changes).issues.filter(i => i.severity === 'BLOCK');
+
+describe('四地上架审校', () => {
+  it('三个 SKU 均具备四地有效审批；待核运费不等于免运费', () => {
+    expect(masters.map(m => m.sku)).toEqual(['MY-DT-140', 'MY-DT-180', 'MY-DT-240']);
+    const audit = runBatchCatalogAudit(masters, services, listings);
+    expect(audit).toMatchObject({ total: 12, publishable: 12, blocked: 0, zoneInquiries: 6 });
+    for (const row of audit.rows) {
+      expect(row.effectiveReviewState).toBe('APPROVED');
+      if (row.market === 'TH' || row.market === 'MY') expect(row.freeShippingAllowed).toBe(false);
+    }
+  });
+
+  it.each(RED_TEAM_META)('$market · $ruleTag 拦截并按主档恢复', ({ id, ruleTag, market }) => {
+    const service = services.find(s => s.market === market)!;
+    const original = listings.find(l => l.market === market)!;
+    const attacked = applyRedTeamAttack(original, id);
+    const gate = evaluateMarketListing(master, service, attacked);
+    expect(gate).toMatchObject({ publishAllowed: false, effectiveReviewState: 'RETURNED' });
+    expect(gate.issues.find(i => i.ruleTag === ruleTag)?.severity).toBe('BLOCK');
+    if (id === 'SG_SPEC_IMAGE_3_CARTONS') {
+      expect(gate.issues[0]).toMatchObject({ code: 'IMAGE_CARTON_CONFLICT', owner: 'LOGISTICS',
+        imageRegion: { x: 0.58, y: 0.62, w: 0.34, h: 0.24 } });
+    }
+    const restored = restoreListingFromMaster(master, service, attacked);
+    expect(restored.revision).toBeGreaterThan(attacked.revision);
+    expect(evaluateMarketListing(master, service, restored).publishAllowed).toBe(true);
+  });
+
+  it.each(['实木餐桌', '原木餐桌', '100％ REAL OAK', 'ＳＯＬＩＤ ＯＡＫ', 'So\u200Blid\uFEFF Oak', 'ไม้โอ๊คแท้',
+    'ไม้จริง', 'Kayu Oak Padu', 'Kayu Pepejal'])('规范化并高亮原文：%s', title => {
+    const issue = blocks({ title: `🪵 ${title}` })[0];
+    expect(issue).toMatchObject({ code: 'MAT_CONFLICT_SOLID_VS_VENEER', ruleTag: 'MAT-01', owner: 'DESIGNER' });
+    expect(`🪵 ${title}`.slice(...issue.highlightSpan!)).toBe(issue.observedText);
+    expect(issue.highlightSpan?.[0]).toBe(3);
+  });
+
+  it.each(['Not solid oak, made with oak veneer', '不是实木，是橡木贴面', 'ไม่ใช่ไม้โอ๊คแท้', 'Bukan Kayu Oak Padu'])(
+    '否定句不误报：%s', title => expect(blocks({ title })).toHaveLength(0));
+
+  it.each(['Solid wood legs with an oak veneer tabletop', '桌面橡木贴面，桌腿实木', '实木橡木桌腿', 'ขาโต๊ะไม้จริง',
+    'ขาโต๊ะทำจากไม้จริง', 'Kaki meja kayu pepejal'])(
+    '部位级证据：%s', title => {
+      expect(blocks({ title })[0]).toMatchObject({ code: 'MAT_UNSUPPORTED_CLAIM', owner: 'DESIGNER', ruleTag: 'MAT-02' });
+      const updated = verifyDesignerSolidWoodLegs(master, true);
+      const approved = restoreListingFromMaster(updated, sg, page);
+      expect(evaluateMarketListing(updated, sg, { ...approved, title }).publishAllowed).toBe(true);
+      for (const claim of ['Solid oak dining table', 'Solid oak tabletop', '实木桌面']) {
+        expect(evaluateMarketListing(updated, sg, { ...approved, title: claim }).issues[0].code).toBe('MAT_CONFLICT_SOLID_VS_VENEER');
+      }
+      expect(verifyDesignerSolidWoodLegs(updated, false).materials[1].construction).toBe('UNKNOWN');
+    });
+
+  it.each(['140 cm × 800 mm × 75 cm', '140 × 80 × 75 cm', '1400×800×750mm', '55.12 x 31.50 x 29.53 in'])(
+    '单位换算：%s', specText => expect(blocks({ specText })).toHaveLength(0));
+  it.each([
+    ['1400 × 80 × 75 cm', 'DIM_UNIT_SCALE_10', 'UNIT-02'],
+    ['1400 × 800 × 750 cm', 'DIM_UNIT_SCALE_10', 'UNIT-02'],
+    ['55.12 × 31.50 × 29.53 cm', 'DIM_UNIT_INCH_AS_CM', 'UNIT-03'],
+    ['146 × 86 × 12 cm', 'DIM_PACKAGING_AS_FINISHED', 'PKG-03'],
+    ['146 × 80 × 75 cm', 'DIM_PACKAGING_AXIS_SUSPECTED', 'PKG-04'],
+    ['140 × 80 × 75', 'DIM_UNIT_MISSING', 'UNIT-01'],
+    ['139 × 80 × 75 cm', 'DIM_VALUE_DRIFT', 'DIM-01'],
+    ['共 3 箱', 'CARTON_TEXT_MISMATCH', 'CARTON-01'],
+    ['3 cartons', 'CARTON_TEXT_MISMATCH', 'CARTON-01'],
+    ['3 กล่อง', 'CARTON_TEXT_MISMATCH', 'CARTON-01'],
+    ['3 kotak', 'CARTON_TEXT_MISMATCH', 'CARTON-01'],
+  ])('规格诊断：%s', (specText, code, ruleTag) => {
+    expect(blocks({ specText })[0]).toMatchObject({ code, ruleTag, owner: ruleTag === 'CARTON-01' ? 'LOGISTICS' : 'OPS' });
+  });
+
+  it.each(['包邮', '免运费', 'Free Shipping', 'Free delivery', 'ส่งฟรี', 'Penghantaran percuma'])('未核实禁用：%s', title => {
+    for (const service of [{ ...sg, verification: 'PENDING' as const }, { ...sg, afterSalesKnown: false },
+      ...[{ verification: 'EXPIRED' as const }, { freightMinor: null }, { extraFeeKnown: false }]
+        .map(change => ({ ...sg, zones: [{ ...sg.zones[0], ...change }] }))]) {
+      const gate = evaluateMarketListing(master, service, { ...page, title });
+      expect(gate).toMatchObject({ freeShippingAllowed: false, requiresZoneInquiry: true, publishAllowed: false });
+      expect(gate.issues[0]).toMatchObject({ code: 'SHIPPING_PROMISE_UNVERIFIED', owner: 'LOGISTICS' });
+    }
+  });
+  it.each(['包安装', '含安装', 'Free installation', 'Free assembly', 'ติดตั้งฟรี', 'Pemasangan percuma'])(
+    '付费安装不作免费承诺：%s', purchaseHint => {
+      expect(blocks({ purchaseHint })[0]).toMatchObject({ code: 'INSTALL_PROMISE_CONFLICT', owner: 'OPS' });
+    });
+
+  it('审批戳五项独立失效，冲突优先退回', () => {
+    for (const [key, value] of Object.entries(page.approvalStamp!)) {
+      const approvalStamp = { ...page.approvalStamp!, [key]: typeof value === 'number' ? value + 1 : `${value}-new` };
+      expect(evaluate({ approvalStamp })).toMatchObject({ effectiveReviewState: 'RE_REVIEW', publishAllowed: false });
+      expect(evaluate({ approvalStamp, title: 'Solid Oak' }).effectiveReviewState).toBe('RETURNED');
+    }
+    expect(evaluateMarketListing({ ...master, approval: 'DRAFT' }, sg, page).publishAllowed).toBe(false);
+    expect(evaluate({ approvalStamp: null }).publishAllowed).toBe(false);
+  });
+
+  it('INV-02：修改任一市场的服务或页面，其余三地的摘要和整个投影 Δ0', () => {
+    const baseline = evaluateAllMarkets(master, services, listings);
+    fc.assert(fc.property(fc.constantFrom(...MARKETS), fc.string(), fc.boolean(), (market, text, serviceOnly) => {
+      const after = evaluateAllMarkets(master,
+        services.map(s => serviceOnly && s.market === market ? { ...s, coverageSummaryZh: text, revision: s.revision + 1 } : s),
+        listings.map(l => !serviceOnly && l.market === market ? { ...l, title: text, revision: l.revision + 1 } : l));
+      expect(after[market].projectionDigest).not.toBe(baseline[market].projectionDigest);
+      for (const other of MARKETS) if (other !== market) {
+        expect(after[other].projectionDigest).toBe(baseline[other].projectionDigest);
+        expect(after[other]).toStrictEqual(baseline[other]);
+      }
+    }), { numRuns: 120 });
+  });
+
+  it('客服分流与批量治理', () => {
+    const a = trialCustomerServiceReply(master, sg, '桌腿是实木吗？', faqStats);
+    expect(a.ticket).toMatchObject({ toRole: 'DESIGNER', status: 'OPEN', fromRole: 'CS' });
+    const b = trialCustomerServiceReply(master, services[2], '清迈运费多少？', a.faqStats);
+    expect(b.ticket?.toRole).toBe('LOGISTICS');
+    const c = trialCustomerServiceReply(master, sg, '能进电梯吗？', b.faqStats);
+    expect(c.faqStats.unresolvedLog).toHaveLength(3);
+    expect(trialCustomerServiceReply(master, sg, '桌面什么材质？').ticket).toBeNull();
+    const audit = runBatchCatalogAudit(masters, services, listings.map(l => l === page ? { ...l, title: 'solid oak' } : l));
+    expect(audit).toMatchObject({ total: 12, blocked: 1, publishable: 11 });
+  });
+});
