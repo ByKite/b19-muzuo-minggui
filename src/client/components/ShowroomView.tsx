@@ -12,9 +12,10 @@ import {
   RotateCcw,
   Send,
 } from 'lucide-react';
-import { hasSingaporeZoneAPaidInstall, MARKETS } from '../../shared/engine';
+import { glossaryTerm, hasSingaporeZoneAPaidInstall, MARKETS } from '../../shared/engine';
 import type {
   FurnitureMaster,
+  GlossaryEntry,
   Market,
   MarketGateEvaluation,
   MarketListing,
@@ -42,6 +43,7 @@ export interface ShowroomFitSummary {
 interface ShowroomViewProps {
   readonly masters: readonly FurnitureMaster[];
   readonly master: FurnitureMaster;
+  readonly glossary: readonly GlossaryEntry[];
   readonly market: Market;
   readonly service: RegionalService;
   readonly listing: MarketListing;
@@ -142,7 +144,6 @@ const LOCALIZED_CARD_COPY: Record<
     readonly qFit: string;
     readonly qSurface: string;
     readonly qDelivery: string;
-    readonly surfaceAnswer: string;
     readonly fitCheckCta: string;
     readonly askLabel: string;
     readonly pendingZoneText: string;
@@ -157,7 +158,6 @@ const LOCALIZED_CARD_COPY: Record<
     qFit: '入户条件',
     qSurface: '桌面材质',
     qDelivery: '配送承诺',
-    surfaceAnswer: '北美白橡木贴面桌面（非整板实木）',
     fitCheckCta: '去测算',
     askLabel: '咨询客服',
     pendingZoneText: '部分地区需按地址核实运费与配送范围',
@@ -171,7 +171,6 @@ const LOCALIZED_CARD_COPY: Record<
     qFit: 'Access check',
     qSurface: 'Tabletop',
     qDelivery: 'Delivery',
-    surfaceAnswer: 'Natural North American oak veneer tabletop (not full solid slab)',
     fitCheckCta: 'Measure',
     askLabel: 'Ask',
     pendingZoneText: 'Delivery zone pending confirmation — check postal code before ordering',
@@ -185,7 +184,6 @@ const LOCALIZED_CARD_COPY: Record<
     qFit: 'การขนย้ายเข้าห้อง',
     qSurface: 'วัสดุหน้าโต๊ะ',
     qDelivery: 'การจัดส่ง',
-    surfaceAnswer: 'หน้าโต๊ะไม้วีเนียร์โอ๊คอเมริกาเหนือ (ไม่ใช่ไม้จริงทั้งแผ่น)',
     fitCheckCta: 'คำนวณทางเข้า',
     askLabel: 'สอบถาม',
     pendingZoneText: 'พื้นที่จัดส่งรอตรวจสอบ กรุณายืนยันเขตพื้นที่และค่าขนส่งก่อนสั่งซื้อ',
@@ -199,7 +197,6 @@ const LOCALIZED_CARD_COPY: Record<
     qFit: 'Laluan masuk',
     qSurface: 'Permukaan meja',
     qDelivery: 'Penghantaran',
-    surfaceAnswer: 'Permukaan venir kayu oak Amerika Utara (bukan kayu padu penuh)',
     fitCheckCta: 'Ukur laluan',
     askLabel: 'Tanya',
     pendingZoneText: 'Zon penghantaran belum disahkan — semak poskod dan caj terlebih dahulu',
@@ -213,6 +210,7 @@ const LOCALIZED_CARD_COPY: Record<
 export const ShowroomView: React.FC<ShowroomViewProps> = ({
   masters,
   master,
+  glossary,
   market,
   service,
   listing,
@@ -294,19 +292,31 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
   const localCopy = LOCALIZED_CARD_COPY[market];
   const tierInfo = TIER_DESCRIPTION[master.muyeTier];
   const topMaterial = master.materials.find((m) => m.partId === 'TOP');
+  const topTerm = topMaterial ? glossaryTerm(topMaterial, glossary) : undefined;
   const dynamicSurfaceAnswer = (() => {
+    const langKey = ({ CN: 'zh', SG: 'en', TH: 'th', MY: 'ms' } as const)[market];
+    const termLabel = topTerm?.[langKey];
     if (!topMaterial || topMaterial.construction === 'WOOD_VENEER') {
-      return localCopy.surfaceAnswer;
+      const label = termLabel ?? ({ CN: '木贴面', SG: 'Wood Veneer', TH: 'ไม้วีเนียร์', MY: 'Venir Kayu' }[market]);
+      return market === 'CN'
+        ? `${label}桌面（非整板实木）`
+        : market === 'SG'
+          ? `${label} tabletop (not full solid wood)`
+          : market === 'TH'
+            ? `หน้าโต๊ะ${label} (ไม่ใช่ไม้จริงทั้งแผ่น)`
+            : `Permukaan ${label} (bukan kayu padu penuh)`;
     }
     if (topMaterial.construction === 'SOLID_WOOD') {
+      const label = termLabel ?? ({ CN: '实木', SG: 'Solid Wood', TH: 'ไม้จริง', MY: 'Kayu Padu' }[market]);
       return market === 'CN'
-        ? '实木桌面（已核对主档用料证明）'
+        ? `${label}桌面（已核对主档用料证明）`
         : market === 'SG'
-          ? 'Solid wood tabletop (verified in master spec)'
+          ? `${label} tabletop (verified in master spec)`
           : market === 'TH'
-            ? 'หน้าโต๊ะไม้จริง (ยืนยันตามข้อมูลหลัก)'
-            : 'Permukaan kayu padu (disahkan dalam spesifikasi induk)';
+            ? `หน้าโต๊ะ${label} (ยืนยันตามข้อมูลหลัก)`
+            : `Permukaan ${label} (disahkan dalam spesifikasi induk)`;
     }
+    if (termLabel) return termLabel;
     return market === 'CN'
       ? '人造板/复合结构桌面（以主档为准）'
       : 'Engineered composite tabletop (per master spec)';
@@ -832,24 +842,27 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
 
             <div className="space-y-2 rounded-[var(--radius-lg)] border border-[#E2DCCF] bg-[#FAF7F0] p-3.5">
               <div className="font-semibold text-[#1F211C]">核准用料明细</div>
-              {master.materials.map((mat) => (
-                <div
-                  key={mat.partId}
-                  className="flex items-start justify-between gap-2 border-t border-[#E8E3D8] pt-2 text-[12.5px]"
-                >
-                  <span className="font-medium text-[#1F211C]">{mat.partLabelZh}</span>
-                  <span className="text-right text-[#5C5E55]">
-                    {mat.construction === 'WOOD_VENEER'
-                      ? '北美白橡木贴面'
-                      : mat.construction === 'SOLID_WOOD'
-                        ? '白橡实木（已核证据）'
-                        : '待主创补录证据'}
-                    <span className="block text-[11px] text-[#787870]">
-                      依据：{mat.evidence.sourceDoc}
+              {master.materials.map((mat) => {
+                const matTerm = glossaryTerm(mat, glossary);
+                return (
+                  <div
+                    key={mat.partId}
+                    className="flex items-start justify-between gap-2 border-t border-[#E8E3D8] pt-2 text-[12.5px]"
+                  >
+                    <span className="font-medium text-[#1F211C]">{mat.partLabelZh}</span>
+                    <span className="text-right text-[#5C5E55]">
+                      {mat.construction === 'UNKNOWN'
+                        ? '待主创补录证据'
+                        : matTerm
+                          ? `${matTerm.zh}${mat.construction === 'SOLID_WOOD' ? '（已核证据）' : ''}`
+                          : '待补充受控词条'}
+                      <span className="block text-[11px] text-[#787870]">
+                        依据：{mat.evidence.sourceDoc}
+                      </span>
                     </span>
-                  </span>
-                </div>
-              ))}
+                  </div>
+                );
+              })}
             </div>
 
             <div className="space-y-2 rounded-[var(--radius-lg)] border border-[#E2DCCF] bg-[#FFFDF7] p-3.5">

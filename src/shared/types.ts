@@ -15,10 +15,23 @@ export type Construction =
   | 'ENGINEERED_WOOD'
   | 'WOOD_GRAIN_FILM'
   | 'LAMINATE'
+  | 'LEATHER_MIX'
   | 'METAL'
   | 'UNKNOWN';
 
-export type Species = 'OAK' | 'WALNUT' | 'ASH' | 'OTHER' | 'UNKNOWN';
+export type Species =
+  | 'OAK'
+  | 'WALNUT'
+  | 'ASH'
+  | 'SAPELE'
+  | 'IROKO'
+  | 'MERBAU'
+  | 'ALDER'
+  | 'CHERRY'
+  | 'CARBONIZED_BOXWOOD'
+  | 'RECLAIMED_WOOD'
+  | 'OTHER'
+  | 'UNKNOWN';
 
 export interface DimensionsMm {
   readonly lengthMm: number;
@@ -152,6 +165,7 @@ export interface MarketListing {
 export type IssueCode =
   | 'MAT_CONFLICT_SOLID_VS_VENEER'
   | 'MAT_UNSUPPORTED_CLAIM'
+  | 'MAT_SPECIES_MISMATCH'
   | 'DIM_UNIT_SCALE_10'
   | 'DIM_UNIT_INCH_AS_CM'
   | 'DIM_PACKAGING_AS_FINISHED'

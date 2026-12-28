@@ -1,7 +1,7 @@
 import type {
   BuildingPathParams, BuyerFaqStats, CalibrationSampleScene, Construction, DimensionsMm,
   FurnitureMaster, GlossaryEntry, Language, Market, MarketListing, MaterialFact, RedTeamAttackId,
-  RegionalService, ServiceZoneRule, SpecImageAsset, WorkflowTicket,
+  RegionalService, ServiceZoneRule, SpecImageAsset, Species, WorkflowTicket,
 } from '../types';
 
 export const MARKETS: readonly Market[] = ['CN', 'SG', 'TH', 'MY'];
@@ -22,12 +22,62 @@ export const CONTROLLED_GLOSSARY: readonly GlossaryEntry[] = [
     forbiddenAliases: ['实木', '原木', 'Solid Oak', '100% Real Oak', 'ไม้โอ๊คแท้', 'ไม้จริง', 'Kayu Oak Padu', 'Kayu Pepejal'],
   },
   {
+    termId: 'WALNUT_VENEER', construction: 'WOOD_VENEER', species: 'WALNUT', approvedBy: '设计部',
+    zh: '胡桃木贴面', en: 'Walnut Veneer', th: 'ไม้วีเนียร์วอลนัท', ms: 'Venir Kayu Walnut',
+    forbiddenAliases: ['实木', '原木', 'Solid Walnut', 'ไม้วอลนัทแท้', 'Kayu Walnut Padu'],
+  },
+  {
     termId: 'SOLID_OAK', construction: 'SOLID_WOOD', species: 'OAK', approvedBy: '设计部',
     zh: '橡木实木', en: 'Solid Oak', th: 'ไม้โอ๊คแท้', ms: 'Kayu Oak Padu', forbiddenAliases: ['橡木贴面', 'Oak Veneer'],
   },
   {
+    termId: 'SOLID_WALNUT', construction: 'SOLID_WOOD', species: 'WALNUT', approvedBy: '设计部',
+    zh: '胡桃木实木', en: 'Solid Walnut', th: 'ไม้วอลนัทแท้', ms: 'Kayu Walnut Padu', forbiddenAliases: ['胡桃木贴面', 'Walnut Veneer'],
+  },
+  {
     termId: 'SOLID_ASH', construction: 'SOLID_WOOD', species: 'ASH', approvedBy: '设计部',
     zh: '白蜡木实木', en: 'Solid Ash', th: 'ไม้แอชแท้', ms: 'Kayu Ash Padu', forbiddenAliases: ['橡木', 'Oak'],
+  },
+  {
+    termId: 'SOLID_SAPELE', construction: 'SOLID_WOOD', species: 'SAPELE', approvedBy: '沐野11月产品册',
+    zh: '沙比利实木', en: 'Solid Sapele', th: 'ไม้ซาเปเล่แท้', ms: 'Kayu Sapele Padu',
+    forbiddenAliases: ['红木', 'Solid Mahogany', '橡木贴面', 'Oak Veneer'],
+  },
+  {
+    termId: 'SOLID_IROKO', construction: 'SOLID_WOOD', species: 'IROKO', approvedBy: '沐野11月产品册',
+    zh: '绿柄桑实木', en: 'Solid Iroko', th: 'ไม้อิโรโกแท้', ms: 'Kayu Iroko Padu',
+    forbiddenAliases: ['缅甸柚木', 'Burmese Teak', '橡木贴面', 'Oak Veneer'],
+  },
+  {
+    termId: 'SOLID_MERBAU', construction: 'SOLID_WOOD', species: 'MERBAU', approvedBy: '沐野11月产品册',
+    zh: '菠萝格实木', en: 'Solid Merbau', th: 'ไม้หลุมพอแท้', ms: 'Kayu Merbau Padu',
+    forbiddenAliases: ['花梨木', 'Rosewood', '橡木贴面', 'Oak Veneer'],
+  },
+  {
+    termId: 'SOLID_ALDER', construction: 'SOLID_WOOD', species: 'ALDER', approvedBy: '沐野11月产品册',
+    zh: '桤木实木', en: 'Solid Alder', th: 'ไม้ออลเดอร์แท้', ms: 'Kayu Alder Padu',
+    forbiddenAliases: ['全柜樱桃木', 'Full Cherry Wood', '黑胡桃实木', 'Solid Black Walnut'],
+  },
+  {
+    termId: 'SOLID_CHERRY', construction: 'SOLID_WOOD', species: 'CHERRY', approvedBy: '沐野11月产品册',
+    zh: '北美樱桃木实木', en: 'Solid North American Cherry', th: 'ไม้เชอร์รี่อเมริกาเหนือแท้', ms: 'Kayu Ceri Amerika Utara Padu',
+    forbiddenAliases: ['全柜樱桃木', 'All-Cherry Carcass', '樱桃木贴面', 'Cherry Veneer'],
+  },
+  {
+    termId: 'CARBONIZED_BOXWOOD', construction: 'SOLID_WOOD', species: 'CARBONIZED_BOXWOOD', approvedBy: '沐野11月产品册',
+    zh: '碳化黄杨木', en: 'Carbonized Boxwood', th: 'ไม้บ็อกซ์วูดคาร์บอนไนซ์', ms: 'Kayu Boxwood Berkarbon',
+    forbiddenAliases: ['密度板背板', 'MDF Back Panel', '整柜黄杨木'],
+  },
+  {
+    termId: 'RECLAIMED_WOOD', construction: 'SOLID_WOOD', species: 'RECLAIMED_WOOD', approvedBy: '沐野官网制造页',
+    zh: '旧木实木', en: 'Reclaimed Wood', th: 'ไม้เก่าแท้', ms: 'Kayu Kitar Semula',
+    forbiddenAliases: ['全新无瑕原木', 'Flawless New Timber', '木纹贴皮', 'Wood Grain Film'],
+  },
+  {
+    termId: 'TOP_GRAIN_LEATHER_MIX', construction: 'LEATHER_MIX', species: 'OTHER', approvedBy: '沐野11月产品册',
+    zh: '接触面头层牛皮（其他部位仿皮）', en: 'Top-Grain Leather Contact (Faux Leather Elsewhere)',
+    th: 'หนังวัวแท้ส่วนสัมผัสและหนังเทียม', ms: 'Kulit Lembu Asli Bahagian Sentuhan (Kulit Tiruan)',
+    forbiddenAliases: ['全真皮', '整张头层牛皮', '100% Full Leather', 'หนังแท้ทั้งตัว', 'Kulit Asli 100%'],
   },
   {
     termId: 'ENGINEERED_WOOD', construction: 'ENGINEERED_WOOD', species: 'UNKNOWN', approvedBy: '设计部',
@@ -138,11 +188,18 @@ export function axes(d: DimensionsMm): [number, number, number] {
   return [d.lengthMm, d.widthMm, d.heightMm];
 }
 
-function material(sku: string, partId: MaterialFact['partId'], construction: Construction): MaterialFact {
+function material(
+  sku: string,
+  partId: MaterialFact['partId'],
+  construction: Construction,
+  species?: Species,
+): MaterialFact {
+  const resolvedSpecies: Species =
+    species ?? (construction === 'UNKNOWN' ? 'UNKNOWN' : construction === 'LEATHER_MIX' ? 'OTHER' : 'OAK');
   return {
     partId, partLabelZh: partId === 'TOP' ? '桌面' : '桌腿',
     layer: construction === 'WOOD_VENEER' ? 'SURFACE' : 'WHOLE', construction,
-    species: construction === 'UNKNOWN' ? 'UNKNOWN' : 'OAK', singleSlab: null,
+    species: resolvedSpecies, singleSlab: null,
     evidence: { id: `${sku}-${partId}-${construction}`, approvedBy: 'DESIGNER',
       sourceDoc: construction === 'UNKNOWN' ? '待设计师核准' : `${sku} 用料表 · ${partId === 'TOP' ? '桌面' : '桌腿'}` },
   };
@@ -310,15 +367,24 @@ export function needsInquiry(service: RegionalService): boolean {
 
 type Copy = Pick<MarketListing, 'title' | 'specText' | 'purchaseHint' | 'sceneStory'>;
 
-export function glossaryTerm(fact: MaterialFact) {
-  return CONTROLLED_GLOSSARY.find(t => t.construction === fact.construction &&
-    (t.species === fact.species || t.species === 'UNKNOWN'));
+export function glossaryTerm(
+  fact: MaterialFact,
+  glossary: readonly GlossaryEntry[] = CONTROLLED_GLOSSARY,
+): GlossaryEntry | undefined {
+  return (
+    glossary.find((t) => t.construction === fact.construction && t.species === fact.species) ??
+    glossary.find(
+      (t) =>
+        t.construction === fact.construction &&
+        (t.species === 'UNKNOWN' || t.species === 'OTHER'),
+    )
+  );
 }
 
 export function draftControlledCopyLocal(master: FurnitureMaster, service: RegionalService, market: Market,
-  mode: 'controlled' | 'naive-raw'): Copy {
+  mode: 'controlled' | 'naive-raw', glossary: readonly GlossaryEntry[] = CONTROLLED_GLOSSARY): Copy {
   const top = master.materials.find(m => m.partId === 'TOP' && m.layer !== 'CORE');
-  const term = top && glossaryTerm(top);
+  const term = top && glossaryTerm(top, glossary);
   const name = term?.[({ CN: 'zh', SG: 'en', TH: 'th', MY: 'ms' } as const)[market]] ?? '';
   const solidTop = top?.construction === 'SOLID_WOOD';
   const dim = axes(master.finished).map(v => master.displayUnit === 'cm' ? v / 10 : v).join(' × ') + ` ${master.displayUnit}`;
@@ -416,7 +482,9 @@ export interface ClientCatalogImportRow {
   readonly widthCm: number;
   readonly heightCm: number;
   readonly topConstruction?: Construction;
+  readonly topSpecies?: Species;
   readonly legsConstruction?: Construction;
+  readonly legsSpecies?: Species;
   readonly detachableLegs?: boolean;
   readonly cartons: readonly {
     readonly id: string;
@@ -512,7 +580,7 @@ export function parseImportedCatalogJson(rawText: string): {
         : `导入主档产品（${l} × ${w} × ${h} cm）。`,
       finished: mm(Math.round(l * 10), Math.round(w * 10), Math.round(h * 10)),
       displayUnit: 'cm',
-      materials: [material(sku, 'TOP', topC), material(sku, 'LEGS', legsC)],
+      materials: [material(sku, 'TOP', topC, r.topSpecies), material(sku, 'LEGS', legsC, r.legsSpecies)],
       detachablePartsZh: r.detachableLegs === false ? '整件结构，不可拆分' : `可拆部件，共 ${cartons.length} 箱发运`,
       detachableLegs: r.detachableLegs !== false && cartons.length > 1,
       cartons,

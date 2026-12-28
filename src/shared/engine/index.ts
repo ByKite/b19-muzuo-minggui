@@ -1,7 +1,7 @@
 export {
   MARKETS, MARKET_META, BUILDING_PRESETS, CONTROLLED_GLOSSARY, CALIBRATION_SAMPLE_SCENES,
   CARTON_REGION, CLIENT_CATALOG_TEMPLATE_JSON, SG_STAGE2_ZONE_ID, createInitialCatalog,
-  findCalibrationSample, parseImportedCatalogJson, RED_TEAM_META, applyRedTeamAttack,
+  findCalibrationSample, glossaryTerm, parseImportedCatalogJson, RED_TEAM_META, applyRedTeamAttack,
   verifyDesignerSolidWoodLegs, hasSingaporeZoneAPaidInstall, getSingaporeServiceStage,
   buildSingaporeServiceStagePatch, applySingaporeServiceStage, cleanListing,
   restoreListingFromMaster, draftControlledCopyLocal,

@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import {
-  CLIENT_CATALOG_TEMPLATE_JSON, MARKETS, RED_TEAM_META, SG_STAGE2_ZONE_ID,
+  CLIENT_CATALOG_TEMPLATE_JSON, CONTROLLED_GLOSSARY, MARKETS, RED_TEAM_META, SG_STAGE2_ZONE_ID,
   applyRedTeamAttack, applySingaporeServiceStage, cleanListing, createInitialCatalog,
   draftControlledCopyLocal, evaluateAllMarkets, evaluateMarketListing,
   getSingaporeServiceStage, hasSingaporeZoneAPaidInstall, parseImportedCatalogJson,
   restoreListingFromMaster, runBatchCatalogAudit, trialCustomerServiceReply,
   verifyDesignerSolidWoodLegs,
 } from '../src/shared/engine';
-import type { MarketListing } from '../src/shared/types';
+import type { GlossaryEntry, MarketListing } from '../src/shared/types';
 
 const { masters, services, listings, faqStats } = createInitialCatalog();
 const master = masters[0], sg = services[1], page = listings[1];
@@ -118,8 +118,117 @@ describe('四地上架审校', () => {
     expect(issue.highlightSpan?.[0]).toBe(3);
   });
 
-  it.each(['Not solid oak, made with oak veneer', '不是实木，是橡木贴面', 'ไม่ใช่ไม้โอ๊คแท้', 'Bukan Kayu Oak Padu'])(
-    '否定句不误报：%s', title => expect(blocks({ title })).toHaveLength(0));
+  it.each([
+    'Not solid oak, made with oak veneer',
+    'Not full solid oak tabletop',
+    'Not 100% solid wood, oak veneer surface',
+    '不是实木，是橡木贴面',
+    '橡木贴面桌面（非整板实木）',
+    '并非整块实木，表面为橡木贴面',
+    '不是纯实木餐桌',
+    'ไม่ใช่ไม้โอ๊คแท้',
+    'Bukan Kayu Oak Padu',
+    'Bukan sepenuhnya kayu oak padu',
+  ])('否定句（含带修饰词否定）不误报：%s', title => expect(blocks({ title })).toHaveLength(0));
+
+  it('反面否定不掩盖正向虚假实木宣称', () => {
+    expect(blocks({ title: '非贴面，是实木餐桌' })[0]).toMatchObject({
+      code: 'MAT_CONFLICT_SOLID_VS_VENEER',
+      ruleTag: 'MAT-01',
+      owner: 'DESIGNER',
+    });
+  });
+
+  it.each([
+    '胡桃木贴面餐桌',
+    'Walnut Veneer Dining Table',
+    'ไม้วีเนียร์วอลนัท 140',
+    'Venir Kayu Walnut 140',
+    '沙比利贴面餐桌',
+    '绿柄桑桌面 140',
+  ])('贴面或部位换木种拦截（MAT-03）：%s', title => {
+    expect(blocks({ title })[0]).toMatchObject({
+      code: 'MAT_SPECIES_MISMATCH',
+      ruleTag: 'MAT-03',
+      owner: 'DESIGNER',
+    });
+  });
+
+  it('受控词表覆盖沐野 11 月产品册真实在产木种、混料及在线新增词条校验', () => {
+    const ids = CONTROLLED_GLOSSARY.map(g => g.termId);
+    expect(ids).toEqual(expect.arrayContaining([
+      'SOLID_SAPELE', 'SOLID_IROKO', 'SOLID_MERBAU', 'SOLID_ALDER',
+      'SOLID_CHERRY', 'CARBONIZED_BOXWOOD', 'RECLAIMED_WOOD', 'TOP_GRAIN_LEATHER_MIX',
+    ]));
+
+    // 导入沐野真实沙比利实木餐桌与接触面头层牛皮混料单品
+    const imported = parseImportedCatalogJson(JSON.stringify([
+      {
+        sku: 'MY-AZ-SAPELE-180',
+        designNameZh: '沐野「然」四季沙比利长桌 180',
+        muyeTier: '然',
+        lengthCm: 180, widthCm: 75, heightCm: 75,
+        topConstruction: 'SOLID_WOOD', topSpecies: 'SAPELE',
+        legsConstruction: 'SOLID_WOOD', legsSpecies: 'SAPELE',
+        cartons: [{ id: 'A', labelZh: 'A 箱', lengthCm: 186, widthCm: 81, heightCm: 12 }],
+      },
+      {
+        sku: 'MY-SF-LEATHER-210',
+        designNameZh: '沐野「然」油蜡皮沙发 210',
+        muyeTier: '然',
+        lengthCm: 210, widthCm: 90, heightCm: 78,
+        topConstruction: 'LEATHER_MIX', topSpecies: 'OTHER',
+        legsConstruction: 'SOLID_WOOD', legsSpecies: 'ALDER',
+        cartons: [{ id: 'A', labelZh: 'A 箱', lengthCm: 216, widthCm: 96, heightCm: 82 }],
+      },
+    ]));
+
+    const sapeleMaster = imported.masters[0]!;
+    const sapeleSgSrv = imported.services.find(s => s.sku === 'MY-AZ-SAPELE-180' && s.market === 'SG')!;
+    const sapeleSgPage = imported.listings.find(l => l.sku === 'MY-AZ-SAPELE-180' && l.market === 'SG')!;
+    expect(sapeleSgPage.title).toContain('Solid Sapele');
+    expect(evaluateMarketListing(sapeleMaster, sapeleSgSrv, sapeleSgPage).publishAllowed).toBe(true);
+    // 沙比利误写橡木 -> MAT-03 拦截
+    const wrongSpecies = evaluateMarketListing(sapeleMaster, sapeleSgSrv, {
+      ...sapeleSgPage,
+      title: 'MUYE Oak Dining Table 180',
+    });
+    expect(wrongSpecies.publishAllowed).toBe(false);
+    expect(wrongSpecies.issues.some(i => i.code === 'MAT_SPECIES_MISMATCH' && i.ruleTag === 'MAT-03')).toBe(true);
+
+    // 接触面头层牛皮+仿皮混料，宣称 100% Full Leather / 全真皮 -> MAT-02 拦截
+    const leatherMaster = imported.masters[1]!;
+    const leatherCnSrv = imported.services.find(s => s.sku === 'MY-SF-LEATHER-210' && s.market === 'CN')!;
+    const leatherCnPage = imported.listings.find(l => l.sku === 'MY-SF-LEATHER-210' && l.market === 'CN')!;
+    expect(evaluateMarketListing(leatherMaster, leatherCnSrv, leatherCnPage).publishAllowed).toBe(true);
+    const badLeather = evaluateMarketListing(leatherMaster, leatherCnSrv, {
+      ...leatherCnPage,
+      title: '沐野 100% Full Leather 全真皮沙发',
+    });
+    expect(badLeather.publishAllowed).toBe(false);
+    expect(badLeather.issues.some(i => i.code === 'MAT_UNSUPPORTED_CLAIM' && i.ruleTag === 'MAT-02')).toBe(true);
+
+    // 在线新增自定义受控词条生效（含禁用别名拦截）
+    const customTerm: GlossaryEntry = {
+      termId: 'CUSTOM_TEAK_VENEER',
+      construction: 'WOOD_VENEER',
+      species: 'OAK',
+      zh: '橡木贴面（定制哑光）',
+      en: 'Matte Oak Veneer',
+      th: 'ไม้วีเนียร์โอ๊คด้าน',
+      ms: 'Venir Kayu Oak Matte',
+      forbiddenAliases: ['皇家老柚木', 'Royal Burmese Teak'],
+      approvedBy: '在线新增',
+    };
+    const customBlocked = evaluateMarketListing(
+      master,
+      sg,
+      { ...page, title: 'MUYE Royal Burmese Teak Table 140' },
+      [customTerm, ...CONTROLLED_GLOSSARY],
+    );
+    expect(customBlocked.publishAllowed).toBe(false);
+    expect(customBlocked.issues.some(i => i.code === 'MAT_UNSUPPORTED_CLAIM')).toBe(true);
+  });
 
   it.each(['Solid wood legs with an oak veneer tabletop', '桌面橡木贴面，桌腿实木', '实木橡木桌腿', 'ขาโต๊ะไม้จริง',
     'ขาโต๊ะทำจากไม้จริง', 'Kaki meja kayu pepejal'])(

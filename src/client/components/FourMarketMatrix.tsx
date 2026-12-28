@@ -10,9 +10,10 @@ import {
   FolderUp,
   RotateCcw,
 } from 'lucide-react';
-import { hasSingaporeZoneAPaidInstall, MARKETS } from '../../shared/engine';
+import { glossaryTerm, hasSingaporeZoneAPaidInstall, MARKETS } from '../../shared/engine';
 import type {
   FurnitureMaster,
+  GlossaryEntry,
   Market,
   MarketGateEvaluation,
   MarketListing,
@@ -35,6 +36,7 @@ import { Sheet, SheetContent } from './ui/sheet';
 interface FourMarketMatrixProps {
   readonly masters: readonly FurnitureMaster[];
   readonly master: FurnitureMaster;
+  readonly glossary: readonly GlossaryEntry[];
   readonly services: Record<Market, RegionalService>;
   readonly listings: Record<Market, MarketListing>;
   readonly evaluations: Record<Market, MarketGateEvaluation>;
@@ -77,6 +79,7 @@ const INSTALL_ZH: Record<RegionalService['installation'], string> = {
 export const FourMarketMatrix: React.FC<FourMarketMatrixProps> = ({
   masters,
   master,
+  glossary,
   services,
   listings,
   evaluations,
@@ -96,11 +99,10 @@ export const FourMarketMatrix: React.FC<FourMarketMatrixProps> = ({
   const masterMaterialText = master.materials
     .map((m) => {
       const label = m.partLabelZh;
-      if (m.construction === 'WOOD_VENEER') return `${label}橡木贴面`;
-      if (m.construction === 'SOLID_WOOD') return `${label}实木（已核）`;
-      if (m.construction === 'ENGINEERED_WOOD') return `${label}人造板`;
-      if (m.construction === 'METAL') return `${label}金属`;
-      return `${label}材质待补核`;
+      if (m.construction === 'UNKNOWN') return `${label}材质待补核`;
+      const term = glossaryTerm(m, glossary);
+      if (term) return `${label}${term.zh}${m.construction === 'SOLID_WOOD' ? '（已核）' : ''}`;
+      return `${label}待补受控词条`;
     })
     .join(' · ');
 

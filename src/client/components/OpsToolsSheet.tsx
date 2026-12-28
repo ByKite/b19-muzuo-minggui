@@ -5,6 +5,7 @@ import {
   Download,
   FileWarning,
   FolderUp,
+  Plus,
   RotateCcw,
   Send,
   ShieldAlert,
@@ -15,7 +16,6 @@ import {
   buildSingaporeServiceStagePatch,
   cleanListing,
   CLIENT_CATALOG_TEMPLATE_JSON,
-  CONTROLLED_GLOSSARY,
   evaluateMarketListing,
   getSingaporeServiceStage,
   hasSingaporeZoneAPaidInstall,
@@ -27,14 +27,17 @@ import {
 } from '../../shared/engine';
 import type {
   BuyerFaqStats,
+  Construction,
   DeliveryPoint,
   FurnitureMaster,
+  GlossaryEntry,
   Market,
   MarketGateEvaluation,
   MarketListing,
   RedTeamAttackId,
   RegionalService,
   Role,
+  Species,
   WorkflowTicket,
 } from '../../shared/types';
 import { Badge } from './ui/badge';
@@ -62,6 +65,7 @@ interface OpsToolsSheetProps {
   readonly masters: readonly FurnitureMaster[];
   readonly services: readonly RegionalService[];
   readonly listings: readonly MarketListing[];
+  readonly glossary: readonly GlossaryEntry[];
   readonly currentEvaluations: Record<Market, MarketGateEvaluation>;
   readonly baselineDigests: Record<Market, string>;
   readonly legsVerified: boolean;
@@ -86,6 +90,7 @@ interface OpsToolsSheetProps {
   readonly onImportCatalogJson: (
     rawText: string,
   ) => { readonly ok: true; readonly count: number } | { readonly ok: false; readonly error: string };
+  readonly onAddGlossaryEntry: (entry: GlossaryEntry) => void;
 }
 
 const MARKET_NAME_ZH: Record<Market, string> = {
@@ -148,9 +153,31 @@ const CS_TRIAL_SAMPLES = [
   },
   {
     label: '合规答复：如实告知橡木贴面与两箱拆腿发货',
-    text: '您好，桌面为北美白橡木贴面结构，整套拆腿分 2 箱发货，发货前支持按户型实测核验通道。',
+    text: '您好，桌面为橡木贴面结构（非整板实木），整套拆腿分 2 箱发货，发货前支持按户型实测核验通道。',
   },
 ] as const;
+
+const GLOSSARY_CONSTRUCTION_OPTIONS: readonly { readonly value: Construction; readonly label: string }[] = [
+  { value: 'WOOD_VENEER', label: '木贴面' },
+  { value: 'SOLID_WOOD', label: '实木' },
+  { value: 'LEATHER_MIX', label: '皮革混料' },
+  { value: 'ENGINEERED_WOOD', label: '人造板' },
+  { value: 'METAL', label: '金属' },
+];
+
+const GLOSSARY_SPECIES_OPTIONS: readonly { readonly value: Species; readonly label: string }[] = [
+  { value: 'SAPELE', label: '沙比利 (Sapele)' },
+  { value: 'IROKO', label: '绿柄桑 (Iroko)' },
+  { value: 'MERBAU', label: '菠萝格 (Merbau)' },
+  { value: 'ALDER', label: '桤木 (Alder)' },
+  { value: 'CHERRY', label: '北美樱桃木 (Cherry)' },
+  { value: 'CARBONIZED_BOXWOOD', label: '碳化黄杨木' },
+  { value: 'RECLAIMED_WOOD', label: '旧木 (Reclaimed)' },
+  { value: 'OAK', label: '橡木 (Oak)' },
+  { value: 'WALNUT', label: '胡桃木 (Walnut)' },
+  { value: 'ASH', label: '白蜡木 (Ash)' },
+  { value: 'OTHER', label: '其他/辅材' },
+];
 
 export const OpsToolsSheet: React.FC<OpsToolsSheetProps> = ({
   open,
@@ -162,6 +189,7 @@ export const OpsToolsSheet: React.FC<OpsToolsSheetProps> = ({
   masters,
   services,
   listings,
+  glossary,
   currentEvaluations,
   baselineDigests,
   legsVerified,
@@ -178,6 +206,7 @@ export const OpsToolsSheet: React.FC<OpsToolsSheetProps> = ({
   onAppendTicketsAndFaq,
   onResolveTicket,
   onImportCatalogJson,
+  onAddGlossaryEntry,
 }) => {
   const [csDraft, setCsDraft] = useState<string>(CS_TRIAL_SAMPLES[0].text);
   const [csResultMsg, setCsResultMsg] = useState<string | null>(null);
@@ -185,7 +214,43 @@ export const OpsToolsSheet: React.FC<OpsToolsSheetProps> = ({
     readonly ok: boolean;
     readonly text: string;
   } | null>(null);
+  const [addingTerm, setAddingTerm] = useState<boolean>(false);
+  const [newTermZh, setNewTermZh] = useState<string>('');
+  const [newTermEn, setNewTermEn] = useState<string>('');
+  const [newTermTh, setNewTermTh] = useState<string>('');
+  const [newTermMs, setNewTermMs] = useState<string>('');
+  const [newTermConstruction, setNewTermConstruction] = useState<Construction>('SOLID_WOOD');
+  const [newTermSpecies, setNewTermSpecies] = useState<Species>('OTHER');
+  const [newTermForbidden, setNewTermForbidden] = useState<string>('');
   const catalogFileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const handleSubmitNewTerm = (e: React.FormEvent) => {
+    e.preventDefault();
+    const zh = newTermZh.trim();
+    const en = newTermEn.trim();
+    if (!zh || !en) return;
+    const forbidden = newTermForbidden
+      .split(/[,，、\n]/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    onAddGlossaryEntry({
+      termId: `CUSTOM_${Date.now().toString(36).toUpperCase()}`,
+      construction: newTermConstruction,
+      species: newTermSpecies,
+      zh,
+      en,
+      th: newTermTh.trim() || en,
+      ms: newTermMs.trim() || en,
+      forbiddenAliases: forbidden,
+      approvedBy: '在线新增',
+    });
+    setNewTermZh('');
+    setNewTermEn('');
+    setNewTermTh('');
+    setNewTermMs('');
+    setNewTermForbidden('');
+    setAddingTerm(false);
+  };
 
   const master = masters.find((m) => m.sku === activeSku) ?? masters[0]!;
   const skuServices = services.filter((s) => s.sku === activeSku);
@@ -202,7 +267,7 @@ export const OpsToolsSheet: React.FC<OpsToolsSheetProps> = ({
 
   const isSpecTampered = currentListing.specImage.observedCartonCount !== master.cartons.length;
   const openTickets = tickets.filter((t) => t.status === 'OPEN');
-  const batchReport = runBatchCatalogAudit(masters, services, listings);
+  const batchReport = runBatchCatalogAudit(masters, services, listings, glossary);
 
   const directSaleCount = MARKETS.filter(
     (m) => currentEvaluations[m].publishAllowed && !currentEvaluations[m].requiresZoneInquiry,
@@ -217,7 +282,7 @@ export const OpsToolsSheet: React.FC<OpsToolsSheetProps> = ({
     const draftProbe = evaluateMarketListing(master, currentService, {
       ...cleanBase,
       specText: csDraft,
-    });
+    }, glossary);
     const rawViolations = draftProbe.issues.filter(
       (i) => i.severity === 'BLOCK' && i.field !== 'specImage',
     );
@@ -248,7 +313,7 @@ export const OpsToolsSheet: React.FC<OpsToolsSheetProps> = ({
     }
 
     if (/[?？]|请问|能否|多少/.test(csDraft)) {
-      const trial = trialCustomerServiceReply(master, currentService, csDraft, faqStats);
+      const trial = trialCustomerServiceReply(master, currentService, csDraft, faqStats, glossary);
       onAppendTicketsAndFaq(trial.ticket ? [trial.ticket] : [], trial.faqStats);
       setCsResultMsg(
         `受控答复：「${trial.replyZh}」${trial.ticket ? `（已流转至 ${ROLE_NAME_ZH[trial.owner]}）` : ''}`,
@@ -834,10 +899,119 @@ export const OpsToolsSheet: React.FC<OpsToolsSheetProps> = ({
             </div>
 
             <div className="rounded-[var(--radius-card)] border border-[#E2DCCF] bg-[#FFFDF7] p-3.5">
-              <div className="text-[13.5px] font-semibold text-[#1F211C]">四语受控材质词库</div>
-              <div className="mt-2 overflow-x-auto rounded-[var(--radius-md)] border border-[#E2DCCF]">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[13.5px] font-semibold text-[#1F211C]">四语受控材质词库</span>
+                  <Badge tone="neutral">{glossary.length} 条 · 含沐野在产木种</Badge>
+                </div>
+                <Button
+                  variant="secondary"
+                  size="xs"
+                  onClick={() => setAddingTerm((prev) => !prev)}
+                >
+                  <Plus className="h-3.5 w-3.5 text-[#7C5D43]" aria-hidden="true" />
+                  <span>{addingTerm ? '收起表单' : '新增词条'}</span>
+                </Button>
+              </div>
+
+              {addingTerm && (
+                <form
+                  onSubmit={handleSubmitNewTerm}
+                  className="mt-3 space-y-2.5 rounded-[var(--radius-lg)] border border-[#DFD9CC] bg-[#FAF7F0] p-3"
+                >
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <input
+                      type="text"
+                      required
+                      aria-label="中文主档术语"
+                      placeholder="中文术语（如：柚木贴面）"
+                      value={newTermZh}
+                      onChange={(e) => setNewTermZh(e.target.value)}
+                      className="rounded-[var(--radius-md)] border border-[#CFC8B9] bg-[#FFFDF7] px-2.5 py-1.5 text-[13px] text-[#1F211C]"
+                    />
+                    <input
+                      type="text"
+                      required
+                      aria-label="英文核准译名"
+                      placeholder="英文译名（如：Teak Veneer）"
+                      value={newTermEn}
+                      onChange={(e) => setNewTermEn(e.target.value)}
+                      className="rounded-[var(--radius-md)] border border-[#CFC8B9] bg-[#FFFDF7] px-2.5 py-1.5 text-[13px] text-[#1F211C]"
+                    />
+                    <input
+                      type="text"
+                      aria-label="泰文核准译名"
+                      placeholder="泰文译名（选填）"
+                      value={newTermTh}
+                      onChange={(e) => setNewTermTh(e.target.value)}
+                      className="rounded-[var(--radius-md)] border border-[#CFC8B9] bg-[#FFFDF7] px-2.5 py-1.5 text-[13px] text-[#1F211C]"
+                    />
+                    <input
+                      type="text"
+                      aria-label="马来文核准译名"
+                      placeholder="马来文译名（选填）"
+                      value={newTermMs}
+                      onChange={(e) => setNewTermMs(e.target.value)}
+                      className="rounded-[var(--radius-md)] border border-[#CFC8B9] bg-[#FFFDF7] px-2.5 py-1.5 text-[13px] text-[#1F211C]"
+                    />
+                    <Select
+                      value={newTermConstruction}
+                      onValueChange={(v) => setNewTermConstruction(v as Construction)}
+                    >
+                      <SelectTrigger size="sm" aria-label="选择材质结构">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {GLOSSARY_CONSTRUCTION_OPTIONS.map((opt) => (
+                          <SelectItem key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <Select
+                      value={newTermSpecies}
+                      onValueChange={(v) => setNewTermSpecies(v as Species)}
+                    >
+                      <SelectTrigger size="sm" aria-label="选择木种类别">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {GLOSSARY_SPECIES_OPTIONS.map((opt) => (
+                          <SelectItem key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <input
+                    type="text"
+                    aria-label="禁用失真词"
+                    placeholder="禁用失真词（逗号分隔，如：全实木, Solid Teak）"
+                    value={newTermForbidden}
+                    onChange={(e) => setNewTermForbidden(e.target.value)}
+                    className="w-full rounded-[var(--radius-md)] border border-[#CFC8B9] bg-[#FFFDF7] px-2.5 py-1.5 text-[13px] text-[#1F211C]"
+                  />
+                  <div className="flex justify-end gap-2">
+                    <Button type="button" variant="ghost" size="xs" onClick={() => setAddingTerm(false)}>
+                      取消
+                    </Button>
+                    <Button
+                      type="submit"
+                      variant="primary"
+                      size="xs"
+                      disabled={!newTermZh.trim() || !newTermEn.trim()}
+                    >
+                      加入受控词库
+                    </Button>
+                  </div>
+                </form>
+              )}
+
+              <div className="mt-2.5 max-h-[280px] overflow-auto rounded-[var(--radius-md)] border border-[#E2DCCF]">
                 <table className="w-full border-collapse text-left text-[12px]">
-                  <thead className="bg-[#F3F0E8] text-[#5C5E55]">
+                  <thead className="sticky top-0 bg-[#F3F0E8] text-[#5C5E55]">
                     <tr>
                       <th className="border-b border-[#E2DCCF] px-2.5 py-2">主档术语</th>
                       <th className="border-b border-[#E2DCCF] px-2.5 py-2">核准多语译名</th>
@@ -845,14 +1019,17 @@ export const OpsToolsSheet: React.FC<OpsToolsSheetProps> = ({
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#EAE5D9]">
-                    {CONTROLLED_GLOSSARY.map((g) => (
+                    {glossary.map((g) => (
                       <tr key={g.termId}>
-                        <td className="px-2.5 py-1.5 font-semibold text-[#1F211C]">{g.zh}</td>
-                        <td className="px-2.5 py-1.5 text-[#3F4139]">
+                        <td className="px-2.5 py-1.5 align-top font-semibold text-[#1F211C]">
+                          <div>{g.zh}</div>
+                          <div className="text-[10.5px] font-normal text-[#787870]">{g.approvedBy}</div>
+                        </td>
+                        <td className="px-2.5 py-1.5 align-top text-[#3F4139]">
                           {g.en} / {g.th} / {g.ms}
                         </td>
-                        <td className="px-2.5 py-1.5 text-[#B8352B]">
-                          {g.forbiddenAliases.slice(0, 3).join('、')}
+                        <td className="px-2.5 py-1.5 align-top text-[#B8352B]">
+                          {g.forbiddenAliases.slice(0, 3).join('、') || '—'}
                         </td>
                       </tr>
                     ))}

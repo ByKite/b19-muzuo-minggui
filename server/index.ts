@@ -24,8 +24,8 @@ const master = z.object({
   heroImage: text, spaceSceneZh: text, finished: dims, displayUnit: z.enum(['cm', 'mm']),
   materials: z.array(z.object({
     partId: part, partLabelZh: text, layer: z.enum(['WHOLE', 'SURFACE', 'CORE']),
-    construction: z.enum(['SOLID_WOOD', 'WOOD_VENEER', 'ENGINEERED_WOOD', 'WOOD_GRAIN_FILM', 'LAMINATE', 'METAL', 'UNKNOWN']),
-    species: z.enum(['OAK', 'WALNUT', 'ASH', 'OTHER', 'UNKNOWN']), singleSlab: z.boolean().nullable(),
+    construction: z.enum(['SOLID_WOOD', 'WOOD_VENEER', 'ENGINEERED_WOOD', 'WOOD_GRAIN_FILM', 'LAMINATE', 'LEATHER_MIX', 'METAL', 'UNKNOWN']),
+    species: z.enum(['OAK', 'WALNUT', 'ASH', 'SAPELE', 'IROKO', 'MERBAU', 'ALDER', 'CHERRY', 'CARBONIZED_BOXWOOD', 'RECLAIMED_WOOD', 'OTHER', 'UNKNOWN']), singleSlab: z.boolean().nullable(),
     evidence: z.object({ id, sourceDoc: text, approvedBy: role }),
   })).min(1).max(32),
   detachablePartsZh: text, detachableLegs: z.boolean(),

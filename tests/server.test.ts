@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { app } from '../server';
-import { applySingaporeServiceStage, createInitialCatalog } from '../src/shared/engine';
+import { applySingaporeServiceStage, createInitialCatalog, parseImportedCatalogJson } from '../src/shared/engine';
 
 const data = createInitialCatalog();
 const master = data.masters[0], service = data.services[1], listing = data.listings[1];
@@ -46,6 +46,24 @@ describe('离线接口', () => {
     const sg2Body = await sg2Res.json();
     expect(sg2Body.draft.purchaseHint).toContain('Sample Postal Zone A only');
     expect(sg2Body.evaluation.publishAllowed).toBe(true);
+
+    const muyeImported = parseImportedCatalogJson(JSON.stringify([{
+      sku: 'MY-IROKO-240',
+      designNameZh: '寂影绿柄桑大长桌 240',
+      muyeTier: '然',
+      lengthCm: 240, widthCm: 80, heightCm: 75,
+      topConstruction: 'SOLID_WOOD', topSpecies: 'IROKO',
+      legsConstruction: 'SOLID_WOOD', legsSpecies: 'IROKO',
+      cartons: [{ id: 'A', labelZh: 'A 箱', lengthCm: 246, widthCm: 86, heightCm: 14 }],
+    }]));
+    const irokoSg = muyeImported.services.find(s => s.market === 'SG')!;
+    const irokoRes = await post('draft-copy', {
+      master: muyeImported.masters[0], service: irokoSg, market: 'SG', mode: 'controlled',
+    });
+    expect(irokoRes.status).toBe(200);
+    const irokoBody = await irokoRes.json();
+    expect(irokoBody.draft.title).toContain('Solid Iroko');
+    expect(irokoBody.evaluation.publishAllowed).toBe(true);
     expect(fetch).not.toHaveBeenCalled();
   });
 

@@ -5,6 +5,7 @@ import {
   applyRedTeamAttack,
   applyTemplateToMeasurements,
   cleanListing,
+  CONTROLLED_GLOSSARY,
   createInitialCatalog,
   createMeasurementsFromTemplate,
   draftControlledCopyLocal,
@@ -22,6 +23,7 @@ import {
 import type {
   BuyerFaqStats,
   FurnitureMaster,
+  GlossaryEntry,
   Market,
   MarketListing,
   RedTeamAttackId,
@@ -79,6 +81,7 @@ export const App: React.FC = () => {
   const [masters, setMasters] = useState<readonly FurnitureMaster[]>(initial.masters);
   const [services, setServices] = useState<readonly RegionalService[]>(initial.services);
   const [listings, setListings] = useState<readonly MarketListing[]>(initial.listings);
+  const [glossary, setGlossary] = useState<readonly GlossaryEntry[]>(CONTROLLED_GLOSSARY);
   const [tickets, setTickets] = useState<readonly WorkflowTicket[]>(INITIAL_TICKETS);
   const [faqStats, setFaqStats] = useState<BuyerFaqStats>(INITIAL_FAQ_STATS);
 
@@ -146,18 +149,18 @@ export const App: React.FC = () => {
         baseListings.push(cleanListing(currentMaster, srv));
       }
     }
-    const cleanEvals = evaluateAllMarkets(currentMaster, baseServices, baseListings);
+    const cleanEvals = evaluateAllMarkets(currentMaster, baseServices, baseListings, glossary);
     return {
       CN: cleanEvals.CN.projectionDigest,
       SG: cleanEvals.SG.projectionDigest,
       TH: cleanEvals.TH.projectionDigest,
       MY: cleanEvals.MY.projectionDigest,
     };
-  }, [currentMaster, currentServicesMap, initial.services, initial.listings]);
+  }, [currentMaster, currentServicesMap, initial.services, initial.listings, glossary]);
 
   const evaluations = useMemo(
-    () => evaluateAllMarkets(currentMaster, services, listings),
-    [currentMaster, services, listings],
+    () => evaluateAllMarkets(currentMaster, services, listings, glossary),
+    [currentMaster, services, listings, glossary],
   );
 
   const activeEval = evaluations[activeMarket];
@@ -243,7 +246,7 @@ export const App: React.FC = () => {
         specAssetRevision: candidate.specImage.revision,
       },
     };
-    const probe = evaluateMarketListing(master, srv, stampedCandidate);
+    const probe = evaluateMarketListing(master, srv, stampedCandidate, glossary);
     const hasBlock = probe.issues.some((i) => i.severity === 'BLOCK');
     return hasBlock ? candidate : stampedCandidate;
   };
@@ -293,6 +296,7 @@ export const App: React.FC = () => {
         nextSrv,
         targetMarket,
         'controlled',
+        glossary,
       );
       const nextListing: MarketListing = {
         ...prev,
@@ -410,7 +414,7 @@ export const App: React.FC = () => {
       setAiBusy(false);
     }
 
-    const draft = draftControlledCopyLocal(currentMaster, srv, targetMarket, mode);
+    const draft = draftControlledCopyLocal(currentMaster, srv, targetMarket, mode, glossary);
     updateMarketListing(activeSku, targetMarket, (prev) => {
       const nextCandidate: MarketListing = {
         ...prev,
@@ -490,6 +494,11 @@ export const App: React.FC = () => {
     setOpsOpen(true);
   };
 
+  const handleAddGlossaryEntry = (entry: GlossaryEntry) => {
+    setGlossary((prev) => [entry, ...prev.filter((g) => g.termId !== entry.termId)]);
+    toast(`已向四语受控词库新增「${entry.zh}」（${entry.en}）`);
+  };
+
   const handleLogBuyerQuestion = (
     category: 'FIT' | 'MATERIAL' | 'DELIVERY',
     questionZh: string,
@@ -497,7 +506,7 @@ export const App: React.FC = () => {
   ) => {
     const trimmed = questionZh.trim();
     const service = currentServicesMap[activeMarket];
-    const trial = trialCustomerServiceReply(currentMaster, service, trimmed, faqStats);
+    const trial = trialCustomerServiceReply(currentMaster, service, trimmed, faqStats, glossary);
     const isCareQuestion = /保养|热锅|烫|擦|水迹|留印|清洁/i.test(trimmed);
     const isExtraFeeQuestion =
       category === 'DELIVERY' &&
@@ -728,6 +737,7 @@ export const App: React.FC = () => {
           <ShowroomView
             masters={masters}
             master={currentMaster}
+            glossary={glossary}
             market={activeMarket}
             service={currentServicesMap[activeMarket]}
             listing={currentListingsMap[activeMarket]}
@@ -767,6 +777,7 @@ export const App: React.FC = () => {
           <FourMarketMatrix
             masters={masters}
             master={currentMaster}
+            glossary={glossary}
             services={currentServicesMap}
             listings={currentListingsMap}
             evaluations={evaluations}
@@ -843,6 +854,7 @@ export const App: React.FC = () => {
         masters={masters}
         services={services}
         listings={listings}
+        glossary={glossary}
         currentEvaluations={evaluations}
         baselineDigests={baselineDigests}
         legsVerified={legsVerified}
@@ -867,6 +879,7 @@ export const App: React.FC = () => {
           toast(`工单 ${ticketId} 已标记办结`);
         }}
         onImportCatalogJson={handleImportCatalogJson}
+        onAddGlossaryEntry={handleAddGlossaryEntry}
       />
 
       {/* Photo Calibration Modal: Auto-detects reference + writes back ONLY the measured scene fields! */}

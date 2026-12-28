@@ -1,12 +1,15 @@
 import type {
-  BuyerFaqStats, FurnitureMaster, IssueCode, Market, MarketGateEvaluation, MarketListing,
-  RegionalService, Role, ValidationIssue, WorkflowTicket,
+  BuyerFaqStats, FurnitureMaster, GlossaryEntry, IssueCode, Market, MarketGateEvaluation,
+  MarketListing, RegionalService, Role, Species, ValidationIssue, WorkflowTicket,
 } from '../types';
-import { axes, CARTON_REGION, glossaryTerm, MARKET_META, MARKETS, needsInquiry } from './presets';
+import {
+  axes, CARTON_REGION, CONTROLLED_GLOSSARY, glossaryTerm, MARKET_META, MARKETS, needsInquiry,
+} from './presets';
 
 const rules: Record<IssueCode, readonly [string, Role, string]> = {
   MAT_CONFLICT_SOLID_VS_VENEER: ['MAT-01', 'DESIGNER', '贴面不能宣称为实木，请核对用料表。'],
-  MAT_UNSUPPORTED_CLAIM: ['MAT-02', 'DESIGNER', '该部位缺少对应的实木用料证据。'],
+  MAT_UNSUPPORTED_CLAIM: ['MAT-02', 'DESIGNER', '该部位缺少对应的材质用料证据。'],
+  MAT_SPECIES_MISMATCH: ['MAT-03', 'DESIGNER', '宣称木种与主档材质不一致，请核对用料表。'],
   DIM_UNIT_MISSING: ['UNIT-01', 'OPS', '请补全尺寸单位。'],
   DIM_UNIT_SCALE_10: ['UNIT-02', 'OPS', '尺寸相差十倍，请核对毫米和厘米。'],
   DIM_UNIT_INCH_AS_CM: ['UNIT-03', 'OPS', '英寸数值疑似标成了厘米。'],
@@ -35,8 +38,37 @@ function normalized(raw: string) {
   return { text, offsets };
 }
 
-const solid = /(?:100\s*%\s*)?(?:\bsolid[\s-]+(?:oak|wood|ash|timber)\b|\breal\s+oak\b|(?:橡木|白蜡木)?实木(?:橡木|白蜡木)?|原木|ไม้โอ๊คแท้|ไม้จริง|ไม้เนื้อแข็ง|\bkayu\s+(?:oak\s+)?(?:padu|pepejal)\b)/giu;
-const negation = /(?:\b(?:not|no|without|isn't|bukan|tidak|tanpa)(?:\s+(?:made\s+(?:of|from)|a|an|entirely))?|并非|不是|非|不含|不包|不|未|无|没有|ไม่ใช่|ไม่มี|ไม่)\s*$/iu;
+const solid = /(?:100\s*%\s*)?(?:\bsolid[\s-]+(?:oak|wood|ash|walnut|sapele|iroko|merbau|alder|cherry|timber)\b|\breal\s+oak\b|(?:橡木|白蜡木|黑?胡桃木?|沙比利|绿柄桑|菠萝格|桤木|(?:北美)?樱桃木)?实木(?:橡木|白蜡木|胡桃木|沙比利|绿柄桑|菠萝格|桤木|樱桃木)?|原木|ไม้โอ๊คแท้|ไม้วอลนัทแท้|ไม้แอชแท้|ไม้ซาเปเล่แท้|ไม้อิโรโกแท้|ไม้หลุมพอแท้|ไม้ออลเดอร์แท้|ไม้เชอร์รี่อเมริกาเหนือแท้|ไม้จริง|ไม้เนื้อแข็ง|\bkayu\s+(?:(?:oak|walnut|ash|sapele|iroko|merbau|alder|ceri)\s+)?(?:padu|pepejal)\b)/giu;
+const negation = /(?:\b(?:not|no|without|isn't|bukan|tidak|tanpa)(?:\s+(?:made\s+(?:of|from)|a|an|entirely|fully|full|pure|whole|solid|100\s*%|sepenuhnya|keseluruhan)){0,3}|(?:并非|不是|非|不含|不包|不|未|无|没有)(?:整板|整块|整桌|全|纯|通体|全部|百分百|100\s*%){0,2}|ไม่ใช่|ไม่มี|ไม่)\s*$/iu;
+
+const SPECIES_PATTERNS: readonly {
+  readonly species: Species;
+  readonly labelZh: string;
+  readonly pattern: RegExp;
+}[] = [
+  { species: 'OAK', labelZh: '橡木', pattern: /(?:\b(?:white\s+|red\s+)?oak\b|(?:北美)?(?:白|红)?橡木|โอ๊ค|\bkayu\s+oak\b)/giu },
+  { species: 'WALNUT', labelZh: '胡桃木', pattern: /(?:\b(?:black\s+)?walnut\b|(?:北美)?黑?胡桃木?|วอลนัท)/giu },
+  { species: 'ASH', labelZh: '白蜡木', pattern: /(?:\bash\s+(?:wood|veneer|timber|dining|table|top|legs?)\b|\bsolid\s+ash\b|白蜡木|水曲柳|ไม้แอช|\bkayu\s+ash\b)/giu },
+  { species: 'SAPELE', labelZh: '沙比利', pattern: /(?:\bsapele\b|沙比利|ไม้ซาเปเล่)/giu },
+  { species: 'IROKO', labelZh: '绿柄桑', pattern: /(?:\biroko\b|绿柄桑|ไม้อิโรโก)/giu },
+  { species: 'MERBAU', labelZh: '菠萝格', pattern: /(?:\bmerbau\b|菠萝格|ไม้หลุมพอ)/giu },
+  { species: 'ALDER', labelZh: '桤木', pattern: /(?:\balder\b|桤木|ไม้ออลเดอร์)/giu },
+  { species: 'CHERRY', labelZh: '北美樱桃木', pattern: /(?:\b(?:north\s+american\s+)?cherry\s+(?:wood|veneer|timber|dining|table|top|legs?)\b|\bsolid\s+(?:north\s+american\s+)?cherry\b|(?:北美)?樱桃木|ไม้เชอร์รี่|\bkayu\s+ceri\b)/giu },
+  { species: 'CARBONIZED_BOXWOOD', labelZh: '碳化黄杨木', pattern: /(?:\bcarbonized\s+boxwood\b|碳化黄杨木|ไม้บ็อกซ์วูดคาร์บอนไนซ์|\bkayu\s+boxwood\s+berkarbon\b)/giu },
+  { species: 'RECLAIMED_WOOD', labelZh: '旧木', pattern: /(?:\breclaimed\s+wood\b|旧木实木|ไม้เก่าแท้|\bkayu\s+kitar\s+semula\b)/giu },
+];
+
+function escapeRegex(str: string): string {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function detectSpeciesInClaim(claim: string): Species | null {
+  for (const entry of SPECIES_PATTERNS) {
+    entry.pattern.lastIndex = 0;
+    if (entry.pattern.test(claim)) return entry.species;
+  }
+  return null;
+}
 const shipping = /包邮|免运费|免费(?:配送|送货)|\bfree\s+(?:shipping|delivery)\b|ส่งฟรี|penghantaran\s+percuma/giu;
 const installation = /包安装|含安装|免费安装|\bfree\s+(?:installation|assembly)\b|ติดตั้งฟรี|pemasangan\s+percuma/giu;
 const cartons = /(\d+)\s*(?:箱|cartons?\b|boxes\b|box\b|กล่อง|kotak\b)|(?:cartons?|boxes|箱数|kotak)\s*[:：]\s*(\d+)/giu;
@@ -64,10 +96,27 @@ function materialIssue(master: FurnitureMaster, part: ReturnType<typeof partOf>,
   const parts = part === 'WHOLE' ? ['TOP', 'LEGS'] : [part];
   const facts = master.materials.filter(m => parts.includes(m.partId));
   if (facts.some(m => m.construction === 'WOOD_VENEER')) return 'MAT_CONFLICT_SOLID_VS_VENEER';
-  const species = /oak|โอ๊ค|橡木/iu.test(claim) ? 'OAK' : /ash|白蜡木/iu.test(claim) ? 'ASH' : null;
+  const species = detectSpeciesInClaim(claim);
   if (parts.some(id => !facts.some(m => m.partId === id && m.construction === 'SOLID_WOOD' &&
     m.layer === 'WHOLE' && (!species || species === m.species)))) return 'MAT_UNSUPPORTED_CLAIM';
   return null;
+}
+
+function speciesMismatchFact(
+  master: FurnitureMaster,
+  part: ReturnType<typeof partOf>,
+  claimedSpecies: Species,
+): FurnitureMaster['materials'][number] | null {
+  const parts = part === 'WHOLE' ? ['TOP', 'LEGS'] : [part];
+  const facts = master.materials.filter((m) => parts.includes(m.partId));
+  const concrete = facts.filter((m) => m.species !== 'UNKNOWN' && m.species !== 'OTHER');
+  if (!concrete.length) return null;
+  if (part === 'WHOLE') {
+    if (master.materials.some((m) => m.species === claimedSpecies)) return null;
+    return concrete[0] ?? null;
+  }
+  const mismatched = concrete.find((m) => m.species !== claimedSpecies);
+  return mismatched ?? null;
 }
 
 function dimensionIssue(master: FurnitureMaster, match: RegExpMatchArray): IssueCode | null {
@@ -99,7 +148,12 @@ function digest(master: FurnitureMaster, service: RegionalService, listing: Mark
   return (hash >>> 0).toString(16).padStart(8, '0');
 }
 
-export function evaluateMarketListing(master: FurnitureMaster, service: RegionalService, listing: MarketListing): MarketGateEvaluation {
+export function evaluateMarketListing(
+  master: FurnitureMaster,
+  service: RegionalService,
+  listing: MarketListing,
+  glossary: readonly GlossaryEntry[] = CONTROLLED_GLOSSARY,
+): MarketGateEvaluation {
   const { market, specImage, approvalStamp: stamp } = listing;
   const issues: ValidationIssue[] = [];
   const requiresZoneInquiry = needsInquiry(service);
@@ -113,11 +167,22 @@ export function evaluateMarketListing(master: FurnitureMaster, service: Regional
   }
   const expectedSize = `${axes(master.finished).map(v => v / 10).join(' × ')} cm`;
   const expectedCount = `${master.cartons.length} 箱`;
+  const activePartTerms = master.materials
+    .map((fact) => ({ fact, term: glossaryTerm(fact, glossary) }))
+    .filter((x): x is { fact: FurnitureMaster['materials'][number]; term: GlossaryEntry } => Boolean(x.term));
+  const allowedMasterTerms = new Set(
+    activePartTerms.flatMap(({ term }) => [term.zh, term.en, term.th, term.ms].map((s) => s.toLowerCase())),
+  );
+
   for (const field of ['title', 'specText', 'purchaseHint', 'sceneStory'] as const) {
     const raw = listing[field];
     const { text, offsets } = normalized(raw);
-    const report = (m: RegExpExecArray, code: IssueCode, expected: string) => {
+    const reportedMaterialRanges: [number, number][] = [];
+    const overlapsMaterial = (s: number, e: number) =>
+      reportedMaterialRanges.some(([rs, re]) => s < re && e > rs);
+    const report = (m: RegExpExecArray, code: IssueCode, expected: string, trackMaterial = false) => {
       const start = offsets[m.index], end = offsets[m.index + m[0].trimEnd().length];
+      if (trackMaterial) reportedMaterialRanges.push([m.index, m.index + m[0].length]);
       // 契约把场景文案归入正文，没有单独的场景高亮字段。
       add(code, field === 'sceneStory' ? 'specText' : field, expected, raw.slice(start, end),
         field === 'sceneStory' ? undefined : [start, end]);
@@ -125,11 +190,44 @@ export function evaluateMarketListing(master: FurnitureMaster, service: Regional
     for (const m of text.matchAll(solid)) {
       const before = text.slice(Math.max(0, m.index - 60), m.index);
       if (negation.test(before)) continue;
+      reportedMaterialRanges.push([m.index, m.index + m[0].length]);
       const part = partOf(before, text.slice(m.index + m[0].length));
       const code = materialIssue(master, part, m[0]);
       if (code) {
         const fact = master.materials.find(f => (part === 'WHOLE' || f.partId === part) && f.construction === 'WOOD_VENEER');
-        report(m, code, fact ? `${fact.partLabelZh} · ${glossaryTerm(fact)?.zh ?? '木贴面'}` : '待设计师核准');
+        report(m, code, fact ? `${fact.partLabelZh} · ${glossaryTerm(fact, glossary)?.zh ?? '木贴面'}` : '待设计师核准', true);
+      }
+    }
+    for (const sp of SPECIES_PATTERNS) {
+      for (const m of text.matchAll(sp.pattern)) {
+        if (overlapsMaterial(m.index, m.index + m[0].length)) continue;
+        const before = text.slice(Math.max(0, m.index - 60), m.index);
+        if (negation.test(before)) continue;
+        const part = partOf(before, text.slice(m.index + m[0].length));
+        const mismatch = speciesMismatchFact(master, part, sp.species);
+        if (mismatch) {
+          const expectedTerm = glossaryTerm(mismatch, glossary)?.zh ?? mismatch.species;
+          report(m, 'MAT_SPECIES_MISMATCH', `${mismatch.partLabelZh} · ${expectedTerm}`, true);
+        }
+      }
+    }
+    for (const { fact, term } of activePartTerms) {
+      for (const alias of term.forbiddenAliases) {
+        const trimmedAlias = alias.trim();
+        if (!trimmedAlias || allowedMasterTerms.has(trimmedAlias.toLowerCase())) continue;
+        const isAsciiWord = /^[a-z0-9\s%-]+$/i.test(trimmedAlias);
+        const re = new RegExp(
+          isAsciiWord ? `\\b${escapeRegex(trimmedAlias)}\\b` : escapeRegex(trimmedAlias),
+          'giu',
+        );
+        for (const m of text.matchAll(re)) {
+          if (overlapsMaterial(m.index, m.index + m[0].length)) continue;
+          const before = text.slice(Math.max(0, m.index - 60), m.index);
+          if (negation.test(before)) continue;
+          const part = partOf(before, text.slice(m.index + m[0].length));
+          if (part !== 'WHOLE' && part !== fact.partId) continue;
+          report(m, 'MAT_UNSUPPORTED_CLAIM', `${fact.partLabelZh} · ${term.zh}`, true);
+        }
       }
     }
     for (const m of text.matchAll(dimensions)) {
@@ -163,17 +261,23 @@ export function evaluateMarketListing(master: FurnitureMaster, service: Regional
     projectionDigest: digest(master, service, listing) };
 }
 
-export function evaluateAllMarkets(master: FurnitureMaster, services: readonly RegionalService[], listings: readonly MarketListing[]) {
+export function evaluateAllMarkets(
+  master: FurnitureMaster,
+  services: readonly RegionalService[],
+  listings: readonly MarketListing[],
+  glossary: readonly GlossaryEntry[] = CONTROLLED_GLOSSARY,
+) {
   return Object.fromEntries(MARKETS.map(market => {
     const service = services.find(s => s.sku === master.sku && s.market === market);
     const listing = listings.find(l => l.sku === master.sku && l.market === market);
     if (!service || !listing) throw new Error(`${master.sku} 缺少 ${market} 服务或上架记录`);
-    return [market, evaluateMarketListing(master, service, listing)];
+    return [market, evaluateMarketListing(master, service, listing, glossary)];
   })) as Record<Market, MarketGateEvaluation>;
 }
 
 export function trialCustomerServiceReply(master: FurnitureMaster, service: RegionalService, questionZh: string,
-  stats: BuyerFaqStats = { fitInquiries: 0, materialInquiries: 0, deliveryInquiries: 0, unresolvedLog: [] }) {
+  stats: BuyerFaqStats = { fitInquiries: 0, materialInquiries: 0, deliveryInquiries: 0, unresolvedLog: [] },
+  glossary: readonly GlossaryEntry[] = CONTROLLED_GLOSSARY) {
   const asksFit = /电梯|进门|楼道|尺寸|放得下|搬|fit|lift/i.test(questionZh);
   const asksMaterial = /材质|木|贴面|桌腿|桌面|oak|wood|veneer/i.test(questionZh);
   const asksDelivery = /安装|装好|送货|送至|配送|邮区|楼下|包邮|运费|delivery|install|assembly|postcode/i.test(questionZh);
@@ -182,7 +286,7 @@ export function trialCustomerServiceReply(master: FurnitureMaster, service: Regi
   const owner: Role = category === 'MATERIAL' ? 'DESIGNER' : 'LOGISTICS';
   const facts = master.materials.filter(m => !/桌面|桌腿/.test(questionZh) || questionZh.includes(m.partLabelZh));
   const deliveryPending = needsInquiry(service);
-  const materialUnresolved = !facts.length || facts.some(m => !glossaryTerm(m));
+  const materialUnresolved = !facts.length || facts.some(m => !glossaryTerm(m, glossary));
   const unresolved = category === 'FIT'
     || (category === 'DELIVERY' ? deliveryPending : materialUnresolved || (asksDelivery && deliveryPending));
   const key = ({ MATERIAL: 'materialInquiries', FIT: 'fitInquiries', DELIVERY: 'deliveryInquiries' } as const)[category];
@@ -193,7 +297,7 @@ export function trialCustomerServiceReply(master: FurnitureMaster, service: Regi
   } : null;
   const faqStats: BuyerFaqStats = { ...stats, [key]: stats[key] + 1,
     unresolvedLog: unresolved ? [...stats.unresolvedLog, { id, market, category, questionZh, owner }] : stats.unresolvedLog };
-  const materialSummary = facts.map(m => `${m.partLabelZh}：${glossaryTerm(m)?.zh ?? '用料待设计师核准'}`).join('；') || '用料待设计师核准';
+  const materialSummary = facts.map(m => `${m.partLabelZh}：${glossaryTerm(m, glossary)?.zh ?? '用料待设计师核准'}`).join('；') || '用料待设计师核准';
   const asksSolid = /实木|原木|solid\s+(?:oak|wood)|real\s+oak/i.test(questionZh);
   const hasVeneer = facts.some(m => m.construction === 'WOOD_VENEER');
   const materialReply = asksSolid && hasVeneer ? `非整桌实木，${materialSummary}` : materialSummary;
@@ -205,8 +309,13 @@ export function trialCustomerServiceReply(master: FurnitureMaster, service: Regi
   return { category, replyZh, unresolved, owner, ticket, faqStats };
 }
 
-export function runBatchCatalogAudit(masters: readonly FurnitureMaster[], services: readonly RegionalService[], listings: readonly MarketListing[]) {
-  const rows = masters.flatMap(master => Object.values(evaluateAllMarkets(master, services, listings))
+export function runBatchCatalogAudit(
+  masters: readonly FurnitureMaster[],
+  services: readonly RegionalService[],
+  listings: readonly MarketListing[],
+  glossary: readonly GlossaryEntry[] = CONTROLLED_GLOSSARY,
+) {
+  const rows = masters.flatMap(master => Object.values(evaluateAllMarkets(master, services, listings, glossary))
     .map(e => ({ sku: master.sku, ...e })));
   const blocked = rows.filter(r => r.issues.some(i => i.severity === 'BLOCK')).length;
   const publishable = rows.filter(r => r.publishAllowed).length;
