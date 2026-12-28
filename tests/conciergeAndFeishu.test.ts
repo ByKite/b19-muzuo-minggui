@@ -8,7 +8,7 @@ import {
   importClientCatalog,
   runConciergeLocal,
 } from '../src/shared/engine';
-import { answerConciergeWithOpenDev, getDefaultConciergeContext } from '../server/conciergeService';
+import { answerConciergeWithOpenDev, getDefaultConciergeContext, inferMarketFromQuestion } from '../server/conciergeService';
 import {
   buildFeishuConciergeCard,
   decryptFeishuEventPayload,
@@ -304,6 +304,14 @@ describe('Feishu Bot Integration & Security Guards', () => {
 
     expect(calls.some((u) => u.includes('tenant_access_token'))).toBe(true);
     expect(calls.some((u) => u.includes('/bot/v2/hook/fallback-test-001'))).toBe(true);
+  });
+
+  it('does not misclassify MY-DT-140 SKU or English "my" as Malaysia market', () => {
+    expect(inferMarketFromQuestion('昆明展厅在哪？MY-DT-140 是纯实木吗？')).toBe('CN');
+    expect(inferMarketFromQuestion('Is my table MY-DT-140 solid wood?')).toBe('CN');
+    expect(inferMarketFromQuestion('Can my table fit in HDB lift?')).toBe('SG');
+    expect(inferMarketFromQuestion('马来西亚东马沙巴怎么算运费？')).toBe('MY');
+    expect(inferMarketFromQuestion('MY站包邮吗？')).toBe('MY');
   });
 
   it('pushes interactive concierge card to valid Feishu group webhook with signature', async () => {
