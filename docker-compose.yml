@@ -10,7 +10,8 @@ services:
       - PORT=8788
       - OPENDEV_API_KEY=${OPENDEV_API_KEY:-}
       - OPENDEV_BASE_URL=${OPENDEV_BASE_URL:-https://api.openai-next.com/v1}
-      - OPENDEV_MODEL=${OPENDEV_MODEL:-claude-opus-5-5}
+      - OPENDEV_MODEL=${OPENDEV_MODEL:-deepseek-v4-flash}
+      - OPENDEV_CONCIERGE_MODEL=${OPENDEV_CONCIERGE_MODEL:-deepseek-v4-flash}
       - FEISHU_APP_ID=${FEISHU_APP_ID:-}
       - FEISHU_APP_SECRET=${FEISHU_APP_SECRET:-}
       - FEISHU_VERIFICATION_TOKEN=${FEISHU_VERIFICATION_TOKEN:-}

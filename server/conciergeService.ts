@@ -64,8 +64,12 @@ export async function answerConciergeWithOpenDev(
 
   const fetchFn = opts.fetchImpl ?? fetch;
   const base = (opts.baseUrl ?? process.env.OPENDEV_BASE_URL ?? 'https://api.openai-next.com/v1').replace(/\/+$/, '');
-  const model = opts.model ?? process.env.OPENDEV_MODEL ?? 'claude-opus-5-5';
-  const timeoutMs = opts.timeoutMs ?? 8000;
+  const model =
+    opts.model?.trim() ||
+    process.env.OPENDEV_CONCIERGE_MODEL?.trim() ||
+    process.env.OPENDEV_MODEL?.trim() ||
+    'deepseek-v4-flash';
+  const timeoutMs = opts.timeoutMs ?? 12000;
 
   const langPrompt: Record<ConciergeResponse['language'], string> = {
     zh: '简体中文',
