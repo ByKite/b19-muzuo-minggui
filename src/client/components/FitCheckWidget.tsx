@@ -13,7 +13,6 @@ import {
   FolderUp,
   HelpCircle,
   Info,
-  SlidersHorizontal,
 } from 'lucide-react';
 import {
   evaluateFullRoute,
@@ -135,7 +134,6 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
   onCreateReviewTicket,
 }) => {
   const [highlightedField, setHighlightedField] = useState<string | null>(null);
-  const [showAdvancedFields, setShowAdvancedFields] = useState(false);
   const [showBasisDetail, setShowBasisDetail] = useState(false);
   const [pendingTemplateId, setPendingTemplateId] = useState<string | null>(null);
   const [mobilePickerOpen, setMobilePickerOpen] = useState(false);
@@ -189,7 +187,7 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
 
   // Field update helpers (NEVER switch activeScene on edit!)
   const setDoorwayField = (
-    key: 'widthCm' | 'heightCm' | 'corridorBeforeCm' | 'hallAfterCm',
+    key: 'widthCm' | 'heightCm',
     valueCm: number | null,
   ) => {
     onChangeMeasurements({
@@ -219,7 +217,7 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
   };
 
   const setTJunctionField = (
-    key: 'mainWidthCm' | 'branchWidthCm' | 'leftRunCm' | 'rightRunCm' | 'branchDepthCm' | 'ceilingHeightCm',
+    key: 'mainWidthCm' | 'branchWidthCm' | 'branchDepthCm',
     valueCm: number | null,
   ) => {
     onChangeMeasurements({
@@ -243,10 +241,9 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
       onChangeMeasurements({
         ...measurements,
         doorway: {
+          ...measurements.doorway,
           widthCm: manualField(null),
           heightCm: manualField(null),
-          corridorBeforeCm: manualField(null),
-          hallAfterCm: manualField(null),
         },
       });
     } else if (activeScene === 'ELEVATOR') {
@@ -277,10 +274,7 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
           ...measurements.tJunction,
           mainWidthCm: manualField(null),
           branchWidthCm: manualField(null),
-          leftRunCm: manualField(null),
-          rightRunCm: manualField(null),
           branchDepthCm: manualField(null),
-          ceilingHeightCm: manualField(null),
         },
       });
     } else if (activeScene === 'STAIR') {
@@ -688,43 +682,6 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
                     onBlurField={() => setHighlightedField(null)}
                     onChangeCm={(v) => setDoorwayField('heightCm', v)}
                   />
-                  <div className="col-span-2 lg:col-span-1">
-                    <Collapsible.Root
-                      open={showAdvancedFields}
-                      onOpenChange={setShowAdvancedFields}
-                    >
-                      <Collapsible.Trigger className="flex w-full cursor-pointer items-center justify-between rounded-[var(--radius-sm)] py-1 text-[12px] font-medium text-[#7C5D43] hover:text-[#1F2A22]">
-                        <span className="inline-flex items-center gap-1">
-                          <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>门前与玄关进深（进阶）</span>
-                        </span>
-                        <ChevronDown
-                          className={`h-3.5 w-3.5 transition-transform ${showAdvancedFields ? 'rotate-180' : ''}`}
-                          aria-hidden="true"
-                        />
-                      </Collapsible.Trigger>
-                      <Collapsible.Content className="mt-2 grid grid-cols-2 gap-2.5 lg:grid-cols-1">
-                        <DimensionField
-                          compact
-                          indexTag="③"
-                          label="最窄门前进深"
-                          valueCm={measurements.doorway.corridorBeforeCm.valueCm}
-                          source={measurements.doorway.corridorBeforeCm.source}
-                          uncertaintyCm={measurements.doorway.corridorBeforeCm.uncertaintyCm}
-                          onChangeCm={(v) => setDoorwayField('corridorBeforeCm', v)}
-                        />
-                        <DimensionField
-                          compact
-                          indexTag="④"
-                          label="最窄门后进深"
-                          valueCm={measurements.doorway.hallAfterCm.valueCm}
-                          source={measurements.doorway.hallAfterCm.source}
-                          uncertaintyCm={measurements.doorway.hallAfterCm.uncertaintyCm}
-                          onChangeCm={(v) => setDoorwayField('hallAfterCm', v)}
-                        />
-                      </Collapsible.Content>
-                    </Collapsible.Root>
-                  </div>
                 </>
               )}
 
@@ -868,43 +825,6 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
                       uncertaintyCm={measurements.tJunction.branchDepthCm.uncertaintyCm}
                       onChangeCm={(v) => setTJunctionField('branchDepthCm', v)}
                     />
-                  </div>
-                  <div className="col-span-2 lg:col-span-1">
-                    <Collapsible.Root
-                      open={showAdvancedFields}
-                      onOpenChange={setShowAdvancedFields}
-                    >
-                      <Collapsible.Trigger className="flex w-full cursor-pointer items-center justify-between rounded-[var(--radius-sm)] py-1 text-[12px] font-medium text-[#7C5D43] hover:text-[#1F2A22]">
-                        <span>主道两侧长度与顶高（进阶）</span>
-                        <ChevronDown
-                          className={`h-3.5 w-3.5 transition-transform ${showAdvancedFields ? 'rotate-180' : ''}`}
-                          aria-hidden="true"
-                        />
-                      </Collapsible.Trigger>
-                      <Collapsible.Content className="mt-2 grid grid-cols-2 gap-2.5 lg:grid-cols-1">
-                        <DimensionField
-                          compact
-                          label="最窄左侧通长"
-                          valueCm={measurements.tJunction.leftRunCm.valueCm}
-                          source={measurements.tJunction.leftRunCm.source}
-                          onChangeCm={(v) => setTJunctionField('leftRunCm', v)}
-                        />
-                        <DimensionField
-                          compact
-                          label="最窄右侧通长"
-                          valueCm={measurements.tJunction.rightRunCm.valueCm}
-                          source={measurements.tJunction.rightRunCm.source}
-                          onChangeCm={(v) => setTJunctionField('rightRunCm', v)}
-                        />
-                        <DimensionField
-                          compact
-                          label="最窄顶面净高"
-                          valueCm={measurements.tJunction.ceilingHeightCm.valueCm}
-                          source={measurements.tJunction.ceilingHeightCm.source}
-                          onChangeCm={(v) => setTJunctionField('ceilingHeightCm', v)}
-                        />
-                      </Collapsible.Content>
-                    </Collapsible.Root>
                   </div>
                 </>
               )}

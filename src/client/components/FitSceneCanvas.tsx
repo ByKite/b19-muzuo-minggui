@@ -157,11 +157,6 @@ export const FitSceneCanvas: React.FC<FitSceneCanvasProps> = ({
           <line x1={doorX - 24} y1={doorY} x2={doorX - 10} y2={doorY} stroke={hActive ? DIM_ACTIVE : DIM_COLOR} strokeWidth={1} />
           <line x1={doorX - 24} y1={floorY} x2={doorX - 10} y2={floorY} stroke={hActive ? DIM_ACTIVE : DIM_COLOR} strokeWidth={1} />
           <DimBadge x={Math.max(66, doorX - 56)} y={(doorY + floorY) / 2} tag="②" text={`门高 ${d.doorHeightCm} cm`} active={hActive} />
-
-          {/* Bottom depth note */}
-          <text x={cx} y={284} textAnchor="middle" fontSize="11.5" fill="#5C5E55">
-            门前进深 {measurements.doorway.corridorBeforeCm.valueCm ?? '--'} cm · 门后玄关进深 {measurements.doorway.hallAfterCm.valueCm ?? '--'} cm
-          </text>
         </svg>
       </div>
     );
