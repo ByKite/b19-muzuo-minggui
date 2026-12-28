@@ -4,6 +4,7 @@ import { MUYE_SECTION_A_CATALOG } from '../src/shared/data/muyeKnowledge';
 import {
   buildImportPayloadForCatalogItem,
   createInitialCatalog,
+  createMeasurementsFromTemplate,
   gateConciergeReplyText,
   importClientCatalog,
   runConciergeLocal,
@@ -44,6 +45,77 @@ afterEach(() => {
 });
 
 describe('Controlled MUYE Concierge Engine', () => {
+  it('uses explicit carry instructions before the selected mode', () => {
+    const ctx = { ...getDefaultConciergeContext('SG'), carryMode: 'WHOLE_TABLE' as const };
+    const split = runConciergeLocal('这款拆腿分箱能过楼道吗？', ctx);
+    expect(split.products[0]?.fitMarginCm).toBeCloseTo(34.9, 1);
+    const narrow = runConciergeLocal('拆腿分箱能过 55 厘米的直角楼道吗？', ctx);
+    expect(narrow.products[0]).toMatchObject({ fitMode: 'SPLIT_CARTONS', fitWidths: { corridorWidthCm: 55 } });
+    expect(narrow.answerText).toContain('55 cm');
+    expect(narrow.answerText).toContain('-5.1 cm');
+    expect(narrow.answerText).not.toContain('沐野真实产品匹配');
+    const whole = runConciergeLocal('这款不拆腿能过楼道吗？', { ...ctx, carryMode: 'SPLIT_CARTONS' });
+    expect(whole.products[0]?.fitMarginCm).toBeCloseTo(-7.53, 2);
+  });
+
+  it('reports the same conservative photo margin as the showroom', () => {
+    const m = createMeasurementsFromTemplate('sg-hdb');
+    const width = { source: 'photo' as const, valueCm: 95, uncertaintyCm: 2 };
+    const measurements = { ...m, lCorridor: { ...m.lCorridor, width1Cm: width, width2Cm: width } };
+    const result = runConciergeLocal('这款能过楼道吗？', { ...getDefaultConciergeContext('SG'), measurements });
+    expect(result.products[0]?.fitMarginCm).toBeCloseTo(32.9, 1);
+    expect(result.answerText).toContain('+32.9 cm');
+  });
+
+  it('applies the stated width in either order and does not present sample dimensions as measured', () => {
+    const ctx = getDefaultConciergeContext('SG');
+    for (const question of ['整桌搬运楼道75厘米能过吗？', '这款桌子不拆腿，75 cm 的直角楼道能过吗？', 'Can this table fit through a 750 mm corridor without removing the legs?']) {
+      const result = runConciergeLocal(question, ctx);
+      expect(result.products).toHaveLength(1);
+      expect(result.products[0]?.fitMarginCm).toBeCloseTo(-27.53, 2);
+      expect(result.answerText).toContain('75 cm');
+      expect(result.answerText).toContain(result.language === 'en' ? 'profile' : '示例');
+    }
+    const small = runConciergeLocal('这款拆腿后，楼道 0.45 米能过吗？', ctx);
+    expect(small.products[0]?.fitStatus).toBe('BLOCKED');
+  });
+
+  it.each([
+    ['Can this table fit through a 95 cm corridor fully assembled?', 'en', 'blocked'],
+    ['โต๊ะนี้ผ่านทางเดินกว้าง 95 cm ได้ไหม', 'th', 'ผ่านไม่ได้'],
+    ['Bolehkah meja ini melalui koridor selebar 95 cm?', 'ms', 'tidak muat'],
+  ])('单品通行答复沿用提问语言和计算结果 %s', (question, language, verdict) => {
+    const ctx = { ...getDefaultConciergeContext('SG'), carryMode: 'WHOLE_TABLE' as const };
+    const result = runConciergeLocal(question, ctx);
+    expect(result.language).toBe(language);
+    expect(result.answerText).toContain(verdict);
+    expect(result.answerText).toContain('95 cm');
+    expect(result.answerText).toContain('-7.5 cm');
+    expect(result.answerText).not.toMatch(/[一-龥]/);
+    expect(result.products[0].packagingNoteZh).not.toContain('实测外箱');
+  });
+
+  it('rejects wrong carton counts and dimensions in single-product replies only', () => {
+    const ctx = getDefaultConciergeContext('SG');
+    for (const bad of ['MY-DT-140 ships in 3 cartons.', '共三箱发货。', '成品 150 × 80 × 75 cm']) {
+      expect(gateConciergeReplyText(bad, 'fallback', ctx).text).toBe('fallback');
+    }
+    const ok = '成品 140 × 80 × 75 cm，共两箱。';
+    expect(gateConciergeReplyText(ok, 'fallback', ctx).text).toBe(ok);
+    const other = '推荐四季长桌 180 × 75 × 75 cm';
+    expect(gateConciergeReplyText(other, 'fallback', ctx, { includesOtherCatalogProducts: true }).text).toBe(other);
+  });
+
+  it('asks for separate measurements instead of substituting an example when a passage width is ambiguous', () => {
+    const ctx = getDefaultConciergeContext('SG');
+    for (const q of ['这款楼道前85厘米后55厘米能过吗？', '这款楼道 85 cm，另一边只有 45 cm，能过吗？']) {
+      const result = runConciergeLocal(q, ctx);
+      expect(result.products[0]).toMatchObject({ fitStatus: 'UNKNOWN', fitMarginCm: null });
+      expect(result.answerText).toContain('分项');
+      expect(result.answerText).not.toContain('预计可通行');
+    }
+  });
+
   it('filters 217 catalog items by budget, wood species, length and runs live geometry fit check', () => {
     const ctx = getDefaultConciergeContext('CN');
     const res = runConciergeLocal('预算 3000 买 2 米绿柄桑长桌，电梯门 85 cm 能进吗？', ctx);

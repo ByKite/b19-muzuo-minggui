@@ -8,6 +8,7 @@ import {
 import { SPECIES_PATTERNS } from './catalogAudit';
 
 const rules: Record<IssueCode, readonly [string, Role, string]> = {
+  LISTING_FIELD_EMPTY: ['COPY-01', 'OPS', '商品标题、规格说明和配送提示均不能为空。'],
   MAT_CONFLICT_SOLID_VS_VENEER: ['MAT-01', 'DESIGNER', '贴面不能宣称为实木，请核对用料表。'],
   MAT_UNSUPPORTED_CLAIM: ['MAT-02', 'DESIGNER', '该部位缺少对应的材质用料证据。'],
   MAT_SPECIES_MISMATCH: ['MAT-03', 'DESIGNER', '宣称木种与主档材质不一致，请核对用料表。'],
@@ -20,7 +21,7 @@ const rules: Record<IssueCode, readonly [string, Role, string]> = {
   CARTON_TEXT_MISMATCH: ['CARTON-01', 'LOGISTICS', '文案箱数与包装规范不符。'],
   IMAGE_CARTON_CONFLICT: ['EDGE-01', 'OPS', '规格图箱数与包装规范不符，需重新审校换图。'],
   SHIPPING_PROMISE_UNVERIFIED: ['SHIP-04', 'LOGISTICS', '当前地区规则不支持包邮承诺。'],
-  INSTALL_PROMISE_CONFLICT: ['INST-01', 'OPS', '当前地区未提供免费安装。'],
+  INSTALL_PROMISE_CONFLICT: ['INST-01', 'OPS', '配送或安装承诺超出当前地区的服务范围。'],
   STALE_APPROVAL_STAMP: ['REV-01', 'OPS', '审批后数据已更新，请重新审校。'],
   MISSING_FREIGHT_OR_AFTERSALES: ['SHIP-03', 'LOGISTICS', '请按收货区域确认运费及售后范围。'],
 };
@@ -39,7 +40,7 @@ function normalized(raw: string) {
   return { text, offsets };
 }
 
-const solid = /(?:100\s*%\s*)?(?:\bsolid[\s-]+(?:oak|wood|ash|walnut|sapele|iroko|merbau|alder|cherry|timber)\b|\breal\s+oak\b|(?:橡木|白蜡木|黑?胡桃木?|沙比利|绿柄桑|菠萝格|桤木|(?:北美)?樱桃木)?实木(?:橡木|白蜡木|胡桃木|沙比利|绿柄桑|菠萝格|桤木|樱桃木)?|原木|ไม้โอ๊คแท้|ไม้วอลนัทแท้|ไม้แอชแท้|ไม้ซาเปเล่แท้|ไม้อิโรโกแท้|ไม้หลุมพอแท้|ไม้ออลเดอร์แท้|ไม้เชอร์รี่อเมริกาเหนือแท้|ไม้จริง|ไม้เนื้อแข็ง|\bkayu\s+(?:(?:oak|walnut|ash|sapele|iroko|merbau|alder|ceri)\s+)?(?:padu|pepejal)\b)/giu;
+const solid = /(?:100\s*%\s*)?(?:\bsolid[\s-]+(?:(?:(?:white|red)[\s-]+)?oak(?:wood)?|wood|ash|walnut|sapele|iroko|merbau|alder|cherry|timber)\b|\breal\s+oak\b|(?:橡木|白蜡木|黑?胡桃木?|沙比利|绿柄桑|菠萝格|桤木|(?:北美)?樱桃木)?实木(?:橡木|白蜡木|胡桃木|沙比利|绿柄桑|菠萝格|桤木|樱桃木)?|原木|ไม้โอ๊คแท้|ไม้วอลนัทแท้|ไม้แอชแท้|ไม้ซาเปเล่แท้|ไม้อิโรโกแท้|ไม้หลุมพอแท้|ไม้ออลเดอร์แท้|ไม้เชอร์รี่อเมริกาเหนือแท้|ไม้จริง|ไม้เนื้อแข็ง|\bkayu\s+(?:(?:oak|walnut|ash|sapele|iroko|merbau|alder|ceri)\s+)?(?:padu|pepejal)\b)/giu;
 const negation = /(?:\b(?:not|no|without|isn't|bukan|tidak|tanpa)(?:\s+(?:made\s+(?:of|from)|a|an|entirely|fully|full|pure|whole|solid|100\s*%|sepenuhnya|keseluruhan)){0,3}|(?:并非|不是|非|不含|不包|不|未|无|没有)(?:整板|整块|整桌|全|纯|通体|全部|百分百|100\s*%){0,2}|ไม่ใช่|ไม่มี|ไม่)\s*$/iu;
 const serviceNegation = /(?:\b(?:not|no|without|isn't|bukan|tidak|tanpa)(?:\s+(?:a|an|entirely|fully|full|free|sepenuhnya|keseluruhan)){0,2}|\b(?:do(?:es)?\s+not|don't|doesn't|cannot|can't|will\s+not|won't)\s+(?:offer|provide|include|support|guarantee|promise)(?:\s+(?:any|free))?|(?:暂|均|皆|一律|恕)?(?:并非|不是|非|不含|不包|未含|不|未|无|没有|禁止|切勿|不得|不要)(?:(?:提供|支持|包含|含|承诺|赠送|附带|接受|保障|作|做)(?:任何)?(?:口头)?(?:承诺)?|全部|免费)?|ไม่ใช่|ไม่มี|ไม่)\s*$/iu;
 
@@ -53,9 +54,9 @@ function detectSpeciesInClaim(claim: string): Species | null {
   }
   return null;
 }
-const shipping = /包邮|免运费|免费(?:配送|送货)|\bfree\s+(?:shipping|delivery)\b|ส่งฟรี|penghantaran\s+percuma/giu;
-const installation = /包安装|含安装|免费安装|\bfree\s+(?:installation|install|assembly|setup)\b|\b(?:installation|assembly)\s+included\b|\bincludes?\s+(?:free\s+)?(?:installation|assembly)\b|ติดตั้งฟรี|pemasangan\s+percuma/giu;
-const upstairsDelivery = /送货上楼|送货入户|\b(?:deliver|delivery)\s+(?:upstairs|into\s+your\s+room|to\s+(?:your\s+)?(?:room|apartment|flat))\b/giu;
+const shipping = /包邮|免运费|免费(?:配送|送货)|\bfree\s+(?:shipping|(?:home\s+)?delivery)\b|ส่งฟรี|penghantaran\s+percuma/giu;
+const installation = /包安装|包含安装|含安装|免费安装|\bfree\s+(?:(?:home\s+)?delivery\s+(?:and|&)\s+)?(?:installation|install|assembly|setup)\b|\b(?:installation|assembly)\s+(?:is\s+)?(?:included|free)\b|\bincludes?\s+(?:free\s+)?(?:installation|assembly)\b|ติดตั้งฟรี|pemasangan\s+percuma/giu;
+const upstairsDelivery = /送货上楼|送货入户|送(?:到|至)家门口|\b(?:deliver|delivery)\s+(?:upstairs|into\s+your\s+room|to\s+(?:your\s+)?(?:room|apartment|flat|door|doorstep))\b/giu;
 const seatHeightClaim = /(?:座高|坐高|\bseat\s*height\b|\bSH\b)\s*[:：]?\s*(\d{1,4}(?:\.\d{1,2})?)\s*(mm|cm|毫米|厘米)?/giu;
 const zhCartonDigits: Record<string, number> = {
   一: 1, 二: 2, 两: 2, 兩: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10,
@@ -76,6 +77,9 @@ export function parseSpecText(raw: string) {
   const dimension = text.match(dimensions)?.[0] ?? text.match(roundDimensions)?.[0];
   return { count: Number.isFinite(parsedCount) ? parsedCount : null, dimension: dimension?.trim() };
 }
+
+// 限定在规格项起点，避免将座高、桌腿高度、外箱长度等当成成品尺寸。
+const labeledDimension = /(?<=^|[,;、·\n])\s*(?:成品|assembled\s+|finished\s+)?([长宽高]度?|length|width|height)\s*(?:[:=为]|is\b)?\s*(\d{1,8}(?:\.\d{1,6})?)\s*(mm|cm|毫米|厘米)(?![a-z]|\s*[x×*]\s*\d)/giu;
 
 const extraParts: readonly [PartId, RegExp][] = [
   ['MAIN', /主体|主材|\bmain body\b|ตัวหลัก|\bbadan utama\b/iu],
@@ -131,7 +135,6 @@ function speciesMismatchFact(
 }
 
 function dimensionIssue(master: FurnitureMaster, match: RegExpMatchArray): IssueCode | null {
-  const expected = axes(master.finished);
   const round = match.length === 5;
   if (round && master.shape !== 'ROUND' && master.shape !== 'CYLINDRICAL') return 'DIM_VALUE_DRIFT';
   const positions = round ? [1, 1, 3] : [1, 3, 5];
@@ -142,6 +145,11 @@ function dimensionIssue(master: FurnitureMaster, match: RegExpMatchArray): Issue
     const unit = units[i] ?? [...unique][0];
     return Number(match[pos]) * (/^mm|毫米|มม/i.test(unit) ? 1 : /^in|"/i.test(unit) ? 25.4 : 10);
   });
+  return compareDimensions(master, values);
+}
+
+function compareDimensions(master: FurnitureMaster, values: number[]): IssueCode | null {
+  const expected = axes(master.finished);
   const close = (a: number, b: number) => Math.abs(a - b) < 0.5;
   const differs = values.map((v, i) => !close(v, expected[i]));
   if (!differs.some(Boolean)) return null;
@@ -191,6 +199,11 @@ export function evaluateMarketListing(
   for (const field of ['title', 'specText', 'purchaseHint', 'sceneStory'] as const) {
     const raw = listing[field];
     const { text, offsets } = normalized(raw);
+    if (field !== 'sceneStory' && !text.trim()) {
+      const labels = { title: '商品标题', specText: '规格说明', purchaseHint: '配送提示' };
+      add('LISTING_FIELD_EMPTY', field, '请填写' + labels[field], '空白');
+      continue;
+    }
     const reportedMaterialRanges: [number, number][] = [];
     const overlapsMaterial = (s: number, e: number) =>
       reportedMaterialRanges.some(([rs, re]) => s < re && e > rs);
@@ -246,6 +259,14 @@ export function evaluateMarketListing(
     }
     for (const m of [...text.matchAll(dimensions), ...text.matchAll(roundDimensions)]) {
       const code = dimensionIssue(master, m);
+      if (code) report(m, code, expectedSize);
+    }
+    for (const m of text.matchAll(labeledDimension)) {
+      if (/(?:外箱|包装|\b(?:box|carton|package)\b)[^;。\n]*$/iu.test(text.slice(0, m.index))) continue;
+      const index = /长|length/i.test(m[1]) ? 0 : /宽|width/i.test(m[1]) ? 1 : 2;
+      const values = [...axes(master.finished)];
+      values[index] = Number(m[2]) * (/mm|毫米/i.test(m[3]) ? 1 : 10);
+      const code = compareDimensions(master, values);
       if (code) report(m, code, expectedSize);
     }
     if (master.seatHeightMm) {

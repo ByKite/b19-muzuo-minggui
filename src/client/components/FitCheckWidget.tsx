@@ -158,9 +158,8 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
   const isPackagingUnverified =
     master.packagingStatus !== undefined && master.packagingStatus !== 'VERIFIED';
 
-  const activeBottleneckMargin = report.bottleneckScene
-    ? report.stages[report.bottleneckScene].marginCm
-    : null;
+  const bottleneck = report.bottleneckScene ? report.stages[report.bottleneckScene] : null;
+  const activeBottleneckMargin = bottleneck?.safeMarginCm ?? bottleneck?.marginCm ?? null;
 
   const currentStage = report.stages[activeScene];
 
@@ -350,12 +349,14 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
       };
     }
     return {
-      label: report.overallStatus === 'TIGHT' ? '查看偏紧余量确认单' : '生成入户通过确认单',
+      label: report.overallStatus === 'TIGHT' ? '查看偏紧余量确认单'
+        : isPackagingUnverified ? '查看入户估测单' : '生成入户通过确认单',
       variant: 'primary' as const,
       action: () => setSummarySheetOpen(true),
     };
   }, [
     hasSplitOption,
+    isPackagingUnverified,
     master.sku,
     carryMode,
     report,
@@ -369,7 +370,10 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
   ]);
 
   const activeFurnitureTitle = master.designNameZh;
-  const activeFurnitureDims = `${dimText} · ${isPackagingUnverified ? `估测 ${master.cartons.length} 箱` : `${master.cartons.length} 箱`}`;
+  const packagingLabel = master.packagingStatus === 'MISSING'
+    ? '外箱尺寸待补测'
+    : `${isPackagingUnverified ? '估测 ' : ''}${master.cartons.length} 箱`;
+  const activeFurnitureDims = `${dimText} · ${packagingLabel}`;
 
   return (
     <main
@@ -526,7 +530,7 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
                     {inactive
                       ? '未经过'
                       : st.status === 'PASS' || st.status === 'TIGHT' || st.status === 'BLOCKED'
-                        ? formatMargin(st.marginCm)
+                        ? formatMargin(st.safeMarginCm ?? st.marginCm)
                         : statusShortLabel(st.status)}
                   </span>
                 </TabsTrigger>
@@ -1192,7 +1196,7 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
           title={
             report.overallStatus === 'BLOCKED' || report.overallStatus === 'REVIEW'
               ? '现场入户复核清单'
-              : '入户测算确认单'
+              : isPackagingUnverified ? '入户估测单' : '入户测算确认单'
           }
           description={`${activeFurnitureTitle} · ${ACCESS_MODE_OPTIONS.find((o) => o.value === measurements.accessMode)?.label} · ${carryMode === 'SPLIT_CARTONS' ? '拆腿分箱' : master.category && master.category !== 'TABLE' ? '整件搬运' : '整桌搬运'}`}
           widthClass="sm:max-w-[500px]"
@@ -1211,6 +1215,9 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
               <div>
                 <div className="font-semibold">{report.overallHeadlineZh}</div>
                 <div className="mt-0.5 text-[12px] text-[#3F4139]">{report.overallSubZh}</div>
+                {report.basisNoticeZh && (
+                  <div className="mt-1 text-[12px] text-[#7A480E]">{report.basisNoticeZh}</div>
+                )}
               </div>
             </div>
 
@@ -1230,7 +1237,7 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
                       <Badge tone="neutral">未经过</Badge>
                     ) : (
                       <Badge tone={statusTone(st.status)}>
-                        {statusShortLabel(st.status)} · {formatMargin(st.marginCm)}
+                        {statusShortLabel(st.status)} · {formatMargin(st.safeMarginCm ?? st.marginCm)}
                       </Badge>
                     )}
                   </div>

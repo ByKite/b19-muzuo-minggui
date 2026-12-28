@@ -54,8 +54,8 @@ export async function answerConciergeWithOpenDev(
 ): Promise<ConciergeResponse> {
   const start = performance.now();
   const local = runConciergeLocal(question, ctx);
-  // Instant 0 ms handoff so the multi-seat Web dialog pops up immediately without LLM latency
-  if (local.handoffRequest?.triggered) {
+  // Keep the geometry verdict and its margin identical to the single-product fit card.
+  if (local.handoffRequest?.triggered || (local.intents.includes('FIT_CHECK') && local.products.length === 1)) {
     return local;
   }
   const token = (opts.apiKey ?? process.env.OPENDEV_API_KEY)?.trim();

@@ -96,7 +96,7 @@ describe('四地上架审校', () => {
   it.each(RED_TEAM_META)('$market · $ruleTag 拦截并按主档恢复', ({ id, ruleTag, market }) => {
     const service = services.find(s => s.market === market)!;
     const original = listings.find(l => l.market === market)!;
-    const attacked = applyRedTeamAttack(original, id);
+    const attacked = applyRedTeamAttack(original, id, master);
     const gate = evaluateMarketListing(master, service, attacked);
     const expectedState = id === 'SG_SPEC_IMAGE_3_CARTONS' ? 'RE_REVIEW' : 'RETURNED';
     expect(gate).toMatchObject({ publishAllowed: false, effectiveReviewState: expectedState });
@@ -274,6 +274,50 @@ describe('四地上架审校', () => {
     '付费安装不作免费承诺：%s', purchaseHint => {
       expect(blocks({ purchaseHint })[0]).toMatchObject({ code: 'INSTALL_PROMISE_CONFLICT', owner: 'OPS' });
     });
+
+  it.each(['title', 'specText', 'purchaseHint'] as const)('改字测试清空 %s 后不能重新核准', field => {
+    const result = evaluate({ [field]: ' \u200B　' });
+    expect(result.publishAllowed).toBe(false);
+    expect(result.issues[0]).toMatchObject({ code: 'LISTING_FIELD_EMPTY', field, severity: 'BLOCK' });
+  });
+
+  it.each(['Solid white oak dining table', 'Solid oakwood tabletop'])('贴面误称实木：%s', title => {
+    expect(blocks({ title })[0]?.code).toBe('MAT_CONFLICT_SOLID_VS_VENEER');
+    expect(blocks({ title: 'Not ' + title })).toHaveLength(0);
+  });
+
+  it.each([
+    ['Length 1400 cm, width 80 cm, height 75 cm', 'DIM_UNIT_SCALE_10'],
+    ['成品长140厘米，宽800厘米，高75厘米', 'DIM_UNIT_SCALE_10'],
+    ['成品长146 cm', 'DIM_PACKAGING_AXIS_SUSPECTED'],
+    ['Height: 77 cm', 'DIM_VALUE_DRIFT'],
+  ])('单轴尺寸与主档核对：%s', (specText, code) => {
+    const issue = blocks({ specText })[0];
+    expect(issue).toMatchObject({ code, field: 'specText' });
+    expect(specText.slice(...issue.highlightSpan!)).toBe(issue.observedText);
+  });
+
+  it.each(['Length 1400 mm, width 80 cm, height 75 cm', '成品长140厘米，宽800毫米，高75厘米',
+    '外箱长146厘米，宽86厘米，高12厘米', 'Carton length 146 cm, width 86 cm, height 12 cm',
+    'Seat height 45 cm', '桌腿高70厘米'])('正确尺寸或非成品尺寸：%s',
+    specText => expect(blocks({ specText })).toHaveLength(0));
+
+  it('三轴成品规格前含轴名时仅标记一次', () => {
+    expect(blocks({ specText: 'Length 1400 cm x 80 cm x 75 cm' }).map(i => i.code)).toEqual(['DIM_UNIT_SCALE_10']);
+  });
+
+  it.each(['Assembly is included', 'Installation is free', 'Delivery to your door',
+    'Free delivery and installation', '送到家门口', '包含安装'])('新加坡禁止超出约定的送装：%s',
+    purchaseHint => expect(blocks({ purchaseHint })[0]?.code).toBe('INSTALL_PROMISE_CONFLICT'));
+
+  it.each(['Assembly is not included', 'No free assembly', 'No delivery to your door',
+    '不包含安装', '不送到家门口，送至楼下'])('送装否定句：%s',
+    purchaseHint => expect(blocks({ purchaseHint })).toHaveLength(0));
+
+  it('待核地区不承诺免费送货到家', () => {
+    const result = evaluateMarketListing(master, services[2], { ...listings[2], purchaseHint: 'Free home delivery' });
+    expect(result.issues[0]?.code).toBe('SHIPPING_PROMISE_UNVERIFIED');
+  });
 
   it('审批戳五项独立失效，冲突优先退回', () => {
     for (const [key, value] of Object.entries(page.approvalStamp!)) {

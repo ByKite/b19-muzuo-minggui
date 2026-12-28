@@ -149,6 +149,7 @@ const conciergeInput = z.object({
   master: master.optional(),
   service: service.optional(),
   measurements: routeMeasurements.optional(),
+  carryMode: z.enum(['WHOLE_TABLE', 'SPLIT_CARTONS']).optional(),
   history: z.array(z.object({
     role: z.enum(['user', 'assistant']),
     text: z.string().max(1200),
@@ -347,6 +348,7 @@ app.post('/api/ai/concierge', async c => {
     activeService,
     masters: [activeMaster],
     measurements: measurements as RouteMeasurements | undefined,
+    carryMode: parsed.data.carryMode,
     history,
   });
   const feishuCard = buildFeishuConciergeCard(question, resolvedMarket, result);

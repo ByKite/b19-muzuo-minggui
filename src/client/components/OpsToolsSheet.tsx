@@ -651,6 +651,7 @@ export const OpsToolsSheet: React.FC<OpsToolsSheetProps> = ({
                   <button
                     key={item.id}
                     type="button"
+                    disabled={item.id === 'MY_PACKAGING_AS_FINISHED' && !master.cartons[0]?.outerDimensions}
                     onClick={() => {
                       onTriggerAttack(item.id, item.market);
                       onOpenChange(false);
@@ -662,7 +663,7 @@ export const OpsToolsSheet: React.FC<OpsToolsSheetProps> = ({
                         {MARKET_NAME_ZH[item.market]}
                       </Badge>
                       <span className="text-[12.5px] font-semibold text-[#1F211C]">
-                        {item.labelZh}
+                        {item.id === 'SG_SPEC_IMAGE_3_CARTONS' ? `规格图改为 ${master.cartons.length + 1} 箱` : item.labelZh}
                       </span>
                     </div>
                     <span className="text-[11.5px] leading-snug text-[#5C5E55]">
@@ -726,7 +727,7 @@ export const OpsToolsSheet: React.FC<OpsToolsSheetProps> = ({
                   onClick={onToggleTamperedSpecImage}
                 >
                   <FileWarning className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{isSpecTampered ? '恢复 2 箱规格图' : '模拟规格图误写 3 箱'}</span>
+                  <span>{isSpecTampered ? `恢复 ${master.cartons.length} 箱规格图` : `模拟规格图误写 ${master.cartons.length + 1} 箱`}</span>
                 </Button>
 
                 <Button

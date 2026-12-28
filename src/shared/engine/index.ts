@@ -23,6 +23,7 @@ export {
   detectConciergeLanguage,
   inferMarketFromText,
   parseConciergeQuery,
+  buildEffectiveMeasurements,
   runConciergeLocal,
   gateConciergeReplyText,
   detectHumanHandoffRequest,

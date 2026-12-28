@@ -5,6 +5,7 @@ import {
   applyMasterVariant,
   applyRedTeamAttack,
   applyTemplateToMeasurements,
+  buildEffectiveMeasurements,
   buildSingaporeServiceStagePatch,
   cleanListing,
   CONTROLLED_GLOSSARY,
@@ -88,6 +89,8 @@ export const App: React.FC = () => {
 
   const [masters, setMasters] = useState<readonly FurnitureMaster[]>(initial.masters);
   const [services, setServices] = useState<readonly RegionalService[]>(initial.services);
+  // Keep imported terms separate from live edits, including when a customer reuses the sample SKU.
+  const [catalogServices, setCatalogServices] = useState<readonly RegionalService[]>(initial.services);
   const [listings, setListings] = useState<readonly MarketListing[]>(initial.listings);
   const [glossary, setGlossary] = useState<readonly GlossaryEntry[]>(CONTROLLED_GLOSSARY);
   const [tickets, setTickets] = useState<readonly WorkflowTicket[]>(INITIAL_TICKETS);
@@ -140,33 +143,17 @@ export const App: React.FC = () => {
     return map;
   }, [listings, currentMaster.sku]);
 
-  const baselineDigests = useMemo(() => {
-    const baseServices: RegionalService[] = [];
-    const baseListings: MarketListing[] = [];
-    for (const m of MARKETS) {
-      const initSrv = initial.services.find(
-        (s) => s.sku === currentMaster.sku && s.market === m,
-      );
-      const srv = initSrv ?? currentServicesMap[m];
-      baseServices.push(srv);
-      const initPage = initial.listings.find(
-        (l) => l.sku === currentMaster.sku && l.market === m,
-      );
-      if (initPage) {
-        baseListings.push(
-          currentMaster.revision === 1
-            ? initPage
-            : {
-                ...initPage,
-                approvalStamp: initPage.approvalStamp
-                  ? { ...initPage.approvalStamp, masterRevision: currentMaster.revision }
-                  : null,
-              },
-        );
-      } else {
-        baseListings.push(cleanListing(currentMaster, srv));
-      }
+  const baselineServices = useMemo(() => {
+    const map = {} as Record<Market, RegionalService>;
+    for (const service of catalogServices) {
+      if (service.sku === currentMaster.sku) map[service.market] = service;
     }
+    return map;
+  }, [catalogServices, currentMaster.sku]);
+
+  const baselineDigests = useMemo(() => {
+    const baseServices = Object.values(baselineServices);
+    const baseListings = baseServices.map(srv => cleanListing(currentMaster, srv));
     const cleanEvals = evaluateAllMarkets(currentMaster, baseServices, baseListings, glossary);
     return {
       CN: cleanEvals.CN.projectionDigest,
@@ -174,7 +161,7 @@ export const App: React.FC = () => {
       TH: cleanEvals.TH.projectionDigest,
       MY: cleanEvals.MY.projectionDigest,
     };
-  }, [currentMaster, currentServicesMap, initial.services, initial.listings, glossary]);
+  }, [currentMaster, baselineServices, glossary]);
 
   const evaluations = useMemo(
     () => evaluateAllMarkets(currentMaster, services, listings, glossary),
@@ -204,7 +191,8 @@ export const App: React.FC = () => {
       : null;
     return {
       status: showroomFitReport.overallStatus,
-      marginCm: bn?.marginCm ?? null,
+      carryMode: effectiveCarryMode,
+      marginCm: bn?.safeMarginCm ?? bn?.marginCm ?? null,
       wholeBestMarginCm: showroomFitReport.wholeBestMarginCm,
       splitWorstMarginCm: showroomFitReport.splitWorstMarginCm,
       hasUserMeasurements: showroomFitReport.hasUserMeasurements,
@@ -212,7 +200,7 @@ export const App: React.FC = () => {
       bottleneckLabelZh: bn?.labelZh ?? null,
       headlineZh: showroomFitReport.overallHeadlineZh,
     };
-  }, [showroomFitReport, measurements.templateLabelZh]);
+  }, [showroomFitReport, measurements.templateLabelZh, effectiveCarryMode]);
 
   const activeHandoffCount = useMemo(
     () => handoffSessions.filter((s) => s.status !== 'RESOLVED').length,
@@ -435,7 +423,7 @@ export const App: React.FC = () => {
     if (viewMode === 'FIT_CHECK') {
       setViewMode('MATRIX_4');
     }
-    updateMarketListing(activeSku, targetMarket, (prev) => applyRedTeamAttack(prev, attackId));
+    updateMarketListing(activeSku, targetMarket, (prev) => applyRedTeamAttack(prev, attackId, currentMaster));
     toast(`已向${MARKET_NAME_ZH[targetMarket]}站点注入测试案例，其余三个市场不受影响`);
   };
 
@@ -478,63 +466,36 @@ export const App: React.FC = () => {
     const curr = currentListingsMap[activeMarket];
     const srv = currentServicesMap[activeMarket];
     const isCurrentlyTampered = curr.specImage.observedCartonCount !== currentMaster.cartons.length;
-    const variant = isCurrentlyTampered ? 'clean-2-cartons' : 'tampered-3-cartons';
+    const count = currentMaster.cartons.length;
+    if (isCurrentlyTampered) {
+      const { specImage } = restoreListingFromMaster(currentMaster, srv, curr);
+      updateMarketListing(activeSku, activeMarket, (prev) =>
+        stampIfZeroBlocks(currentMaster, srv, { ...prev, revision: prev.revision + 1, specImage }),
+      );
+      toast(`已恢复${MARKET_NAME_ZH[activeMarket]}规格图（${count} 箱）`);
+      return;
+    }
 
+    const simulated = applyRedTeamAttack(curr, 'SG_SPEC_IMAGE_3_CARTONS', currentMaster);
+    let specImage = simulated.specImage;
     try {
       const resp = await fetch('/api/ai/inspect-spec', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          master: currentMaster,
-          service: srv,
-          listing: curr,
-          variant,
+          master: currentMaster, service: srv, listing: curr,
+          variant: 'custom', observedRawText: specImage.observedRawText,
         }),
+        signal: AbortSignal.timeout(3000),
       });
-      if (resp.ok) {
-        const data = await resp.json();
-        updateMarketListing(activeSku, activeMarket, (prev) => {
-          const next = {
-            ...prev,
-            revision: prev.revision + 1,
-            specImage: data.specImage,
-          };
-          return variant === 'clean-2-cartons'
-            ? stampIfZeroBlocks(currentMaster, srv, next)
-            : next;
-        });
-        toast(
-          variant === 'tampered-3-cartons'
-            ? `规格图误写为 3 箱（主档 ${currentMaster.cartons.length} 箱），已自动拦截`
-            : `已恢复${MARKET_NAME_ZH[activeMarket]}合规 2 箱规格图`,
-        );
-        return;
-      }
+      if (resp.ok) specImage = (await resp.json()).specImage;
     } catch {
-      // Offline fallback
+      // The local SVG layer carries the same carton count when offline.
     }
-
-    if (isCurrentlyTampered) {
-      const cleanSpec = cleanListing(
-        currentMaster,
-        srv,
-        curr.revision + 1,
-        curr.specImage.revision + 1,
-      ).specImage;
-      updateMarketListing(activeSku, activeMarket, (prev) =>
-        stampIfZeroBlocks(currentMaster, srv, {
-          ...prev,
-          revision: prev.revision + 1,
-          specImage: cleanSpec,
-        }),
-      );
-      toast(`已恢复${MARKET_NAME_ZH[activeMarket]}合规 2 箱规格图`);
-    } else {
-      updateMarketListing(activeSku, activeMarket, (prev) =>
-        applyRedTeamAttack(prev, 'SG_SPEC_IMAGE_3_CARTONS'),
-      );
-      toast(`规格图异常（3 箱 ≠ 主档 ${currentMaster.cartons.length} 箱），已转入待复审`);
-    }
+    updateMarketListing(activeSku, activeMarket, (prev) =>
+      prev === curr ? { ...simulated, specImage } : prev,
+    );
+    toast(`规格图误写为 ${specImage.observedCartonCount} 箱（主档 ${count} 箱），请复核`);
   };
 
   const runAiDraft = async (mode: 'controlled' | 'naive-raw', targetMarket: Market) => {
@@ -599,39 +560,21 @@ export const App: React.FC = () => {
   };
 
   const handleRestoreMarket = (mkt: Market) => {
-    updateMarketListing(activeSku, mkt, (prev) => {
-      const initPage = initial.listings.find(
-        (l) => l.sku === currentMaster.sku && l.market === mkt,
-      );
-      if (initPage && currentMaster.revision === 1 && currentServicesMap[mkt].revision === 1) {
-        return initPage;
-      }
-      return restoreListingFromMaster(currentMaster, currentServicesMap[mkt], prev);
-    });
+    updateMarketListing(activeSku, mkt, (prev) =>
+      currentServicesMap[mkt] === baselineServices[mkt]
+        ? cleanListing(currentMaster, baselineServices[mkt], 1, 1, { useSafeTitle: true })
+        : restoreListingFromMaster(currentMaster, currentServicesMap[mkt], prev),
+    );
     toast(`已将${MARKET_NAME_ZH[mkt]}站点恢复为主档核准值`);
   };
 
-  // Fixed state bug: only restore activeSku services & listings (never wipe other SKUs!)
   const handleRestoreAllClean = () => {
-    setServices((prev) =>
-      prev.map((s) => {
-        if (s.sku !== activeSku) return s;
-        return initial.services.find((initS) => initS.sku === activeSku && initS.market === s.market) ?? s;
-      }),
-    );
-    setListings((prev) =>
-      prev.map((item) => {
-        if (item.sku !== activeSku) return item;
-        const initPage = initial.listings.find(
-          (l) => l.sku === activeSku && l.market === item.market,
-        );
-        if (initPage && currentMaster.revision === 1) return initPage;
-        const baseSrv =
-          initial.services.find((s) => s.sku === activeSku && s.market === item.market) ??
-          currentServicesMap[item.market];
-        return restoreListingFromMaster(currentMaster, baseSrv, item);
-      }),
-    );
+    setServices((prev) => prev.map((s) => s.sku === activeSku ? baselineServices[s.market] : s));
+    setListings((prev) => prev.map((item) =>
+      item.sku === activeSku
+        ? cleanListing(currentMaster, baselineServices[item.market], 1, 1, { useSafeTitle: true })
+        : item,
+    ));
     toast(`已将当前款号（${activeSku}）四地站点与配送规则恢复为核准基线`);
   };
 
@@ -648,6 +591,9 @@ export const App: React.FC = () => {
       const filteredMasters = targetSeries
         ? imported.masters.filter((m) => m.seriesCode === targetSeries)
         : imported.masters;
+      if (!filteredMasters.length) {
+        throw new Error(imported.summary.skippedReasons[0] ?? '所选系列没有可导入的商品，已保留原目录。');
+      }
       const allowedSkus = new Set(filteredMasters.map((m) => m.sku));
       const filteredServices = targetSeries
         ? imported.services.filter((s) => allowedSkus.has(s.sku))
@@ -686,16 +632,19 @@ export const App: React.FC = () => {
       if (opts?.replaceCatalog) {
         setMasters(filteredMasters);
         setServices(filteredServices);
+        setCatalogServices(filteredServices);
         setListings(filteredListings);
       } else {
         setMasters((prev) => [
           ...prev.filter((m) => !allowedSkus.has(m.sku)),
           ...filteredMasters,
         ]);
-        setServices((prev) => [
+        const mergeServices = (prev: readonly RegionalService[]) => [
           ...prev.filter((s) => !allowedSkus.has(s.sku)),
           ...filteredServices,
-        ]);
+        ];
+        setServices(mergeServices);
+        setCatalogServices(mergeServices);
         setListings((prev) => [
           ...prev.filter((l) => !allowedSkus.has(l.sku)),
           ...filteredListings,
@@ -722,6 +671,7 @@ export const App: React.FC = () => {
   const handleResetToOfficialTestSku = () => {
     setMasters(initial.masters);
     setServices(initial.services);
+    setCatalogServices(initial.services);
     setListings(initial.listings);
     setActiveSku('MY-DT-140');
     setImportSummary(null);
@@ -743,11 +693,12 @@ export const App: React.FC = () => {
 
     setMasters((prev) => prev.map((m) => (m.sku === currentMaster.sku ? updatedMaster : m)));
     if (variant.priceDisplayCn) {
-      setServices((prev) =>
-        prev.map((s) =>
-          s.sku === currentMaster.sku && s.market === 'CN' ? updatedServicesMap.CN : s,
-        ),
-      );
+      const selectPrice = (prev: readonly RegionalService[]) =>
+        prev.map((s) => s.sku === currentMaster.sku && s.market === 'CN'
+          ? { ...s, priceDisplay: updatedServicesMap.CN.priceDisplay, revision: s.revision + 1 }
+          : s);
+      setServices(selectPrice);
+      setCatalogServices(selectPrice);
     }
     setListings((prev) =>
       prev.map((item) => {
@@ -1239,12 +1190,13 @@ export const App: React.FC = () => {
         servicesMap={currentServicesMap}
         masters={masters}
         glossary={glossary}
+        carryMode={effectiveCarryMode}
         measurements={measurements}
         feishuWebhookUrl={feishuWebhookUrl}
         feishuWebhookSecret={feishuWebhookSecret}
         onChangeFeishuWebhookUrl={setFeishuWebhookUrl}
         onChangeFeishuWebhookSecret={setFeishuWebhookSecret}
-        onLoadCatalogProduct={(sku, rawJsonPayload, goToFit) => {
+        onLoadCatalogProduct={({ sku, fitMode, fitWidths }, rawJsonPayload, goToFit) => {
           if (rawJsonPayload) {
             const res = handleImportCatalogText(rawJsonPayload, `${sku}.json`, {
               replaceCatalog: false,
@@ -1252,6 +1204,16 @@ export const App: React.FC = () => {
             if (!res.ok) return;
           } else {
             setActiveSku(sku);
+          }
+          if (goToFit && fitMode) {
+            setCarryMode(fitMode);
+            if (fitWidths) {
+              setMeasurements(prev => buildEffectiveMeasurements(prev, fitWidths));
+              if (fitWidths.corridorWidthCm != null) setActiveFitScene('L_CORRIDOR');
+              else if (fitWidths.elevatorDoorWidthCm != null) setActiveFitScene('ELEVATOR');
+              else if (fitWidths.doorwayWidthCm != null) setActiveFitScene('DOORWAY');
+              else if (fitWidths.stairWidthCm != null) setActiveFitScene('STAIR');
+            }
           }
           setViewMode(goToFit ? 'FIT_CHECK' : 'SHOWROOM');
         }}

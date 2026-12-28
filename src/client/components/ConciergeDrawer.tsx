@@ -25,6 +25,7 @@ import {
   inferMarketFromText,
   runConciergeLocal,
   type ConciergeHandoffRequest,
+  type ConciergeQueryContext,
   type ConciergeRecommendedProduct,
   type ConciergeResponse,
   type RouteMeasurements,
@@ -88,11 +89,14 @@ interface ConciergeDrawerProps {
   readonly masters: readonly FurnitureMaster[];
   readonly glossary: readonly GlossaryEntry[];
   readonly measurements: RouteMeasurements;
+  readonly carryMode: ConciergeQueryContext['carryMode'];
   readonly feishuWebhookUrl: string;
   readonly feishuWebhookSecret: string;
   readonly onChangeFeishuWebhookUrl: (url: string) => void;
   readonly onChangeFeishuWebhookSecret: (secret: string) => void;
-  readonly onLoadCatalogProduct: (sku: string, rawJsonPayload: string | null, goToFit: boolean) => void;
+  readonly onLoadCatalogProduct: (
+    product: ConciergeRecommendedProduct, rawJsonPayload: string | null, goToFit: boolean,
+  ) => void;
   readonly onCreateTicket: (ticket: WorkflowTicket) => void;
   readonly onTriggerHumanHandoff: (payload: {
     readonly triggerQuestion: string;
@@ -173,6 +177,7 @@ export const ConciergeDrawer: React.FC<ConciergeDrawerProps> = ({
   masters,
   glossary,
   measurements,
+  carryMode,
   feishuWebhookUrl,
   feishuWebhookSecret,
   onChangeFeishuWebhookUrl,
@@ -257,6 +262,7 @@ export const ConciergeDrawer: React.FC<ConciergeDrawerProps> = ({
           master: activeMaster,
           service: effectiveService.market === effectiveMarket ? effectiveService : undefined,
           measurements,
+          carryMode,
           history,
         }),
       });
@@ -272,6 +278,7 @@ export const ConciergeDrawer: React.FC<ConciergeDrawerProps> = ({
           masters,
           glossary,
           measurements,
+          carryMode,
           history,
         });
       }
@@ -283,6 +290,7 @@ export const ConciergeDrawer: React.FC<ConciergeDrawerProps> = ({
         masters,
         glossary,
         measurements,
+        carryMode,
         history,
       });
     } finally {
@@ -320,7 +328,7 @@ export const ConciergeDrawer: React.FC<ConciergeDrawerProps> = ({
   const handleLoadProduct = (prod: ConciergeRecommendedProduct, goToFit: boolean) => {
     const alreadyLoaded = masters.some((m) => m.sku === prod.sku);
     if (alreadyLoaded) {
-      onLoadCatalogProduct(prod.sku, null, goToFit);
+      onLoadCatalogProduct(prod, null, goToFit);
       onOpenChange(false);
       return;
     }
@@ -330,7 +338,7 @@ export const ConciergeDrawer: React.FC<ConciergeDrawerProps> = ({
       return;
     }
     const payload = buildImportPayloadForCatalogItem(item);
-    onLoadCatalogProduct(prod.sku, payload, goToFit);
+    onLoadCatalogProduct(prod, payload, goToFit);
     onOpenChange(false);
   };
 
@@ -776,7 +784,7 @@ export const ConciergeDrawer: React.FC<ConciergeDrawerProps> = ({
                                     onClick={() => handleLoadProduct(prod, true)}
                                   >
                                     <Compass className="h-3 w-3" aria-hidden="true" />
-                                    <span>去测入户</span>
+                                    <span>{prod.fitWidths ? '代入测算' : '去测入户'}</span>
                                   </Button>
                                 </div>
                               </div>

@@ -56,6 +56,8 @@ export interface ConciergeRecommendedProduct {
   readonly priceText: string;
   readonly featured: boolean;
   readonly fitStatus: StageStatus | null;
+  readonly fitMode?: ConciergeQueryContext['carryMode'];
+  readonly fitWidths?: ParsedConciergeQuery['inlineDims'];
   readonly fitMarginCm: number | null;
   readonly fitSummaryZh: string | null;
   readonly packagingNoteZh: string;
@@ -93,6 +95,7 @@ export interface ConciergeQueryContext {
   readonly masters: readonly FurnitureMaster[];
   readonly glossary?: readonly GlossaryEntry[];
   readonly measurements?: RouteMeasurements;
+  readonly carryMode?: 'WHOLE_TABLE' | 'SPLIT_CARTONS';
   readonly history?: readonly { readonly role: 'user' | 'assistant'; readonly text: string }[];
 }
 
@@ -124,6 +127,7 @@ export interface ParsedConciergeQuery {
   readonly targetLengthCm: number | null;
   readonly shapeFilter: 'ROUND' | 'RECTANGULAR' | null;
   readonly explicitSkuOrNameTokens: readonly string[];
+  readonly unresolvedWidths: boolean;
   readonly inlineDims: {
     readonly elevatorDoorWidthCm?: number;
     readonly corridorWidthCm?: number;
@@ -331,26 +335,22 @@ export function parseConciergeQuery(raw: string, market: Market): ParsedConcierg
     doorwayWidthCm?: number;
     stairWidthCm?: number;
   } = {};
-  const elevMatch = text.match(/(?:电梯门|电梯口|电梯宽|电梯|lift(?:\s+door)?|elevator(?:\s+door)?)\s*(?:净宽|宽|宽度|门宽|is|width)?\s*[:：]?\s*(\d{2,3}(?:\.\d)?)\s*(?:cm|厘米)?/i);
-  if (elevMatch) {
-    const v = Number(elevMatch[1]);
-    if (v >= 55 && v <= 200) inlineDims.elevatorDoorWidthCm = v;
-  }
-  const corrMatch = text.match(/(?:楼道|走廊|拐角|过道|通道|corridor|hallway)\s*(?:净宽|宽|宽度)?\s*[:：]?\s*(\d{2,3}(?:\.\d)?)\s*(?:cm|厘米)?/i);
-  if (corrMatch) {
-    const v = Number(corrMatch[1]);
-    if (v >= 55 && v <= 240) inlineDims.corridorWidthCm = v;
-  }
-  const doorMatch = text.match(/(?:入户门|房门|门洞|门宽|doorway|door\s*width)\s*(?:净宽|宽|宽度)?\s*[:：]?\s*(\d{2,3}(?:\.\d)?)\s*(?:cm|厘米)?/i);
-  if (doorMatch && !elevMatch) {
-    const v = Number(doorMatch[1]);
-    if (v >= 55 && v <= 200) inlineDims.doorwayWidthCm = v;
-  }
-  const stairMatch = text.match(/(?:楼梯|步梯|stair)\s*(?:净宽|宽|宽度)?\s*[:：]?\s*(\d{2,3}(?:\.\d)?)\s*(?:cm|厘米)?/i);
-  if (stairMatch) {
-    const v = Number(stairMatch[1]);
-    if (v >= 55 && v <= 220) inlineDims.stairWidthCm = v;
-  }
+  // Both “楼道宽 75 cm” and “750 mm 的直角楼道” must override the reference apartment.
+  const measure = /(\d+(?:\.\d+)?)\s*(毫米|厘米|米|mm|cm|m)/.source;
+  const readWidth = (key: keyof typeof inlineDims, scene: RegExp) => {
+    const after = /\s*(?:净宽|宽度?|门宽|width|กว้าง|selebar|lebar)?\s*(?:为|是|只有|仅有?|is|[:：])?\s*/.source;
+    const before = /\s*(?:宽|wide)?\s*的?\s*/.source;
+    const match = text.match(new RegExp(scene.source + after + measure + '?', 'i'))
+      ?? text.match(new RegExp(measure + before + scene.source, 'i'));
+    if (!match) return;
+    const scale = /^(?:mm|毫米)$/i.test(match[2]) ? 0.1 : /^(?:m|米)$/i.test(match[2]) ? 100 : 1;
+    inlineDims[key] = Number((Number(match[1]) * scale).toFixed(3));
+  };
+  readWidth('elevatorDoorWidthCm', /(?:电梯门|电梯口|电梯|lift(?:\s+door)?|elevator(?:\s+door)?)/);
+  readWidth('corridorWidthCm', /(?:直角)?(?:楼道|走廊|拐角|过道|通道|corridor|hallway|ทางเดิน|koridor)/);
+  readWidth('doorwayWidthCm', /(?:入户门|房门|门洞|(?<!电梯)门宽|doorway|(?<!lift |elevator )door\s*width)/);
+  readWidth('stairWidthCm', /(?:楼梯|步梯|stair)/);
+  if (targetLengthCm !== null && Object.values(inlineDims).includes(targetLengthCm)) targetLengthCm = null;
 
   // Explicit SKU / product name match
   const explicitSkuOrNameTokens: string[] = [];
@@ -392,17 +392,18 @@ export function parseConciergeQuery(raw: string, market: Market): ParsedConcierg
       text,
     );
   const mentionsCurrentSku =
-    /这款|这张|当前|MY-DT-140|桌腿|净[」"'”\s]*(?:橡木|贴面|餐桌|140)|jing["'”\s]*(?:140|oak|veneer|dining|table)|this table|this item/i.test(
+    /这款|这张|当前|MY-DT-140|桌腿|整桌|拆腿|净[」"'”\s]*(?:橡木|贴面|餐桌|140)|jing["'”\s]*(?:140|oak|veneer|dining|table)|this table|this item/i.test(
       text,
     );
   const asksHumanHandoff = HUMAN_HANDOFF_RE.test(text);
   const asksCatalogRecommendation = /推荐|选一款|有什么款|帮我找|导购|买哪款|看哪款|其他款|替代款|recommend|suggest|catalog|other options/i.test(text);
+  const asksFit = /电梯|入户|进门|楼道|走廊|门洞|拐角|楼梯|搬进|进得去|放得下|测宽|过不去|ทางเดิน|koridor|fit|lift|elevator|corridor|doorway|stair/i.test(text) || Object.keys(inlineDims).length > 0;
   const focusedCurrentSkuOnly =
     mentionsCurrentSku &&
     !asksCatalogRecommendation &&
     explicitSkuOrNameTokens.filter((id) => id !== 'MY-DT-140').length === 0 &&
     budgetMaxCny === null &&
-    (asksDeliveryOrInstall || asksSolidWood || asksHumanHandoff);
+    (asksDeliveryOrInstall || asksSolidWood || asksHumanHandoff || asksFit);
 
   // Assign intents
   if (asksHumanHandoff) {
@@ -414,7 +415,7 @@ export function parseConciergeQuery(raw: string, market: Market): ParsedConcierg
   if (/全屋定制|定制柜|定制衣柜|定制橱柜|套装门|谷仓门|幽灵门|门窗定制|加价|见光板|柜体|柜门|碳化黄杨木|虫眼级|五金|诺米|灯带|抽屉|custom cabinet|wardrobe|door pricing/i.test(text)) {
     intents.add('CUSTOM_QUOTE');
   }
-  if (/电梯|入户|进门|楼道|拐角|楼梯|搬进|进得去|放得下|测宽|过不去|fit|lift|elevator|corridor|doorway|stair/i.test(text) || Object.keys(inlineDims).length > 0) {
+  if (asksFit) {
     intents.add('FIT_CHECK');
   }
   if (asksDeliveryOrInstall) {
@@ -456,6 +457,9 @@ export function parseConciergeQuery(raw: string, market: Market): ParsedConcierg
     targetLengthCm,
     shapeFilter,
     explicitSkuOrNameTokens,
+    unresolvedWidths: asksFit && !intents.has('PRODUCT_SEARCH') &&
+      ((text.match(new RegExp(measure, 'gi'))?.length ?? 0) > Object.keys(inlineDims).length ||
+        (inlineDims.elevatorDoorWidthCm != null && inlineDims.stairWidthCm != null)),
     inlineDims,
     customAreaSqm,
     customDoorCount,
@@ -592,33 +596,34 @@ export function buildImportPayloadForCatalogItem(item: MuyeCatalogItem): string 
   });
 }
 
-function buildEffectiveMeasurements(
+export function buildEffectiveMeasurements(
   base: RouteMeasurements | undefined,
   inline: ParsedConciergeQuery['inlineDims'],
 ): RouteMeasurements {
   const m = base ?? createMeasurementsFromTemplate('sg-hdb');
   return {
     ...m,
-    elevator: inline.elevatorDoorWidthCm
+    accessMode: inline.elevatorDoorWidthCm != null ? 'ELEVATOR' : inline.stairWidthCm != null ? 'STAIR' : m.accessMode,
+    elevator: inline.elevatorDoorWidthCm != null
       ? {
           ...m.elevator,
           doorWidthCm: { valueCm: inline.elevatorDoorWidthCm, source: 'manual', uncertaintyCm: 0 },
         }
       : m.elevator,
-    lCorridor: inline.corridorWidthCm
+    lCorridor: inline.corridorWidthCm != null
       ? {
           ...m.lCorridor,
           width1Cm: { valueCm: inline.corridorWidthCm, source: 'manual', uncertaintyCm: 0 },
           width2Cm: { valueCm: inline.corridorWidthCm, source: 'manual', uncertaintyCm: 0 },
         }
       : m.lCorridor,
-    doorway: inline.doorwayWidthCm
+    doorway: inline.doorwayWidthCm != null
       ? {
           ...m.doorway,
           widthCm: { valueCm: inline.doorwayWidthCm, source: 'manual', uncertaintyCm: 0 },
         }
       : m.doorway,
-    stair: inline.stairWidthCm
+    stair: inline.stairWidthCm != null
       ? {
           ...m.stair,
           lowerWidthCm: { valueCm: inline.stairWidthCm, source: 'manual', uncertaintyCm: 0 },
@@ -630,11 +635,12 @@ function buildEffectiveMeasurements(
 function summarizeFitForMaster(
   master: FurnitureMaster,
   measurements: RouteMeasurements,
+  requestedMode?: ConciergeQueryContext['carryMode'],
 ): { status: StageStatus; marginCm: number | null; summaryZh: string; report: FullRouteReport } {
-  const mode = master.detachableLegs && master.cartons.length > 1 ? 'SPLIT_CARTONS' : 'WHOLE_TABLE';
+  const mode = master.detachableLegs && master.cartons.length > 1 ? requestedMode ?? 'SPLIT_CARTONS' : 'WHOLE_TABLE';
   const report = evaluateFullRoute(master, measurements, mode);
   const bn = report.bottleneckScene ? report.stages[report.bottleneckScene] : null;
-  const margin = bn?.marginCm ?? null;
+  const margin = bn?.safeMarginCm ?? bn?.marginCm ?? null;
   const statusLabel: Record<StageStatus, string> = {
     PASS: '预计可通行',
     TIGHT: '偏紧需现场护角',
@@ -642,7 +648,7 @@ function summarizeFitForMaster(
     BLOCKED: '预计受阻',
     UNKNOWN: '待补尺寸',
   };
-  const modeText = mode === 'SPLIT_CARTONS' ? `拆腿 ${master.cartons.length} 箱` : '按整件/裸尺寸';
+  const modeText = mode === 'SPLIT_CARTONS' ? `拆腿 ${master.cartons.length} 箱` : master.detachableLegs ? '整桌搬运' : '整件搬运';
   const bnText = bn ? `${bn.labelZh}（余量 ${margin !== null ? `${margin >= 0 ? '+' : ''}${margin.toFixed(1)} cm` : '待核'}）` : report.overallHeadlineZh;
   const summaryZh = `${modeText}：${statusLabel[report.overallStatus]} · 瓶颈在${bnText}`;
   return { status: report.overallStatus, marginCm: margin, summaryZh, report };
@@ -655,6 +661,36 @@ function formatAuditFlagZh(flag: string): string {
   if (flag.includes('LEATHER_MIX')) return '接触面头层牛皮 + 其余仿皮，禁止宣称全真皮';
   if (flag.includes('COPY_PASTE') || flag.includes('TATAMI')) return '原册存在模板复制残留，须核对实品尺寸与英文名';
   return flag;
+}
+
+// A single route verdict is computed locally, even when online translation is unavailable.
+function localizeFit(product: ConciergeRecommendedProduct, query: ParsedConciergeQuery) {
+  const lang = query.language;
+  if (lang === 'zh' || !product.fitStatus || !product.fitMode) return null;
+  const copy = {
+    en: {
+      WHOLE_TABLE: 'In one piece', SPLIT_CARTONS: 'Split cartons',
+      PASS: 'likely to fit', BLOCKED: 'likely blocked', TIGHT: 'tight clearance, remeasure',
+      REVIEW: 'manual check needed', UNKNOWN: 'enter each passage width separately',
+      note: 'Estimate based on the current route profile. Verify package and passage dimensions before delivery.',
+    },
+    th: {
+      WHOLE_TABLE: 'ขนทั้งชิ้น', SPLIT_CARTONS: 'แยกกล่อง',
+      PASS: 'คาดว่าผ่านได้', BLOCKED: 'คาดว่าผ่านไม่ได้', TIGHT: 'ระยะเผื่อน้อย ควรวัดใหม่',
+      REVIEW: 'ต้องตรวจสอบหน้างาน', UNKNOWN: 'กรุณาระบุความกว้างของแต่ละช่วงแยกกัน',
+      note: 'ประมาณจากเส้นทางปัจจุบัน โปรดตรวจขนาดกล่องและทางเดินก่อนจัดส่ง',
+    },
+    ms: {
+      WHOLE_TABLE: 'Satu unit', SPLIT_CARTONS: 'Kotak berasingan',
+      PASS: 'dijangka muat', BLOCKED: 'dijangka tidak muat', TIGHT: 'ruang sempit, ukur semula',
+      REVIEW: 'perlu semakan di lokasi', UNKNOWN: 'masukkan lebar setiap laluan secara berasingan',
+      note: 'Anggaran berdasarkan laluan semasa. Semak ukuran kotak dan laluan sebelum penghantaran.',
+    },
+  }[lang];
+  const width = Object.values(query.inlineDims).map(n => `${n} cm`).join(' / ');
+  const margin = product.fitMarginCm;
+  const delta = margin == null ? '' : ` (${margin >= 0 ? '+' : ''}${margin.toFixed(1)} cm)`;
+  return `${product.sku} · ${copy[product.fitMode]}${width ? ' · ' + width : ''} — ${copy[product.fitStatus]}${delta}. ${copy.note}`;
 }
 
 function searchCatalogProducts(
@@ -759,7 +795,12 @@ function searchCatalogProducts(
 
   if (shouldIncludeActiveMaster) {
     const m = ctx.activeMaster;
-    const fit = summarizeFitForMaster(m, effectiveMeasurements);
+    const mode = !m.detachableLegs || m.cartons.length < 2 || /不拆|整桌|整件搬运|without (?:removing|detaching)|fully assembled|ไม่ถอดขา|tanpa menanggalkan kaki/i.test(parsed.raw)
+      ? 'WHOLE_TABLE'
+      : /拆腿|拆掉桌腿|分箱|remove the legs|split cartons|ถอดขา|tanggalkan kaki/i.test(parsed.raw) ? 'SPLIT_CARTONS' : ctx.carryMode ?? 'SPLIT_CARTONS';
+    const fit = parsed.unresolvedWidths
+      ? { status: 'UNKNOWN' as const, marginCm: null, summaryZh: '无法对应每段通道的尺寸，请在「入户测算」分项填写净宽后复核。' }
+      : summarizeFitForMaster(m, effectiveMeasurements, mode);
     const matSummary = m.materials
       .map((mat) => `${mat.partLabelZh}：${glossaryTerm(mat, ctx.glossary ?? CONTROLLED_GLOSSARY)?.zh ?? '待核准'}`)
       .join('；');
@@ -776,12 +817,14 @@ function searchCatalogProducts(
       priceText: ctx.activeService.priceDisplay,
       featured: true,
       fitStatus: fit.status,
+      fitMode: mode,
+      fitWidths: parsed.unresolvedWidths ? undefined : parsed.inlineDims,
       fitMarginCm: fit.marginCm,
       fitSummaryZh: fit.summaryZh,
       packagingNoteZh: m.detachableLegs
-        ? `已核准拆腿 ${m.cartons.length} 箱发货（含实测外箱尺寸）`
+        ? `拆腿 ${m.cartons.length} 箱${m.packagingStatus === 'VERIFIED' ? '' : '（示例箱规）'}`
         : '整件包装',
-      auditWarnings: [],
+      auditWarnings: m.packagingStatus && m.packagingStatus !== 'VERIFIED' ? ['发货前须复测外箱'] : [],
       slideNumber: m.sourceSlide ?? null,
     });
   }
@@ -921,7 +964,8 @@ export function gateConciergeReplyText(
     /\bA-[A-Z]{2,3}-\d{3}\b/.test(candidateText);
   const blocking = evalResult.issues.filter((i) => {
     if (i.severity !== 'BLOCK' || i.field === 'specImage') return false;
-    if (i.code === 'DIM_VALUE_DRIFT' || i.code === 'CARTON_TEXT_MISMATCH' || i.code === 'DIM_UNIT_MISSING') {
+    if ((options.includesOtherCatalogProducts || options.nonActiveSkuTopic) &&
+        (i.code === 'DIM_VALUE_DRIFT' || i.code === 'CARTON_TEXT_MISMATCH' || i.code === 'DIM_UNIT_MISSING')) {
       return false;
     }
     if (skipActiveMaterialDrift && (i.code === 'MAT_SPECIES_MISMATCH' || i.code === 'MAT_UNSUPPORTED_CLAIM')) {
@@ -1096,15 +1140,24 @@ export function runConciergeLocal(rawQuestion: string, ctx: ConciergeQueryContex
 
   // 2. Product recommendations + live geometry verification
   if (products.length > 0) {
-    const dimHint = Object.keys(parsed.inlineDims).length > 0
-      ? `（已按你提到的通道尺寸实时联动几何内核验算）`
-      : `（已按当前户型「${effectiveMeasurements.templateLabelZh}」实时联动几何内核验算）`;
+    const { corridorWidthCm, elevatorDoorWidthCm, doorwayWidthCm, stairWidthCm } = parsed.inlineDims;
+    const widths = [
+      corridorWidthCm != null && `转弯前后各 ${corridorWidthCm} cm`,
+      elevatorDoorWidthCm != null && `电梯门 ${elevatorDoorWidthCm} cm`,
+      doorwayWidthCm != null && `入户门 ${doorwayWidthCm} cm`,
+      stairWidthCm != null && `下梯段 ${stairWidthCm} cm`,
+    ].filter(Boolean).join('、');
+    const dimHint = parsed.unresolvedWidths ? '' : `（${widths ? widths + '，其余' : ''}按当前户型「${effectiveMeasurements.templateLabelZh}」参数估算）`;
     const lines = products.map((p, i) => {
       const fitBit = p.fitSummaryZh ? `｜入户：${p.fitSummaryZh}` : '';
       const warnBit = p.auditWarnings.length > 0 ? `｜注意：${p.auditWarnings[0]}` : '';
       return `${i + 1}. ${p.nameZh}（${p.sku} · ${p.seriesZh}）｜${p.dimsText}｜${p.materialText}｜${p.priceText}${fitBit}${warnBit}`;
     });
-    sections.push(`【沐野真实产品匹配${dimHint}】\n${lines.join('\n')}`);
+    const directFit = products.length === 1 && parsed.intents.includes('FIT_CHECK')
+      ? localizeFit(products[0], parsed) ?? (products[0].source === 'ACTIVE_MASTER'
+        ? `${products[0].sku} · ${products[0].fitSummaryZh}${dimHint}` : null)
+      : null;
+    sections.push(directFit ?? `【沐野真实产品匹配${dimHint}】\n${lines.join('\n')}`);
   } else if (parsed.intents.includes('PRODUCT_SEARCH') && !quoteCard && showrooms.length === 0) {
     sections.push(
       `当前 2026.11 产品册（217 款 A 类成品）中未找到同时满足全部筛选条件的款式。你可以放宽预算或尺寸，或直接说出系列（如「2 米绿柄桑长桌」「3000 以内实木沙发」「昌迪加尔椅」）。`,

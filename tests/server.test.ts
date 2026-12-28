@@ -120,6 +120,18 @@ describe('离线接口', () => {
 
 describe('按需调用与回退', () => {
   beforeEach(() => vi.stubEnv('OPENDEV_API_KEY', crypto.randomUUID()));
+  it('单品入户问题沿用页面搬运方式，直接返回几何结果，不让模型改写', async () => {
+    const query = { question: '这款桌子能过楼道吗？', market: 'SG', carryMode: 'WHOLE_TABLE' };
+    const resp = await post('concierge', query);
+    const { products, answerText, source } = await resp.json();
+    expect(products).toHaveLength(1);
+    expect(products[0]).toMatchObject({ sku: 'MY-DT-140', fitStatus: 'BLOCKED' });
+    expect(products[0].fitMarginCm).toBeCloseTo(-7.53, 2);
+    expect(answerText).toContain('-7.5 cm');
+    expect(source).toBe('deterministic-local');
+    expect((await post('concierge', { ...query, carryMode: 'OTHER' })).status).toBe(400);
+    expect(fetch).not.toHaveBeenCalled();
+  });
   function mockJson(output: unknown) {
     vi.mocked(fetch).mockResolvedValueOnce(Response.json({ choices: [{ message: { content: JSON.stringify(output) } }] }));
   }

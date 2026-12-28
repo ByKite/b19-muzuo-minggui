@@ -247,6 +247,7 @@ export interface MarketListing {
 }
 
 export type IssueCode =
+  | 'LISTING_FIELD_EMPTY'
   | 'MAT_CONFLICT_SOLID_VS_VENEER'
   | 'MAT_UNSUPPORTED_CLAIM'
   | 'MAT_SPECIES_MISMATCH'

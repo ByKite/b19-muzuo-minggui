@@ -40,6 +40,7 @@ import { SegmentedControl } from './ui/segmented-control';
 import { Sheet, SheetContent } from './ui/sheet';
 
 export interface ShowroomFitSummary {
+  readonly carryMode: 'WHOLE_TABLE' | 'SPLIT_CARTONS';
   readonly status: 'UNKNOWN' | 'PASS' | 'TIGHT' | 'REVIEW' | 'BLOCKED';
   readonly marginCm: number | null;
   readonly wholeBestMarginCm: number | null;
@@ -190,6 +191,8 @@ const LOCALIZED_CARD_COPY: Record<
     readonly fitWarningSample: (templateLabelZh: string, headlineZh: string) => string;
     readonly openFitCheckCta: string;
     readonly ctaDirect: (cartons: number, split: boolean, unverified: boolean) => string;
+    readonly wholeLabel: string;
+    readonly ctaWhole: string;
     readonly ctaCheckZone: string;
     readonly ctaCheckFit: string;
     readonly ctaBlocked: string;
@@ -209,13 +212,15 @@ const LOCALIZED_CARD_COPY: Record<
     fitWarningUser: (headline) => `${headline}，建议在入户测算页确认细项。`,
     fitWarningSample: (tpl, headline) =>
       `按参考示例「${tpl}」测算${headline}，请按你家实际尺寸核验。`,
-    openFitCheckCta: '进入入户测算 · 核验门洞、电梯与拐角',
+    openFitCheckCta: '测算门洞、电梯与拐角',
     ctaDirect: (n, split, unverified) =>
       unverified
-        ? `查看演示下单方案（包装待物流实测 · 估测 ${n} 箱）`
+        ? '查看配送预览（包装待物流实测）'
         : split
           ? `查看演示下单方案（拆腿 ${n} 箱配送）`
           : `查看演示下单方案（${n} 箱配送）`,
+    wholeLabel: '整桌裸尺',
+    ctaWhole: '查看整桌测算与配送方案',
     ctaCheckZone: '先核实配送区域与运费',
     ctaCheckFit: '先核验入户通道再下单',
     ctaBlocked: '文案与主档存在冲突 · 暂不可下单',
@@ -240,13 +245,15 @@ const LOCALIZED_CARD_COPY: Record<
       'Tight or blocked clearance based on your measurements — review details in Access Check.',
     fitWarningSample: () =>
       'Estimated using a sample building profile — verify with your actual door, lift & corridor sizes.',
-    openFitCheckCta: 'Open Access Check · Verify door, lift & corner',
+    openFitCheckCta: 'Check door, lift & turns',
     ctaDirect: (n, split, unverified) =>
       unverified
-        ? `Preview delivery plan (${n} ${n === 1 ? 'carton' : 'cartons'} est.)`
+        ? 'Preview delivery plan (verify packing)'
         : split
           ? `Preview delivery plan (${n}-carton split)`
           : `Preview delivery plan (${n} ${n === 1 ? 'carton' : 'cartons'})`,
+    wholeLabel: 'Assembled, unpacked',
+    ctaWhole: 'Preview delivery without disassembly',
     ctaCheckZone: 'Confirm delivery zone first',
     ctaCheckFit: 'Review lift & corridor fit first',
     ctaBlocked: 'Listing blocked by spec mismatch',
@@ -271,13 +278,15 @@ const LOCALIZED_CARD_COPY: Record<
       'ระยะผ่านแคบหรือติดขัดตามขนาดที่กรอก กรุณาตรวจรายละเอียดในหน้าคำนวณทางเข้า',
     fitWarningSample: () =>
       'ประเมินจากอาคารตัวอย่าง กรุณาวัดขนาดประตู ลิฟต์ และทางเดินจริงก่อนสั่งซื้อ',
-    openFitCheckCta: 'เปิดคำนวณทางเข้า · ตรวจประตู ลิฟต์ และมุมทางเดิน',
+    openFitCheckCta: 'ตรวจประตู ลิฟต์ และมุมทางเดิน',
     ctaDirect: (n, split, unverified) =>
       unverified
-        ? `ดูแผนการจัดส่ง (ประมาณ ${n} กล่อง รอยืนยัน)`
+        ? 'ดูแผนการจัดส่ง (รอยืนยันขนาดกล่อง)'
         : split
           ? `ดูแผนการจัดส่ง (${n} กล่องแยกขา)`
           : `ดูแผนการจัดส่ง (${n} กล่อง)`,
+    wholeLabel: 'ทั้งโต๊ะ ไม่รวมบรรจุภัณฑ์',
+    ctaWhole: 'ดูผลการขนย้ายทั้งโต๊ะและแผนจัดส่ง',
     ctaCheckZone: 'ตรวจสอบเขตพื้นที่จัดส่งก่อนสั่งซื้อ',
     ctaCheckFit: 'ตรวจสอบลิฟต์และทางเดินก่อนสั่งซื้อ',
     ctaBlocked: 'ระงับการขายชั่วคราว (ข้อมูลไม่ตรงมาตรฐาน)',
@@ -302,13 +311,15 @@ const LOCALIZED_CARD_COPY: Record<
       'Kelegaan sempit atau tersekat mengikut ukuran anda — semak butiran di Semakan Laluan.',
     fitWarningSample: () =>
       'Dianggarkan menggunakan profil bangunan contoh — sahkan dengan ukuran pintu & lif sebenar.',
-    openFitCheckCta: 'Buka Semakan Laluan · Semak pintu, lif & sudut',
+    openFitCheckCta: 'Semak pintu, lif & selekoh',
     ctaDirect: (n, split, unverified) =>
       unverified
-        ? `Lihat pelan penghantaran (anggaran ${n} kotak)`
+        ? 'Lihat pelan penghantaran (sahkan saiz kotak)'
         : split
           ? `Lihat pelan penghantaran (${n} kotak berasingan)`
           : `Lihat pelan penghantaran (${n} kotak)`,
+    wholeLabel: 'Meja siap dipasang tanpa bungkusan',
+    ctaWhole: 'Lihat laluan meja siap dipasang dan pelan penghantaran',
     ctaCheckZone: 'Semak zon penghantaran dahulu',
     ctaCheckFit: 'Semak saiz lif & koridor dahulu',
     ctaBlocked: 'Penyenaraian disekat (percanggahan spesifikasi)',
@@ -415,8 +426,17 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
   const category: ProductCategory = master.category ?? 'TABLE';
   const isTableCategory = category === 'TABLE' || category === 'SIDE_TABLE';
   const isSplitCarton = master.detachableLegs && master.cartons.length > 1;
+  const measuringWhole = isSplitCarton && fitSummary.carryMode === 'WHOLE_TABLE';
+  const missingBox = master.packagingStatus === 'MISSING';
   const isPackagingUnverified =
     master.packagingStatus !== undefined && master.packagingStatus !== 'VERIFIED';
+  const packagingLabel = missingBox
+    ? '外箱尺寸待补测'
+    : isPackagingUnverified
+      ? `估测 ${master.cartons.length} 箱（待实测）`
+      : isSplitCarton
+        ? `拆腿 ${master.cartons.length} 箱`
+        : `共 ${master.cartons.length} 箱`;
   const isTierMissing = Boolean(master.catalogAuditFlags?.some((f) => f.code === 'TIER-MISSING'));
   const hasDedicatedPhoto =
     !photoLoadFailed &&
@@ -522,12 +542,7 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
         : `−${Math.abs(fitSummary.marginCm).toFixed(1)} cm`;
 
   const localizedFitAnswer = (() => {
-    const mStr =
-      fitSummary.marginCm === null
-        ? ''
-        : fitSummary.marginCm >= 0
-          ? `+${fitSummary.marginCm.toFixed(1)} cm`
-          : `−${Math.abs(fitSummary.marginCm).toFixed(1)} cm`;
+    const mStr = fitMarginBadge;
 
     const cartonUnitEn = master.cartons.length === 1 ? 'carton' : 'cartons';
     if (market === 'SG') {
@@ -535,9 +550,11 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
       if (fitSummary.status === 'REVIEW') return 'Needs manual confirmation on narrow turning/lift clearances';
       if (fitSummary.status === 'TIGHT') return `Tight clearance (${mStr}) — double-check narrowest door & lift`;
       if (fitSummary.status === 'PASS') {
+        if (measuringWhole) return `Clearance ${mStr}`;
+        if (isPackagingUnverified) return `${missingBox ? 'Unpacked' : 'Estimated carton'} clearance ${mStr}. Verify packed dimensions.`;
         return isSplitCarton
           ? `Fits (${mStr}) in ${master.cartons.length} split cartons`
-          : `Fits (${mStr}) in ${master.cartons.length} ${cartonUnitEn}${isPackagingUnverified ? ' (est.)' : ''}`;
+          : `Fits (${mStr}) in ${master.cartons.length} ${cartonUnitEn}`;
       }
       return 'Enter your door & lift measurements to verify';
     }
@@ -546,9 +563,11 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
       if (fitSummary.status === 'REVIEW') return 'ควรตรวจสอบระยะหมุนและลิฟต์หน้างานเพิ่มเติม';
       if (fitSummary.status === 'TIGHT') return `ระยะผ่านค่อนข้างแคบ (${mStr}) — แนะนำวัดซ้ำก่อนส่ง`;
       if (fitSummary.status === 'PASS') {
+        if (measuringWhole) return `ระยะเผื่อ ${mStr}`;
+        if (isPackagingUnverified) return `${missingBox ? 'ไม่รวมกล่อง' : 'ขนาดกล่องโดยประมาณ'} ระยะเผื่อ ${mStr} โปรดวัดกล่องจริง`;
         return isSplitCarton
           ? `เข้าพื้นที่ได้ (${mStr}) แบบแยกขา ${master.cartons.length} กล่อง`
-          : `เข้าพื้นที่ได้ (${mStr}) ${master.cartons.length} กล่อง${isPackagingUnverified ? ' (ประมาณการ)' : ''}`;
+          : `เข้าพื้นที่ได้ (${mStr}) ${master.cartons.length} กล่อง`;
       }
       return 'กรุณากรอกขนาดประตูและลิฟต์เพื่อตรวจสอบ';
     }
@@ -557,9 +576,11 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
       if (fitSummary.status === 'REVIEW') return 'Perlu semakan tapak bagi ruang pusingan & lif';
       if (fitSummary.status === 'TIGHT') return `Ruang agak sempit (${mStr}) — sahkan ukuran paling sempit`;
       if (fitSummary.status === 'PASS') {
+        if (measuringWhole) return `Kelegaan ${mStr}`;
+        if (isPackagingUnverified) return `${missingBox ? 'Tanpa kotak' : 'Saiz kotak anggaran'}, kelegaan ${mStr}. Sahkan saiz kotak sebenar.`;
         return isSplitCarton
           ? `Boleh masuk (${mStr}) dalam ${master.cartons.length} kotak berasingan`
-          : `Boleh masuk (${mStr}) dalam ${master.cartons.length} kotak${isPackagingUnverified ? ' (anggaran)' : ''}`;
+          : `Boleh masuk (${mStr}) dalam ${master.cartons.length} kotak`;
       }
       return 'Masukkan ukuran pintu & lif anda untuk semakan';
     }
@@ -574,11 +595,11 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
       return `余量偏紧（${mStr}），发货前建议二次复核`;
     }
     if (fitSummary.status === 'PASS') {
+      if (measuringWhole) return `预计余量 ${mStr}，未计包装`;
+      if (isPackagingUnverified) return `${missingBox ? '成品裸尺' : '估测外箱'}余量 ${mStr}，发货前须实测外箱`;
       return isSplitCarton
         ? `拆腿 ${master.cartons.length} 箱可入户（余量 ${mStr}）`
-        : isPackagingUnverified
-          ? `按估测外箱可入户（余量 ${mStr}，待物流实测外箱）`
-          : `${master.cartons.length} 箱可入户（余量 ${mStr}）`;
+        : `${master.cartons.length} 箱可入户（余量 ${mStr}）`;
     }
     return '填写门洞与通道最窄尺寸即可实时测算';
   })();
@@ -594,7 +615,9 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
       ? localCopy.ctaCheckZone
       : isRouteBlocked || isRouteUnknown
         ? localCopy.ctaCheckFit
-        : localCopy.ctaDirect(master.cartons.length, isSplitCarton, isPackagingUnverified);
+        : measuringWhole
+          ? localCopy.ctaWhole
+          : localCopy.ctaDirect(master.cartons.length, isSplitCarton, isPackagingUnverified);
 
   const handlePrimaryCtaClick = () => {
     if (isComplianceBlocked) return;
@@ -681,9 +704,9 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
                   当前站点已阻断上架（{blockIssues.length} 项与主档冲突）：
                 </span>
                 <span className="ml-1 text-[#1F211C]">
-                  {blockIssues
-                    .map((i) => `${i.messageZh}（退回${ROLE_NAME_ZH[i.owner]}）`)
-                    .join('；')}
+                  {Array.from(new Set(blockIssues.map((i) =>
+                    `${i.messageZh}（退回${ROLE_NAME_ZH[i.owner]}）`,
+                  ))).join('；')}
                 </span>
               </div>
             </div>
@@ -904,12 +927,7 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
                   )}
                 </span>
                 <span className="font-mono-tech text-[#7C5D43]">
-                  成品 {dimSummaryText} ·{' '}
-                  {isSplitCarton
-                    ? `拆腿 ${master.cartons.length} 箱`
-                    : isPackagingUnverified
-                      ? `估测 ${master.cartons.length} 箱（待实测）`
-                      : `共 ${master.cartons.length} 箱`}
+                  成品 {dimSummaryText} · {packagingLabel}
                 </span>
               </figcaption>
             </figure>
@@ -1041,7 +1059,7 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
                       {localCopy.qFit}
                     </span>
                     <span className={`min-w-0 flex-1 leading-snug font-medium ${fitStatusTone}`}>
-                      {localizedFitAnswer}
+                      {measuringWhole && `${localCopy.wholeLabel} · `}{localizedFitAnswer}
                     </span>
                     <button
                       type="button"
@@ -1167,7 +1185,7 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
                 size="lg"
                 disabled={isComplianceBlocked}
                 onClick={handlePrimaryCtaClick}
-                className="w-full"
+                className="w-full whitespace-normal py-2"
               >
                 {primaryCtaLabel}
               </Button>
@@ -1178,12 +1196,12 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
                 onClick={onOpenFitCheck}
                 className="w-full justify-between px-4"
               >
-                <span className="inline-flex items-center gap-2">
-                  <Compass className="h-4 w-4 text-[#7C5D43]" aria-hidden="true" />
+                <span className="inline-flex min-w-0 items-center gap-2 py-2 text-left whitespace-normal">
+                  <Compass className="h-4 w-4 shrink-0 text-[#7C5D43]" aria-hidden="true" />
                   <span>{localCopy.openFitCheckCta}</span>
                 </span>
                 <span
-                  className={`font-mono-tech inline-flex items-center gap-1 font-semibold ${fitStatusTone}`}
+                  className={`font-mono-tech inline-flex shrink-0 items-center gap-1 font-semibold ${fitStatusTone}`}
                 >
                   <span>{fitMarginBadge}</span>
                   <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1271,7 +1289,7 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
               <h2 className="font-serif-muye m-0 text-[15px] font-semibold text-[#1F211C]">
                 {isSplitCarton ? '分箱与拆腿规格' : '运输包装规格'}
               </h2>
-              {isPackagingUnverified && <Badge tone="warn">原册未标 · 估测</Badge>}
+              {isPackagingUnverified && <Badge tone="warn">{missingBox ? '尺寸待补测' : '原册未标 · 估测'}</Badge>}
             </div>
             <p className="mt-1.5 mb-0 text-[13px] text-[#5C5E55]">{master.detachablePartsZh}</p>
             <div className="font-mono-tech mt-1.5 flex flex-col gap-0.5 text-[12.5px] text-[#1F211C]">
@@ -1334,7 +1352,7 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
               <div className="flex items-center justify-between gap-2">
                 <span className="font-semibold text-[#1F211C]">运输包装尺寸</span>
                 <Badge tone={isPackagingUnverified ? 'warn' : 'pass'}>
-                  {isPackagingUnverified ? '按裸尺估测 · 待物流补测' : '实测已核'}
+                  {missingBox ? '外箱尺寸待补测' : isPackagingUnverified ? '按裸尺估测 · 待物流补测' : '实测已核'}
                 </Badge>
               </div>
               {master.cartons.map((c) => (
@@ -1365,7 +1383,7 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
       <Sheet open={orderPreviewOpen} onOpenChange={setOrderPreviewOpen}>
         <SheetContent
           title="演示下单与配送确认单"
-          description="当前为交互式演示环境，以下为你已通过双门禁核验的配送明细"
+          description="本页为配送预览，发货前请确认包装尺寸与实际通道。"
           widthClass="sm:max-w-[480px]"
         >
           <div className="space-y-4 text-[13px]">
@@ -1385,19 +1403,23 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
                   </div>
                 </div>
               </div>
-            ) : isRouteTight || isPackagingUnverified ? (
+            ) : isRouteTight || isPackagingUnverified || measuringWhole ? (
               <div className="flex items-start gap-2.5 rounded-[var(--radius-lg)] border border-[#9A5B13]/35 bg-[#FBF4E6] p-3.5 text-[#7A480E]">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#9A5B13]" aria-hidden="true" />
                 <div>
                   <div className="font-semibold">
                     {isRouteTight
                       ? `局部通道余量偏紧（${fitMarginBadge}）· 发货前须现场复核`
-                      : '原册未披露实测外箱 · 当前按估测值推演'}
+                      : measuringWhole ? '整桌搬运测算 · 未计包装' : '外箱尺寸待物流实测'}
                   </div>
                   <div className="mt-0.5 text-[12px] text-[#5C4520]">
                     {isRouteTight
                       ? `最紧环节（${fitSummary.bottleneckLabelZh ?? '入户通道'}）余量仅 ${fitMarginBadge}，请勿直接承诺顺利入户，发货前须由物流核实外箱尺寸与现场净宽。`
-                      : `当前按裸尺各轴加 6 cm 估测 ${master.cartons.length} 箱推演（余量 ${fitMarginBadge}），发货前须由物流实测外箱尺寸并确认拆装方式。`}
+                      : measuringWhole
+                        ? `整桌裸尺余量 ${fitMarginBadge}。若按主档拆腿分箱发货，请切换到分箱方案重新核对。`
+                        : missingBox
+                          ? `仅按成品裸尺测算，余量 ${fitMarginBadge}。请补齐实际外箱尺寸后复核。`
+                          : `当前按裸尺各轴加 6 cm 估测外箱，余量 ${fitMarginBadge}。请物流实测外箱尺寸并确认拆装方式。`}
                   </div>
                 </div>
               </div>
@@ -1431,13 +1453,9 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
                 </span>
               </div>
               <div className="flex justify-between text-[12.5px]">
-                <span className="text-[#5C5E55]">包装方案</span>
+                <span className="text-[#5C5E55]">{measuringWhole ? '本次测算' : '包装方案'}</span>
                 <span className="font-medium text-[#1F211C]">
-                  {isSplitCarton
-                    ? `拆腿分 ${master.cartons.length} 箱发货`
-                    : isPackagingUnverified
-                      ? `估测 ${master.cartons.length} 箱（发货前物流补测）`
-                      : `共 ${master.cartons.length} 箱发货`}
+                  {measuringWhole ? '整桌搬运（不含包装）' : packagingLabel}
                 </span>
               </div>
               <div className="border-t border-[#E5DFD2] pt-2 text-[12px] text-[#5C5E55]">

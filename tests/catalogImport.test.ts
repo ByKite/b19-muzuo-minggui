@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { app } from '../server';
 import {
-  applyMasterVariant, auditCatalogMaster, cleanListing, CLIENT_CATALOG_TEMPLATE_JSON, CONTROLLED_GLOSSARY,
+  applyMasterVariant, applyRedTeamAttack, auditCatalogMaster, cleanListing, CLIENT_CATALOG_TEMPLATE_JSON, CONTROLLED_GLOSSARY,
   createInitialCatalog, createMeasurementsFromTemplate, draftControlledCopyLocal, evaluateAllMarkets, evaluateFullRoute,
   evaluateMarketListing, formatLocalizedVariantLabel, importClientCatalog, localizePriceDisplay, parseImportedCatalogJson,
   restoreListingFromMaster, runBatchCatalogAudit,
@@ -336,5 +336,32 @@ describe('客户主档兼容与边界校验', () => {
         }
       }
     }
+  });
+});
+
+describe('切换到客户货号后的审校演示', () => {
+  it.each(['A-AY-001', 'A-AZ-020'])('%s 的十倍和外箱案例取当前款尺寸', (sku) => {
+    const master = lookup(sku);
+    const service = serviceFor(master);
+    const listing = cleanListing(master, service);
+    for (const [id, code] of [
+      ['TH_MM_AS_CM_10X', 'DIM_UNIT_SCALE_10'],
+      ['MY_PACKAGING_AS_FINISHED', 'DIM_PACKAGING_AS_FINISHED'],
+    ] as const) {
+      const changed = applyRedTeamAttack(listing, id, master);
+      expect(evaluateMarketListing(master, service, changed).issues.map(i => i.code)).toContain(code);
+    }
+  });
+
+  it.each([1, 2, 3])('主档 %i 箱时，误标、复核和恢复按当前款处理', (count) => {
+    const boxes = Array.from({ length: count }, (_, i) => ({ ...template.cartons[0], id: String(i) }));
+    const { masters: [master], services: [, sg] } = importClientCatalog(JSON.stringify({ ...template, cartons: boxes }));
+    const listing = cleanListing(master, sg);
+    const changed = applyRedTeamAttack(listing, 'SG_SPEC_IMAGE_3_CARTONS', master);
+    expect(changed.specImage.observedCartonCount).toBe(count + 1);
+    expect(evaluateMarketListing(master, sg, changed).effectiveReviewState).toBe('RE_REVIEW');
+    const restored = restoreListingFromMaster(master, sg, changed);
+    expect(restored.specImage.observedCartonCount).toBe(count);
+    expect(evaluateMarketListing(master, sg, restored).publishAllowed).toBe(true);
   });
 });

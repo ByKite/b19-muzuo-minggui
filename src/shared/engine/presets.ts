@@ -832,17 +832,27 @@ export const RED_TEAM_META: readonly {
   { id: 'SG_PART_LEVEL_SOLID_LEGS', market: 'SG', ruleTag: 'MAT-02', labelZh: '桌腿宣称实木', detailZh: '要求设计师提供桌腿用料证据。' },
 ];
 
-export function applyRedTeamAttack(listing: MarketListing, attackId: RedTeamAttackId): MarketListing {
+export function applyRedTeamAttack(listing: MarketListing, attackId: RedTeamAttackId, master: FurnitureMaster): MarketListing {
   const next = { ...listing, revision: listing.revision + 1 };
   switch (attackId) {
     case 'SG_SOLID_OAK_DRIFT': return { ...next, title: '100% Solid Oak Dining Table' };
-    case 'TH_MM_AS_CM_10X': return { ...next, specText: '1400 × 80 × 75 cm' };
-    case 'MY_PACKAGING_AS_FINISHED': return { ...next, specText: '146 × 86 × 12 cm' };
+    case 'TH_MM_AS_CM_10X': {
+      const [length, width, height] = axes(master.finished);
+      return { ...next, specText: `${length} × ${width / 10} × ${height / 10} cm` };
+    }
+    case 'MY_PACKAGING_AS_FINISHED': {
+      const box = master.cartons[0]?.outerDimensions;
+      return box ? { ...next, specText: `${axes(box).map(n => n / 10).join(' × ')} cm` } : listing;
+    }
     case 'TH_UNVERIFIED_FREE_SHIP': return { ...next, purchaseHint: 'ส่งฟรีทั่วไทย · Free Delivery Nationwide' };
     case 'SG_PART_LEVEL_SOLID_LEGS': return { ...next, title: 'Solid wood legs with an oak veneer tabletop' };
-    case 'SG_SPEC_IMAGE_3_CARTONS': return { ...next, specImage: {
-      ...listing.specImage, assetId: `${listing.ruleId}-tampered`, revision: listing.specImage.revision + 1,
-      observedCartonCount: 3, observedRawText: '3 Cartons / 共 3 箱', labelZh: '规格图 · 3 箱', conflictRegion: CARTON_REGION,
-    } };
+    case 'SG_SPEC_IMAGE_3_CARTONS': {
+      const count = master.cartons.length + 1;
+      return { ...next, specImage: {
+        ...listing.specImage, assetId: `${listing.ruleId}-tampered`, revision: listing.specImage.revision + 1,
+        observedCartonCount: count, observedRawText: `${cartonCountEn(count)} / 共 ${count} 箱`,
+        labelZh: `规格图 · ${count} 箱`, conflictRegion: CARTON_REGION,
+      } };
+    }
   }
 }
