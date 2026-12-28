@@ -112,18 +112,18 @@ export const LeaderLinesOverlay: React.FC<LeaderLinesOverlayProps> = ({
             style={{ left: minX, top: minY, width, height }}
             className="fixed overflow-visible"
           >
-            <g opacity={seg.active ? 0.96 : 0.84}>
+            <g opacity={seg.active ? 0.96 : 0.82}>
               <path
                 d={d}
                 fill="none"
-                stroke="#23529A"
+                stroke="#7C5D43"
                 strokeWidth="1.35"
                 strokeDasharray="5 3.5"
               />
               <polyline
                 points={`${lx1 + 6},${ly1 - 3.5} ${lx1},${ly1} ${lx1 + 6},${ly1 + 3.5}`}
                 fill="none"
-                stroke="#23529A"
+                stroke="#7C5D43"
                 strokeWidth="1.4"
               />
             </g>

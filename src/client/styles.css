@@ -1,24 +1,23 @@
 @import "tailwindcss";
 
 :root {
-  --bg-canvas: #F4F5F3;
-  --bg-surface: #FFFFFF;
-  --border-line: #E1E3E0;
-  --border-strong: #C5C9C4;
-  --ink-primary: #141615;
-  --ink-secondary: #525854;
-  --ink-muted: #707672;
-  --draft-blue: #23529A;
-  --draft-blue-08: rgba(35, 82, 154, 0.08);
-  --state-forest: #1E3F2B;
-  --state-forest-10: rgba(30, 63, 43, 0.10);
-  --state-amber: #A86B14;
-  --state-amber-10: rgba(168, 107, 20, 0.10);
-  --state-vermilion: #C2362B;
-  --state-vermilion-10: rgba(194, 54, 43, 0.09);
+  /* Extracted directly from https://www.muyejiaju.cn/ :root tokens */
+  --paper: #F3F0E8;
+  --paper-deep: #E8E3D8;
+  --white: #FFFDF7;
+  --ink: #1F211C;
+  --muted: #5C5E55;
+  --forest: #1F2A22;
+  --wood: #7C5D43;
+  --line: #D6D0C3;
+  --border-strong: #BFB8A9;
 
-  --font-sans: "Inter", "Noto Sans SC", "Noto Sans Thai", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --state-pass: #23533A;
+  --state-amber: #9A5B13;
+  --state-vermilion: #B8352B;
+
+  --serif: "Songti SC", "Noto Serif SC", "STSong", "SimSun", Georgia, serif;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Noto Sans SC", "Noto Sans Thai", "Microsoft YaHei", sans-serif;
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
@@ -33,32 +32,51 @@ html,
 body {
   margin: 0;
   padding: 0;
-  background-color: var(--bg-canvas);
-  color: var(--ink-primary);
-  font-family: var(--font-sans);
+  background-color: var(--paper);
+  color: var(--ink);
+  font-family: var(--sans);
   font-size: 14px;
-  line-height: 1.5;
+  line-height: 1.6;
   font-variant-numeric: tabular-nums;
   scrollbar-width: thin;
-  scrollbar-color: var(--border-strong) var(--bg-canvas);
-  text-underline-offset: 3px;
+  scrollbar-color: var(--border-strong) var(--paper);
+  scroll-padding-top: 6rem;
+  scroll-padding-bottom: calc(3.5rem + env(safe-area-inset-bottom, 0px));
+  text-underline-offset: 4px;
+  overflow-wrap: break-word;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
 
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
 ::selection {
-  background-color: rgba(35, 82, 154, 0.16);
-  color: var(--ink-primary);
+  background-color: rgba(124, 93, 67, 0.18);
+  color: var(--ink);
 }
 
 :focus-visible {
-  outline: 2px solid var(--draft-blue);
+  outline: 2px solid var(--forest);
   outline-offset: 2px;
 }
 
+.font-serif-muye {
+  font-family: var(--serif);
+  letter-spacing: -0.025em;
+}
+
 .font-mono-tech {
-  font-family: var(--font-mono);
+  font-family: var(--sans);
   font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
 }
 
 .no-scrollbar {
@@ -75,7 +93,7 @@ body {
 }
 
 .btn-press {
-  transition: transform 150ms var(--ease-out), background-color 150ms var(--ease-out), border-color 150ms var(--ease-out), color 150ms var(--ease-out), opacity 150ms var(--ease-out);
+  transition: transform 160ms var(--ease-out), background-color 160ms var(--ease-out), border-color 160ms var(--ease-out), color 160ms var(--ease-out), opacity 160ms var(--ease-out);
 }
 
 .btn-press:active:not(:disabled) {
@@ -84,7 +102,7 @@ body {
 
 @media (hover: hover) and (pointer: fine) {
   .hover-surface:hover {
-    background-color: rgba(20, 22, 21, 0.035);
+    background-color: rgba(31, 33, 28, 0.04);
   }
 }
 

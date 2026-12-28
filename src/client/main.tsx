@@ -12,12 +12,12 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
       offset={52}
       toastOptions={{
         style: {
-          background: '#1B1E1C',
-          color: '#FFFFFF',
-          border: '1px solid #323834',
+          background: '#1F2A22',
+          color: '#FFFDF7',
+          border: '1px solid #354539',
           borderRadius: '4px',
           fontSize: '13px',
-          fontFamily: 'var(--font-sans)',
+          fontFamily: 'var(--sans)',
         },
       }}
     />
