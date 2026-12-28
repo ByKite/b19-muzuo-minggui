@@ -266,6 +266,46 @@ describe('Feishu Bot Integration & Security Guards', () => {
     expect(JSON.stringify(cardJson)).toContain('871');
   });
 
+  it('falls back to group custom webhook when tenant_access_token hits policy error 21001', async () => {
+    process.env.FEISHU_APP_ID = 'cli_doubao_app';
+    process.env.FEISHU_APP_SECRET = 'cli_doubao_secret';
+    process.env.FEISHU_BOT_WEBHOOK_URL = 'https://open.feishu.cn/open-apis/bot/v2/hook/fallback-test-001';
+
+    const calls: string[] = [];
+    const mockFetch = vi.fn(async (input: string | URL | Request) => {
+      const url = String(input);
+      calls.push(url);
+      if (url.includes('tenant_access_token')) {
+        return new Response(
+          JSON.stringify({ code: 21001, msg: 'Access denied due to platform policy.' }),
+          { status: 200 },
+        );
+      }
+      return new Response(JSON.stringify({ code: 0, msg: 'success' }), { status: 200 });
+    }) as unknown as typeof fetch;
+
+    const ev = handleFeishuEventWebhook(
+      {
+        schema: '2.0',
+        header: { event_id: 'ev-21001-fallback', event_type: 'im.message.receive_v1' },
+        event: {
+          sender: { sender_type: 'user' },
+          message: {
+            message_id: 'om_msg_21001',
+            message_type: 'text',
+            content: JSON.stringify({ text: '@_user_1 昆明展厅在哪？' }),
+          },
+        },
+      },
+      { fetchImpl: mockFetch },
+    );
+    expect(ev.status).toBe(200);
+    await ev.backgroundPromise;
+
+    expect(calls.some((u) => u.includes('tenant_access_token'))).toBe(true);
+    expect(calls.some((u) => u.includes('/bot/v2/hook/fallback-test-001'))).toBe(true);
+  });
+
   it('pushes interactive concierge card to valid Feishu group webhook with signature', async () => {
     const ctx = getDefaultConciergeContext('SG');
     const answer = runConciergeLocal('这是实木吗？', ctx);

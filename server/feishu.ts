@@ -302,13 +302,17 @@ export async function pushCardToFeishuWebhook(
   }
 }
 
-async function getTenantAccessToken(fetchFn: typeof fetch = fetch): Promise<string | null> {
+async function getTenantAccessToken(
+  fetchFn: typeof fetch = fetch,
+): Promise<{ token: string | null; errorZh?: string }> {
   const appId = process.env.FEISHU_APP_ID?.trim();
   const appSecret = process.env.FEISHU_APP_SECRET?.trim();
-  if (!appId || !appSecret) return null;
+  if (!appId || !appSecret) {
+    return { token: null, errorZh: '未配置 FEISHU_APP_ID / FEISHU_APP_SECRET' };
+  }
 
   if (cachedTenantToken && cachedTenantToken.expiresAtMs > Date.now() + 300_000) {
-    return cachedTenantToken.token;
+    return { token: cachedTenantToken.token };
   }
 
   const resp = await fetchFn('https://open.feishu.cn/open-apis/auth/v3/tenant_access_token/internal', {
@@ -318,14 +322,23 @@ async function getTenantAccessToken(fetchFn: typeof fetch = fetch): Promise<stri
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ app_id: appId, app_secret: appSecret }),
   });
-  if (!resp.ok) return null;
-  const data = (await resp.json()) as { code?: number; tenant_access_token?: string; expire?: number };
-  if (data.code !== 0 || !data.tenant_access_token) return null;
+  const data = (await resp.json().catch(() => ({}))) as {
+    code?: number;
+    msg?: string;
+    tenant_access_token?: string;
+    expire?: number;
+  };
+  if (!resp.ok || data.code !== 0 || !data.tenant_access_token) {
+    return {
+      token: null,
+      errorZh: `飞书应用鉴权受限（code ${data.code ?? resp.status}${data.msg ? `: ${data.msg}` : ''}）`,
+    };
+  }
   cachedTenantToken = {
     token: data.tenant_access_token,
     expiresAtMs: Date.now() + (data.expire ?? 7200) * 1000,
   };
-  return cachedTenantToken.token;
+  return { token: cachedTenantToken.token };
 }
 
 async function replyFeishuMessageCard(
@@ -333,31 +346,58 @@ async function replyFeishuMessageCard(
   card: Record<string, unknown>,
   fetchFn: typeof fetch = fetch,
 ): Promise<{ delivered: boolean; noteZh: string }> {
-  const token = await getTenantAccessToken(fetchFn);
-  if (!token) {
-    return { delivered: false, noteZh: '未配置 FEISHU_APP_ID / FEISHU_APP_SECRET，已完成本地答复记录' };
-  }
-  const resp = await fetchFn(
-    `https://open.feishu.cn/open-apis/im/v1/messages/${encodeURIComponent(messageId)}/reply`,
-    {
-      method: 'POST',
-      redirect: 'error',
-      signal: AbortSignal.timeout(8000),
-      headers: {
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json',
+  const auth = await getTenantAccessToken(fetchFn);
+  if (auth.token) {
+    const resp = await fetchFn(
+      `https://open.feishu.cn/open-apis/im/v1/messages/${encodeURIComponent(messageId)}/reply`,
+      {
+        method: 'POST',
+        redirect: 'error',
+        signal: AbortSignal.timeout(8000),
+        headers: {
+          Authorization: `Bearer ${auth.token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          msg_type: 'interactive',
+          content: JSON.stringify(card),
+        }),
       },
-      body: JSON.stringify({
-        msg_type: 'interactive',
-        content: JSON.stringify(card),
-      }),
-    },
-  );
-  const data = (await resp.json().catch(() => ({}))) as { code?: number; msg?: string };
-  if (!resp.ok || data.code !== 0) {
-    return { delivered: false, noteZh: `飞书回信失败（${data.msg || resp.status}）` };
+    );
+    const data = (await resp.json().catch(() => ({}))) as { code?: number; msg?: string };
+    if (resp.ok && data.code === 0) {
+      return { delivered: true, noteZh: '已自动回复飞书互动卡片' };
+    }
+    const appErr = `飞书回信失败（${data.msg || resp.status}）`;
+    if (isValidFeishuWebhookUrl(process.env.FEISHU_BOT_WEBHOOK_URL?.trim() ?? '')) {
+      const fb = await pushCardToFeishuWebhook(card, { fetchImpl: fetchFn });
+      if (fb.ok) {
+        return { delivered: true, noteZh: `${appErr}，已自动改由群自定义机器人 Webhook 回发卡片` };
+      }
+    }
+    return { delivered: false, noteZh: appErr };
   }
-  return { delivered: true, noteZh: '已自动回复飞书互动卡片' };
+
+  // Fallback for personal / Doubao-linked Feishu tenants where tenant_access_token returns 21001:
+  // if a default group custom bot webhook is configured, still deliver the reply card into the group.
+  if (isValidFeishuWebhookUrl(process.env.FEISHU_BOT_WEBHOOK_URL?.trim() ?? '')) {
+    const fb = await pushCardToFeishuWebhook(card, { fetchImpl: fetchFn });
+    if (fb.ok) {
+      return {
+        delivered: true,
+        noteZh: `${auth.errorZh ?? '应用令牌不可用'}，已自动通过群自定义机器人 Webhook 回发卡片`,
+      };
+    }
+    return {
+      delivered: false,
+      noteZh: `${auth.errorZh ?? '应用令牌不可用'}；Webhook 回落亦失败（${fb.message}）`,
+    };
+  }
+
+  return {
+    delivered: false,
+    noteZh: `${auth.errorZh ?? '未配置应用令牌'}，已完成本地答复记录`,
+  };
 }
 
 export interface FeishuEventResult {
