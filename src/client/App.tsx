@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import {
   applyRedTeamAttack,
   applyTemplateToMeasurements,
+  buildSingaporeServiceStagePatch,
   cleanListing,
   CONTROLLED_GLOSSARY,
   createInitialCatalog,
@@ -19,6 +20,7 @@ import {
   verifyDesignerSolidWoodLegs,
   type RouteMeasurements,
   type SceneId,
+  type SingaporeServiceStage,
 } from '../shared/engine';
 import type {
   BuyerFaqStats,
@@ -306,6 +308,10 @@ export const App: React.FC = () => {
       return stampIfZeroBlocks(currentMaster, nextSrv, nextListing);
     });
     toast(`已独立更新${MARKET_NAME_ZH[targetMarket]}配送规则，其余三个市场不受影响`);
+  };
+
+  const handleSelectSingaporeStage = (stage: SingaporeServiceStage) => {
+    handleUpdateRegionalService('SG', buildSingaporeServiceStagePatch(stage));
   };
 
   const handleToggleTamperedSpecImage = async () => {
@@ -769,6 +775,7 @@ export const App: React.FC = () => {
                 stampIfZeroBlocks(currentMaster, currentServicesMap[activeMarket], prev),
               )
             }
+            onSelectSingaporeStage={handleSelectSingaporeStage}
             onLogBuyerQuestion={handleLogBuyerQuestion}
           />
         )}
@@ -788,6 +795,7 @@ export const App: React.FC = () => {
               setActiveMarket(mkt);
               setViewMode('SHOWROOM');
             }}
+            onSelectSingaporeStage={handleSelectSingaporeStage}
             onRestoreMarket={handleRestoreMarket}
             onRestoreAllClean={handleRestoreAllClean}
           />

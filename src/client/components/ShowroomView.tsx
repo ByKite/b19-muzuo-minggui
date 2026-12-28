@@ -12,7 +12,12 @@ import {
   RotateCcw,
   Send,
 } from 'lucide-react';
-import { glossaryTerm, hasSingaporeZoneAPaidInstall, MARKETS } from '../../shared/engine';
+import {
+  glossaryTerm,
+  hasSingaporeZoneAPaidInstall,
+  MARKETS,
+  type SingaporeServiceStage,
+} from '../../shared/engine';
 import type {
   FurnitureMaster,
   GlossaryEntry,
@@ -61,6 +66,7 @@ interface ShowroomViewProps {
   ) => void;
   readonly onRestoreMarket: () => void;
   readonly onApproveCleanEdit: () => void;
+  readonly onSelectSingaporeStage: (stage: SingaporeServiceStage) => void;
   readonly onLogBuyerQuestion: (
     category: 'FIT' | 'MATERIAL' | 'DELIVERY',
     questionZh: string,
@@ -226,6 +232,7 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
   onUpdateListingPatch,
   onRestoreMarket,
   onApproveCleanEdit,
+  onSelectSingaporeStage,
   onLogBuyerQuestion,
 }) => {
   const [editingCopy, setEditingCopy] = useState(false);
@@ -705,14 +712,42 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
                           className="min-w-0 flex-1 rounded-[var(--radius-md)] border border-[#7C5D43] bg-[#FFFDF7] px-2 py-1 text-[16px] text-[#1F211C] sm:text-[13px]"
                         />
                       ) : (
-                        <div className="min-w-0 flex-1 space-y-1">
+                        <div className="min-w-0 flex-1 space-y-1.5">
                           <div className="leading-snug text-[#5C5E55]">
                             {safeConsumerDeliveryText}
                           </div>
-                          {sgZoneAPaidInstall && (
-                            <Badge tone="pass" className="max-w-full whitespace-normal text-[11px] font-medium">
-                              Sample Postal Zone A · Paid assembly
-                            </Badge>
+                          {market === 'SG' && (
+                            <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                              {sgZoneAPaidInstall ? (
+                                <>
+                                  <Badge
+                                    tone="pass"
+                                    className="max-w-full whitespace-normal text-[11px] font-medium"
+                                  >
+                                    送至楼下，示例邮区 A 可预约付费安装
+                                  </Badge>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      onSelectSingaporeStage('STAGE_1_DOWNSTAIRS_ONLY')
+                                    }
+                                    className="cursor-pointer text-[11.5px] font-medium text-[#6B6B63] underline underline-offset-2 hover:text-[#1F211C]"
+                                  >
+                                    切回首版（不含安装）
+                                  </button>
+                                </>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    onSelectSingaporeStage('STAGE_2_ZONE_A_PAID_INSTALL')
+                                  }
+                                  className="btn-press inline-flex max-w-full cursor-pointer items-center gap-1 rounded-[var(--radius-sm)] border border-[#D6D0C3] bg-[#FAF7F0] px-2 py-1 text-left text-[11.5px] leading-snug font-medium whitespace-normal text-[#23533A] transition-colors hover:border-[#23533A]/50 hover:bg-[#EDF4EF]"
+                                >
+                                  <span>切换第二版：送至楼下，示例邮区 A 可预约付费安装</span>
+                                </button>
+                              )}
+                            </div>
                           )}
                         </div>
                       )}

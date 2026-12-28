@@ -10,7 +10,12 @@ import {
   FolderUp,
   RotateCcw,
 } from 'lucide-react';
-import { glossaryTerm, hasSingaporeZoneAPaidInstall, MARKETS } from '../../shared/engine';
+import {
+  glossaryTerm,
+  hasSingaporeZoneAPaidInstall,
+  MARKETS,
+  type SingaporeServiceStage,
+} from '../../shared/engine';
 import type {
   FurnitureMaster,
   GlossaryEntry,
@@ -44,6 +49,7 @@ interface FourMarketMatrixProps {
   readonly onChangeSku: (sku: string) => void;
   readonly onOpenCatalogImport: () => void;
   readonly onSelectSingleMarket: (market: Market) => void;
+  readonly onSelectSingaporeStage: (stage: SingaporeServiceStage) => void;
   readonly onRestoreMarket: (market: Market) => void;
   readonly onRestoreAllClean: () => void;
 }
@@ -87,6 +93,7 @@ export const FourMarketMatrix: React.FC<FourMarketMatrixProps> = ({
   onChangeSku,
   onOpenCatalogImport,
   onSelectSingleMarket,
+  onSelectSingaporeStage,
   onRestoreMarket,
   onRestoreAllClean,
 }) => {
@@ -286,10 +293,31 @@ export const FourMarketMatrix: React.FC<FourMarketMatrixProps> = ({
             ? '部分跨海或偏远分区待核实，买家端已隐藏包邮字样'
             : listing.purchaseHint}
         </div>
-        {sgZoneAPaid && !issue && (
-          <Badge tone="pass" className="max-w-full whitespace-normal text-[11px]">
-            第二版 · 仅示例邮区 A 可预约付费安装
-          </Badge>
+        {mkt === 'SG' && !issue && (
+          <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+            {sgZoneAPaid ? (
+              <>
+                <Badge tone="pass" className="max-w-full whitespace-normal text-[11px]">
+                  第二版 · 送至楼下，示例邮区 A 可预约付费安装
+                </Badge>
+                <button
+                  type="button"
+                  onClick={() => onSelectSingaporeStage('STAGE_1_DOWNSTAIRS_ONLY')}
+                  className="cursor-pointer text-[11.5px] font-medium text-[#6B6B63] underline underline-offset-2 hover:text-[#1F211C]"
+                >
+                  切回首版：不含安装
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={() => onSelectSingaporeStage('STAGE_2_ZONE_A_PAID_INSTALL')}
+                className="btn-press inline-flex max-w-full cursor-pointer items-center rounded-[var(--radius-sm)] border border-[#D6D0C3] bg-[#FAF7F0] px-2 py-1 text-left text-[11.5px] leading-snug font-medium whitespace-normal text-[#23533A] transition-colors hover:border-[#23533A]/50 hover:bg-[#EDF4EF]"
+              >
+                切换第二版：送至楼下，示例邮区 A 可预约付费安装
+              </button>
+            )}
+          </div>
         )}
         {issue && (
           <button
@@ -714,7 +742,26 @@ export const FourMarketMatrix: React.FC<FourMarketMatrixProps> = ({
 
               {/* Delivery & Service Detail */}
               <div className="rounded-[var(--radius-lg)] border border-[#E2DCCF] bg-[#FAF7F0] p-3.5 text-[12.5px]">
-                <div className="font-semibold text-[#1F211C]">地区配送与安装条款</div>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="font-semibold text-[#1F211C]">地区配送与安装条款</div>
+                  {inspectMarket === 'SG' && (
+                    <Button
+                      variant="secondary"
+                      size="xs"
+                      onClick={() =>
+                        onSelectSingaporeStage(
+                          hasSingaporeZoneAPaidInstall(inspectedService)
+                            ? 'STAGE_1_DOWNSTAIRS_ONLY'
+                            : 'STAGE_2_ZONE_A_PAID_INSTALL',
+                        )
+                      }
+                    >
+                      {hasSingaporeZoneAPaidInstall(inspectedService)
+                        ? '切回首版（不含安装）'
+                        : '切换第二版：邮区 A 付费安装'}
+                    </Button>
+                  )}
+                </div>
                 <div className="mt-1.5 space-y-1 text-[#5C5E55]">
                   <div>
                     送达方式：
