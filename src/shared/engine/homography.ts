@@ -1,11 +1,13 @@
 import type { PhotoCalibrationInput, PhotoCalibrationResult, Point2D } from '../types';
 import {
+  snapQuadInRoi,
   detectPassageSpanDeep,
   detectReferenceQuadDeep,
   type PassageSceneHint,
   type PassageSpanResult,
 } from './quadDetector';
 export type { PassageSceneHint, PassageSpanResult } from './quadDetector';
+export { snapQuadInRoi } from './quadDetector';
 
 type Quad = NonNullable<PhotoCalibrationInput['refCornersPx']>;
 type Matrix = readonly (readonly number[])[];
@@ -76,6 +78,48 @@ function span(H: Matrix, [a, b]: Segment) {
   return value;
 }
 
+/** Brown–Conrady radial projection in pixel coordinates. */
+export function distortPoint(pt: Point2D, w: number, h: number, fPx: number, k1: number, k2 = 0): Point2D {
+  if (!(w > 0 && h > 0 && fPx > 0) || ![...pt, k1, k2].every(Number.isFinite)) throw new Error('畸变参数无效');
+  const x = (pt[0] - w / 2) / fPx, y = (pt[1] - h / 2) / fPx;
+  const r2 = x * x + y * y, radial = 1 + k1 * r2 + k2 * r2 * r2;
+  return [w / 2 + fPx * x * radial, h / 2 + fPx * y * radial];
+}
+
+/** Invert radial distortion with safeguarded Newton steps on the monotone branch. */
+export function undistortPoint(pt: Point2D, w: number, h: number, fPx: number, k1: number, k2 = 0): Point2D {
+  if (!(w > 0 && h > 0 && fPx > 0) || ![...pt, k1, k2].every(Number.isFinite)) throw new Error('畸变参数无效');
+  const xd = (pt[0] - w / 2) / fPx, yd = (pt[1] - h / 2) / fPx;
+  const rd = Math.hypot(xd, yd);
+  if (rd < 1e-12 || (k1 === 0 && k2 === 0)) return pt;
+  const radial = (r: number) => r * (1 + k1 * r * r + k2 * r ** 4);
+  const derivative = (r: number) => 1 + 3 * k1 * r * r + 5 * k2 * r ** 4;
+  let lo = 0, hi = Math.max(1, rd * 2);
+  for (let i = 0; i < 32 && derivative(hi) > 1e-8; i++) hi *= 2;
+  if (derivative(hi) <= 1e-8) {
+    for (let i = 0; i < 40; i++) {
+      const mid = (lo + hi) / 2;
+      if (derivative(mid) > 1e-8) lo = mid; else hi = mid;
+    }
+    hi = lo;
+  } else {
+    hi = Math.max(hi, rd * 2 + 1);
+  }
+  const maxRd = radial(hi);
+  const target = Math.min(rd, maxRd);
+  lo = 0;
+  let ru = Math.min(target, hi);
+  for (let i = 0; i < 6; i++) {
+    const error = radial(ru) - target, slope = derivative(ru);
+    if (Math.abs(error) < 1e-12 || !(slope > 1e-8)) break;
+    if (error > 0) hi = ru; else lo = ru;
+    const next = ru - error / slope;
+    ru = next > lo && next < hi ? next : (lo + hi) / 2;
+  }
+  const factor = ru / rd;
+  return [w / 2 + fPx * xd * factor, h / 2 + fPx * yd * factor];
+}
+
 // 单位正方形的两个消失方向。用竖线或正交约束消除透视缩短，再判定纸张方向。
 function resolvedZoom(input: PhotoCalibrationInput) {
   const z = input.zoomFactor;
@@ -89,15 +133,16 @@ function resolvedFocal35mm(input: PhotoCalibrationInput) {
   return 26 * resolvedZoom(input);
 }
 
-function reference(input: PhotoCalibrationInput, q: Quad) {
+function reference(input: PhotoCalibrationInput, q: Quad, forcedFocal?: number, forcedOrientation?: 'LANDSCAPE' | 'PORTRAIT') {
   const H = solvePlanarHomography(unitSquare, q);
   const cx = input.imageWidthPx / 2, cy = input.imageHeightPx / 2;
   const g = H[2][0], h = H[2][1];
   const a = H[0][0] - cx * g, b = H[0][1] - cx * h;
   const d = H[1][0] - cy * g, e = H[1][1] - cy * h;
   const focal35 = resolvedFocal35mm(input);
-  const f0 = focal35 / 36 * Math.max(input.imageWidthPx, input.imageHeightPx);
-  let f2 = -(a * b + d * e) / (g * h);
+  const f0 = forcedFocal ?? focal35 / 36 * Math.max(input.imageWidthPx, input.imageHeightPx);
+  const etaOrth = Math.abs(g * h) / Math.max(1e-20, g * g + h * h);
+  let f2 = etaOrth >= 0.08 ? -(a * b + d * e) / (g * h) : NaN;
   if (input.verticalTopPx) {
     const [x, y] = input.primarySegmentPx[0], [u, v] = input.verticalTopPx;
     const line = (y - v) * (d * h - g * e) + (u - x) * (g * b - a * h);
@@ -106,21 +151,27 @@ function reference(input: PhotoCalibrationInput, q: Quad) {
   }
   const hasExplicitFocal = input.focal35mmEquiv !== undefined || input.zoomFactor !== undefined;
   const f = (input.verticalTopPx || !hasExplicitFocal) && f2 > 0.1 * f0 ** 2 && f2 < 60 * f0 ** 2 ? Math.sqrt(f2) : f0;
-  const wide = Math.hypot(a, d, f * g) >= Math.hypot(b, e, f * h);
   const [long, short] = input.refType === 'A4_PAPER' ? [29.7, 21] : [8.56, 5.4];
-  const [width, height] = wide ? [long, short] : [short, long];
+  const orientation = forcedOrientation ?? (Math.hypot(a, d, f * g) >= Math.hypot(b, e, f * h) ? 'LANDSCAPE' : 'PORTRAIT');
+  const [width, height] = orientation === 'LANDSCAPE' ? [long, short] : [short, long];
   const dst: Quad = [[0, 0], [width, 0], [width, height], [0, height]];
   const ratio = width / height;
-  const metricF2 = (ratio ** 2 * (b * b + e * e) - a * a - d * d) / (g * g - ratio ** 2 * h * h);
-  const rawMetricF = metricF2 > 0.1 * f0 ** 2 && metricF2 < 60 * f0 ** 2 ? Math.sqrt(metricF2) : null;
+  const denominator = g * g - ratio ** 2 * h * h;
+  const etaR = Math.abs(denominator) / Math.max(1e-20, g * g + ratio ** 2 * h * h);
+  const metricF2 = etaR >= 0.08
+    ? (ratio ** 2 * (b * b + e * e) - a * a - d * d) / denominator
+    : NaN;
+  const rawMetricF = Number.isFinite(metricF2) && metricF2 > 0.1 * f0 ** 2 && metricF2 < 60 * f0 ** 2 ? Math.sqrt(metricF2) : null;
   // On phone photos with known zoomFactor and no vertical line, bound metricF around f0 so
   // near-parallel paper poses never degrade SE(3) rigid-plane projection with noisy vanishing points.
-  const metricF =
+  const metricF = forcedFocal ?? (
     hasExplicitFocal && !input.verticalTopPx
-      ? (rawMetricF !== null && rawMetricF >= 0.65 * f0 && rawMetricF <= 1.55 * f0 ? rawMetricF : f0)
-      : rawMetricF;
+      ? (rawMetricF !== null && rawMetricF >= 0.88 * f0 && rawMetricF <= 1.12 * f0 ? rawMetricF : f0)
+      : rawMetricF ?? f
+  );
   const fitF = metricF ?? f;
-  return { dst, H, cx, cy, fitF, f0, metricF };
+  const preferredOrientation = Math.hypot(a, d, f * g) >= Math.hypot(b, e, f * h) ? 'LANDSCAPE' : 'PORTRAIT';
+  return { dst, H, cx, cy, fitF, f0, f, metricF, etaR, etaOrth, orientation, preferredOrientation, rawMetricF };
 }
 
 function verticalHeight(input: PhotoCalibrationInput, q: Quad, ref: ReturnType<typeof reference>) {
@@ -173,7 +224,7 @@ function rodrigues(wx: number, wy: number, wz: number): number[][] {
 }
 
 // 消除靠边放置与角点微噪声引入的非物理剪切，将四角投影到 SE(3) 刚性矩形流形。
-function refineRigidQuad(q: Quad, ref: ReturnType<typeof reference>, scale: number): Quad {
+function refineRigidQuad(q: Quad, ref: ReturnType<typeof reference>, scale: number, scoreOnly = false): Quad {
   const f = ref.metricF;
   if (!f) return q;
   try {
@@ -245,12 +296,28 @@ function refineRigidQuad(q: Quad, ref: ReturnType<typeof reference>, scale: numb
       } else lambda *= 5;
     }
     const rmsPx = Math.sqrt(cur.err2 / 4);
-    if (rmsPx > 1.5 * scale || cur.quad.some((p, i) => distance(p, q[i]) > 3 * scale)) return q;
+    if (!scoreOnly && (rmsPx > 1.5 * scale || cur.quad.some((p, i) => distance(p, q[i]) > 3 * scale))) return q;
     normalize(cur.quad);
     return cur.quad;
   } catch {
     return q;
   }
+}
+
+function orientationHypothesis(input: PhotoCalibrationInput, q: Quad, orientation: 'LANDSCAPE' | 'PORTRAIT', scale: number) {
+  const ref = reference(input, q, undefined, orientation);
+  const fitted = refineRigidQuad(q, ref, scale, true);
+  const rms = Math.sqrt(q.reduce((sum, p, i) => sum + distance(p, fitted[i]) ** 2, 0) / 4);
+  const H = solvePlanarHomography(ref.dst, q);
+  const a = [(H[0][0] - ref.cx * H[2][0]) / ref.fitF, (H[1][0] - ref.cy * H[2][0]) / ref.fitF, H[2][0]];
+  const b = [(H[0][1] - ref.cx * H[2][1]) / ref.fitF, (H[1][1] - ref.cy * H[2][1]) / ref.fitF, H[2][1]];
+  const na = Math.hypot(...a), nb = Math.hypot(...b);
+  const lengthMismatch = Math.abs(Math.log(Math.max(1e-12, na) / Math.max(1e-12, nb)));
+  const orthogonality = Math.abs(a.reduce((sum, v, i) => sum + v * b[i], 0)) / Math.max(1e-12, na * nb);
+  const focalMismatch = Math.abs(Math.log(ref.fitF / ref.f));
+  const score = rms / Math.max(1, scale) + 3 * lengthMismatch + 2 * orthogonality + 0.25 * focalMismatch
+    + (orientation === ref.preferredOrientation ? 0 : 1.5);
+  return { ref, fitted, score, rms };
 }
 
 function coarseEstimateNoRef(
@@ -336,16 +403,53 @@ export function calibrateFloorPhoto(input: PhotoCalibrationInput): PhotoCalibrat
   const scale = Math.min(imageWidthPx, imageHeightPx) / 960;
   try {
     if (!(scale > 0) || !Number.isFinite(scale) || effectiveFocal <= 0) throw new Error('图像参数无效');
-    normalize(q);
-    minRefEdgePx = Math.min(...q.map((p, i) => distance(p, q[(i + 1) % 4])));
+    const fPx = (effectiveFocal / 36) * Math.max(imageWidthPx, imageHeightPx);
+    const k1 = input.distortionK1 ?? (isWideAngle && !input.verticalTopPx
+      ? -0.10 * Math.min(1, (0.85 - effectiveZoom) / 0.35) : 0);
+    const undistort = (p: Point2D): Point2D => undistortPoint(p, imageWidthPx, imageHeightPx, fPx, k1);
+    const correctedQ = q.map(undistort) as unknown as Quad;
+    const correctedPrimary = input.primarySegmentPx.map(undistort) as unknown as Segment;
+    const correctedSecondary = input.secondarySegmentPx?.map(undistort) as Segment | null | undefined;
+    const correctedVertical = input.verticalTopPx ? undistort(input.verticalTopPx) : null;
+    const correctedInput: PhotoCalibrationInput = {
+      ...input,
+      refCornersPx: correctedQ,
+      primarySegmentPx: correctedPrimary,
+      secondarySegmentPx: correctedSecondary,
+      verticalTopPx: correctedVertical,
+    };
+    normalize(correctedQ);
+    minRefEdgePx = Math.min(...correctedQ.map((p, i) => distance(p, correctedQ[(i + 1) % 4])));
     if (minRefEdgePx < 18 * scale) return reject('REJECTED_TOO_SMALL', '参照物短边像素不足，请靠近或使用 0.6× 广角后重拍。');
-    const ref = reference(input, q);
-    const activeQ = refineRigidQuad(q, ref, scale);
+    const forcedOrientation = input.orientationOverride === 'LANDSCAPE' || input.orientationOverride === 'PORTRAIT'
+      ? input.orientationOverride : null;
+    const hypotheses = forcedOrientation
+      ? [orientationHypothesis(correctedInput, correctedQ, forcedOrientation, scale)]
+      : (['LANDSCAPE', 'PORTRAIT'] as const).map(o => orientationHypothesis(correctedInput, correctedQ, o, scale));
+    hypotheses.sort((a, b) => a.score - b.score);
+    const best = hypotheses[0]!;
+    const second = hypotheses[1];
+    const orientationAmbiguous = !!second && Math.abs(second.score - best.score) < 0.035;
+    const ref = best.ref;
+    if (best.rms > 1.5 * scale && correctedQ.some((p, i) => distance(p, best.fitted[i]) > 3 * scale)) {
+      return reject('REJECTED_DEGENERATE', '参照物角点与矩形几何不一致，请重新标注或更换参照物。');
+    }
+    const activeQ = refineRigidQuad(correctedQ, ref, scale);
     const J = input.refType === 'ID1_ACCESS_CARD' ? rigidJacobian(activeQ, ref) : null;
     const measure = (points: Quad) => {
       const H = solvePlanarHomography(points, ref.dst);
-      return [span(H, primarySegmentPx), secondarySegmentPx ? span(H, secondarySegmentPx) : null,
-        verticalHeight(input, points, ref)] as const;
+      let secondary: number | null = null;
+      if (correctedSecondary) {
+        const denominator = (p: Point2D) => dot(H[2], p);
+        const isNearHorizon = (p: Point2D) => {
+          const norm = Math.abs(H[2][0] * p[0]) + Math.abs(H[2][1] * p[1]) + Math.abs(H[2][2]);
+          return Math.abs(denominator(p)) < 1e-5 * Math.max(norm, 1e-12);
+        };
+        try {
+          if (!correctedSecondary.some(isNearHorizon)) secondary = span(H, correctedSecondary);
+        } catch { secondary = null; }
+      }
+      return [span(H, correctedPrimary), secondary, verticalHeight(correctedInput, points, ref)] as const;
     };
     const base = measure(activeQ), errors = [0, 0, 0];
     const jitterPx = 1.5 * scale;
@@ -355,17 +459,45 @@ export function calibrateFloorPhoto(input: PhotoCalibrationInput): PhotoCalibrat
         if (v !== null) errors[j] = Math.max(errors[j], Math.abs((perturbed[j] ?? 0) - v));
       });
     }
-    // Ultra-wide lenses (< 0.85×, e.g. 0.5× / 0.6×) exhibit radial barrel distortion toward image edges.
-    // Add a calibrated wide-angle radial uncertainty margin proportional to segment edge eccentricity.
+    const endpointError = (seg: Segment | null | undefined, which: number) => {
+      if (!seg) return;
+      const len = distance(seg[0], seg[1]);
+      if (len < 1e-8) return;
+      const dx = ((seg[1][0] - seg[0][0]) / len) * jitterPx;
+      const dy = ((seg[1][1] - seg[0][1]) / len) * jitterPx;
+      let worst = 0;
+      for (const da of [-1, 1]) for (const db of [-1, 1]) {
+        const moved: Segment = [[seg[0][0] + da * dx, seg[0][1] + da * dy], [seg[1][0] + db * dx, seg[1][1] + db * dy]];
+        try { worst = Math.max(worst, Math.abs(span(solvePlanarHomography(activeQ, ref.dst), moved) - base[which]!)); } catch { worst = Math.max(worst, base[which]!); }
+      }
+      errors[which] += worst;
+    };
+    endpointError(correctedPrimary, 0);
+    endpointError(correctedSecondary, 1);
+    for (const delta of [-0.06, 0.06]) {
+      const focalInput = { ...correctedInput, focal35mmEquiv: effectiveFocal * (1 + delta), zoomFactor: effectiveZoom };
+      try {
+        const focalRef = reference(focalInput, activeQ, ref.fitF * (1 + delta), best.ref.orientation);
+        const focalQ = refineRigidQuad(activeQ, focalRef, scale);
+        const focalH = solvePlanarHomography(focalQ, focalRef.dst);
+        errors[0] = Math.min(base[0] * 0.06, Math.max(errors[0], Math.abs(span(focalH, correctedPrimary) - base[0])));
+        if (correctedSecondary) {
+          try { errors[1] = Math.max(errors[1], Math.abs(span(focalH, correctedSecondary) - (base[1] ?? base[0]))); } catch { /* isolated below */ }
+        }
+        const focalHeight = verticalHeight(focalInput, focalQ, focalRef);
+        if (focalHeight !== null && base[2] !== null) errors[2] = Math.max(errors[2], Math.abs(focalHeight - base[2]));
+      } catch { errors[0] = Math.max(errors[0], base[0] * 0.06); }
+    }
+    // Ultra-wide residual uncertainty remains after the conservative prior correction.
     if (isWideAngle) {
       const cx = imageWidthPx / 2, cy = imageHeightPx / 2;
       const maxR = Math.hypot(cx, cy) || 1;
       const segEcc = (seg: Segment) =>
         Math.max(distance(seg[0], [cx, cy]), distance(seg[1], [cx, cy])) / maxR;
       const wideStrength = Math.min(1, (0.85 - effectiveZoom) / 0.35);
-      errors[0] += base[0] * (0.012 + 0.018 * wideStrength * segEcc(primarySegmentPx));
-      if (base[1] !== null && secondarySegmentPx) {
-        errors[1] += base[1] * (0.015 + 0.022 * wideStrength * segEcc(secondarySegmentPx));
+      errors[0] += base[0] * (0.008 + 0.012 * wideStrength * segEcc(correctedPrimary));
+      if (base[1] !== null && correctedSecondary) {
+        errors[1] += base[1] * (0.01 + 0.015 * wideStrength * segEcc(correctedSecondary));
       }
     }
     const maxAllowedErr = isWideAngle ? 7.5 : 5.5;
@@ -376,6 +508,9 @@ export function calibrateFloorPhoto(input: PhotoCalibrationInput): PhotoCalibrat
       secondarySpanCm: base[1], secondaryUncertaintyCm: base[1] === null ? null : errors[1],
       estimatedVerticalHeightCm: base[2], verticalUncertaintyCm: base[2] === null ? null : errors[2],
       effectiveZoom, effectiveFocal35mm: effectiveFocal, isWideAngle,
+      detectedOrientation: ref.orientation,
+      orientationAmbiguous,
+      qualityTier: orientationAmbiguous ? 'REVIEW' : isWideAngle || errors[0] / base[0] > 0.03 ? 'WIDE_UNCERTAINTY' : 'HIGH',
       messageZh: uncertain ? `误差超过 ${maxAllowedErr.toFixed(1)} cm，请靠近地面参照物重拍。`
         : isWideAngle ? `已按 ${effectiveZoom}× 广角（等效 ${effectiveFocal.toFixed(1)} mm）自动标定，并计入广角边缘畸变余量。`
         : J ? '已自动识别地面门禁卡，按 6-DoF 刚性平面完成测算。' : '已自动识别地面 A4 纸，请按保守净宽复核。',
@@ -383,120 +518,6 @@ export function calibrateFloorPhoto(input: PhotoCalibrationInput): PhotoCalibrat
   } catch {
     return reject('REJECTED_DEGENERATE', '无法识别有效地面透视平面，请保持地面标定物完整入镜。');
   }
-}
-
-type Roi = { x: number; y: number; w: number; h: number };
-
-// 在像素中心之间定位前景跃迁；整条边拟合可避免短边一像素误差被远处门槛放大。
-function refineEdges(hull: Point2D[], mask: Uint8Array, stride: number, x0: number, y0: number): Quad {
-  const edges = hull.map(([x, y], i) => {
-    const [u, v] = hull[(i + 1) % 4];
-    const horizontal = Math.abs(u - x) > Math.abs(v - y);
-    const [start, end, base, rise] = horizontal ? [x, u, y, v - y] : [y, v, x, u - x];
-    const direction = Math.sign(end - start) * (horizontal ? 1 : -1);
-    const step = horizontal ? stride : 1;
-    let n = 0, sx = 0, sy = 0, sxx = 0, sxy = 0, syy = 0;
-    for (let t = Math.min(start, end) + 1; t < Math.max(start, end); t++) {
-      const predicted = base + (t - start) * rise / (end - start);
-      const b = Math.round(predicted);
-      for (let a = b - 2; a <= b + 2; a++) {
-        const p = horizontal ? (a - y0 + 1) * stride + t - x0 + 0.5 : (t - y0 + 0.5) * stride + a - x0 + 1;
-        if (direction > 0 ? !mask[p] || mask[p - step] : mask[p] || !mask[p - step]) continue;
-        n++; sx += t; sy += a; sxx += t * t; sxy += t * a; syy += a * a;
-        break;
-      }
-    }
-    let slope = n >= 3 ? (n * sxy - sx * sy) / (n * sxx - sx * sx) : rise / (end - start);
-    // 短边接近水平或垂直时，单像素阶跃会夸大斜率，扣除均匀量化噪声方差 1/12。
-    const variance = syy / n - (sy / n) ** 2;
-    if (n >= 3 && variance > 0) slope *= Math.sqrt(Math.max(0, 1 - 1 / (12 * variance)));
-    const intercept = n >= 3 ? (sy - slope * sx) / n : base - slope * start;
-    return horizontal ? [-slope, 1, intercept] : [1, -slope, intercept];
-  });
-  function corner(i: number): Point2D {
-    const [a, b, c] = edges[(i + 3) % 4], [d, e, f] = edges[i];
-    const denom = a * e - b * d;
-    const p: Point2D = [(c * e - b * f) / denom, (a * f - c * d) / denom];
-    return distance(p, hull[i]) < 3 ? p : hull[i];
-  }
-  return [corner(0), corner(1), corner(2), corner(3)];
-}
-
-export function snapQuadInRoi(rgba: Uint8ClampedArray | Uint8Array, width: number, height: number, roi: Roi): Quad | null {
-  const x0 = Math.max(0, Math.floor(roi.x)), y0 = Math.max(0, Math.floor(roi.y));
-  const w = Math.min(width, Math.ceil(roi.x + roi.w)) - x0, h = Math.min(height, Math.ceil(roi.y + roi.h)) - y0;
-  if (!(w >= 5 && h >= 5) || rgba.length < width * height * 4) return null;
-  const rgb = (x: number, y: number) => 4 * ((y0 + y) * width + x0 + x);
-  const bg = [0, 0, 0], center = [0, 0, 0];
-  let rim = 0, samples = 0;
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const border = !x || !y || x === w - 1 || y === h - 1;
-    if (!border && (Math.abs(x - w / 2) > w / 8 || Math.abs(y - h / 2) > h / 8)) continue;
-    const target = border ? bg : center;
-    if (border) rim++; else samples++;
-    const p = rgb(x, y);
-    for (let i = 0; i < 3; i++) target[i] += rgba[p + i];
-  }
-  const color = bg.map(v => v / rim);
-  const [dr, dg, db] = center.map((v, i) => v / samples - color[i]);
-  const contrast = dr * dr + dg * dg + db * db;
-  if (contrast < 144) return null;
-  const stride = w + 2, mask = new Uint8Array(stride * (h + 2));
-  for (let y = 0; y < h; y++) {
-    let p = rgb(0, y);
-    for (let k = (y + 1) * stride + 1, end = k + w; k < end; k++, p += 4) {
-      if ((rgba[p] - color[0]) * dr + (rgba[p + 1] - color[1]) * dg + (rgba[p + 2] - color[2]) * db > contrast * 0.55) {
-        mask[k] = 1;
-      }
-    }
-  }
-  const queue = new Int32Array(mask.length);
-  let largest = 0, boundary: Point2D[] = [];
-  for (let start = 0; start < mask.length; start++) {
-    if (mask[start] !== 1) continue;
-    let end = 1, count = 0;
-    queue[0] = start;
-    const edges: Point2D[] = [];
-    for (let i = 0; i < end; i++) {
-      const p = queue[i];
-      if (mask[p] !== 1) continue;
-      let l = p, r = p;
-      while (mask[l - 1] === 1) l--;
-      while (mask[r + 1] === 1) r++;
-      count += r - l + 1;
-      const y = Math.floor(p / stride) + y0 - 0.5;
-      edges.push([l % stride + x0 - 0.5, y], [r % stride + x0 - 0.5, y]);
-      for (let k = l; k <= r; k++) {
-        mask[k] = 2;
-        if (mask[k - stride] === 1 && (k === l || mask[k - stride - 1] !== 1)) queue[end++] = k - stride;
-        if (mask[k + stride] === 1 && (k === l || mask[k + stride - 1] !== 1)) queue[end++] = k + stride;
-      }
-    }
-    if (count > largest && count >= w * h * 0.03) {
-      largest = count;
-      boundary = edges;
-    }
-  }
-  // 凸包逐次去掉面积贡献最小的顶点，保留斜放纸张的四个角。
-  function chain(points: Point2D[]) {
-    const hull: Point2D[] = [];
-    for (const p of points) {
-      while (hull.length >= 2 && cross(hull[hull.length - 2], hull[hull.length - 1], p) <= 0) hull.pop();
-      hull.push(p);
-    }
-    return hull.slice(0, -1);
-  }
-  boundary.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-  const hull = chain(boundary).concat(chain(boundary.reverse()));
-  while (hull.length > 4) {
-    const n = hull.length;
-    const costs = hull.map((p, i) => cross(hull[(i + n - 1) % n], p, hull[(i + 1) % n]));
-    hull.splice(costs.indexOf(Math.min(...costs)), 1);
-  }
-  if (hull.length !== 4) return null;
-  const sums = hull.map(([x, y]) => x + y);
-  const i = sums.indexOf(Math.min(...sums));
-  return refineEdges(hull.slice(i).concat(hull.slice(0, i)), mask, stride, x0, y0);
 }
 
 /**
