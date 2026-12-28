@@ -4,7 +4,8 @@ import { app } from '../server';
 import {
   applyMasterVariant, auditCatalogMaster, cleanListing, CLIENT_CATALOG_TEMPLATE_JSON, CONTROLLED_GLOSSARY,
   createInitialCatalog, createMeasurementsFromTemplate, draftControlledCopyLocal, evaluateAllMarkets, evaluateFullRoute,
-  evaluateMarketListing, importClientCatalog, parseImportedCatalogJson, restoreListingFromMaster, runBatchCatalogAudit,
+  evaluateMarketListing, formatLocalizedVariantLabel, importClientCatalog, localizePriceDisplay, parseImportedCatalogJson,
+  restoreListingFromMaster, runBatchCatalogAudit,
 } from '../src/shared/engine';
 import type { CatalogImportResult, FurnitureMaster, PartId } from '../src/shared/types';
 
@@ -306,5 +307,34 @@ describe('客户主档兼容与边界校验', () => {
     expect(flat.masters).toHaveLength(216);
     expect(lookup('MUYE-A-AZ-004', flat).heroImage).toBe('/assets/muye/A-AZ-004.webp');
     expect(lookup('MUYE-A-AY-001', flat).heroImage).toBe('/assets/muye/A-AY-001.webp');
+  });
+
+  it('海外三地（SG/TH/MY）导入款待定价与全部 216 款规格选项均完成本地化，零中文残留', () => {
+    const cjk = /[\u4e00-\u9fff]/;
+    for (const catalog of [full, importClientCatalog(read('b19_import_section_a_216.json'))]) {
+      for (const svc of catalog.services) {
+        if (svc.market === 'CN') continue;
+        expect(svc.priceDisplay).not.toMatch(cjk);
+      }
+    }
+    expect(full.services.find(s => s.sku === 'A-AZ-004' && s.market === 'SG')?.priceDisplay).toBe('S$ TBD');
+    expect(full.services.find(s => s.sku === 'A-AZ-004' && s.market === 'TH')?.priceDisplay).toBe('฿ รอยืนยันราคา');
+    expect(full.services.find(s => s.sku === 'A-AZ-004' && s.market === 'MY')?.priceDisplay).toBe('RM Belum ditetapkan');
+    expect(localizePriceDisplay('S$待核定价', 'SG')).toBe('S$ TBD');
+
+    const az04 = lookup('A-AZ-004');
+    const sgLabels = az04.variants!.map(v => formatLocalizedVariantLabel(v, 'SG', CONTROLLED_GLOSSARY));
+    expect(sgLabels[0]).toBe('Solid Alder · 180 × 80 × 75 cm · CN ref. ¥2,630 (pairing TBD)');
+    expect(sgLabels[5]).toBe('Solid Sapele · 220 × 85 × 75 cm · CN ref. ¥3,330 (pairing TBD)');
+
+    for (const master of full.masters) {
+      for (const variant of master.variants ?? []) {
+        for (const mkt of ['SG', 'TH', 'MY'] as const) {
+          const label = formatLocalizedVariantLabel(variant, mkt, CONTROLLED_GLOSSARY);
+          expect(label, `${master.sku} ${variant.id} ${mkt}`).not.toMatch(cjk);
+          expect(label.length).toBeGreaterThan(5);
+        }
+      }
+    }
   });
 });

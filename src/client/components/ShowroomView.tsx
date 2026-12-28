@@ -14,8 +14,10 @@ import {
   Star,
 } from 'lucide-react';
 import {
+  formatLocalizedVariantLabel,
   glossaryTerm,
   hasSingaporeZoneAPaidInstall,
+  localizePriceDisplay,
   MARKETS,
   type SingaporeServiceStage,
 } from '../../shared/engine';
@@ -180,6 +182,13 @@ const LOCALIZED_CARD_COPY: Record<
     readonly fitCheckCta: string;
     readonly askLabel: string;
     readonly pendingZoneText: string;
+    readonly variantsHeader: (count: number) => string;
+    readonly userMeasuredBadge: string;
+    readonly sampleBadge: (templateLabelZh: string) => string;
+    readonly addSizeLabel: string;
+    readonly fitWarningUser: (headlineZh: string) => string;
+    readonly fitWarningSample: (templateLabelZh: string, headlineZh: string) => string;
+    readonly openFitCheckCta: string;
     readonly ctaDirect: (cartons: number, split: boolean, unverified: boolean) => string;
     readonly ctaCheckZone: string;
     readonly ctaCheckFit: string;
@@ -193,6 +202,14 @@ const LOCALIZED_CARD_COPY: Record<
     fitCheckCta: '去测算',
     askLabel: '咨询客服',
     pendingZoneText: '部分地区需按地址核实运费与配送范围',
+    variantsHeader: (n) => `可选规格（${n} 档 · 切换同步重算尺寸图与入户）`,
+    userMeasuredBadge: '基于你的实测尺寸',
+    sampleBadge: (tpl) => `参考示例：${tpl}`,
+    addSizeLabel: '待填尺寸',
+    fitWarningUser: (headline) => `${headline}，建议在入户测算页确认细项。`,
+    fitWarningSample: (tpl, headline) =>
+      `按参考示例「${tpl}」测算${headline}，请按你家实际尺寸核验。`,
+    openFitCheckCta: '进入入户测算 · 核验门洞、电梯与拐角',
     ctaDirect: (n, split, unverified) =>
       unverified
         ? `查看演示下单方案（包装待物流实测 · 估测 ${n} 箱）`
@@ -210,6 +227,20 @@ const LOCALIZED_CARD_COPY: Record<
     fitCheckCta: 'Measure',
     askLabel: 'Ask',
     pendingZoneText: 'Delivery zone pending confirmation — check postal code before ordering',
+    variantsHeader: (n) => `Options (${n} variants · updates drawing & access check)`,
+    userMeasuredBadge: 'Based on your measurements',
+    sampleBadge: (tpl) =>
+      /组屋|HDB/i.test(tpl)
+        ? 'Sample: SG HDB profile'
+        : /步梯/.test(tpl)
+          ? 'Sample: Walk-up stair profile'
+          : 'Sample: High-rise lift profile',
+    addSizeLabel: 'Add size',
+    fitWarningUser: () =>
+      'Tight or blocked clearance based on your measurements — review details in Access Check.',
+    fitWarningSample: () =>
+      'Estimated using a sample building profile — verify with your actual door, lift & corridor sizes.',
+    openFitCheckCta: 'Open Access Check · Verify door, lift & corner',
     ctaDirect: (n, split, unverified) =>
       unverified
         ? `Preview delivery plan (${n} ${n === 1 ? 'carton' : 'cartons'} est.)`
@@ -227,6 +258,20 @@ const LOCALIZED_CARD_COPY: Record<
     fitCheckCta: 'คำนวณทางเข้า',
     askLabel: 'สอบถาม',
     pendingZoneText: 'พื้นที่จัดส่งรอตรวจสอบ กรุณายืนยันเขตพื้นที่และค่าขนส่งก่อนสั่งซื้อ',
+    variantsHeader: (n) => `ตัวเลือก (${n} แบบ · อัปเดตแบบและคำนวณทางเข้าอัตโนมัติ)`,
+    userMeasuredBadge: 'คำนวณจากขนาดที่คุณวัด',
+    sampleBadge: (tpl) =>
+      /组屋|HDB/i.test(tpl)
+        ? 'ตัวอย่าง: อาคารชุดมาตรฐาน SG'
+        : /步梯/.test(tpl)
+          ? 'ตัวอย่าง: อาคารบันได'
+          : 'ตัวอย่าง: คอนโดลิฟต์โดยสาร',
+    addSizeLabel: 'กรอกขนาด',
+    fitWarningUser: () =>
+      'ระยะผ่านแคบหรือติดขัดตามขนาดที่กรอก กรุณาตรวจรายละเอียดในหน้าคำนวณทางเข้า',
+    fitWarningSample: () =>
+      'ประเมินจากอาคารตัวอย่าง กรุณาวัดขนาดประตู ลิฟต์ และทางเดินจริงก่อนสั่งซื้อ',
+    openFitCheckCta: 'เปิดคำนวณทางเข้า · ตรวจประตู ลิฟต์ และมุมทางเดิน',
     ctaDirect: (n, split, unverified) =>
       unverified
         ? `ดูแผนการจัดส่ง (ประมาณ ${n} กล่อง รอยืนยัน)`
@@ -244,6 +289,20 @@ const LOCALIZED_CARD_COPY: Record<
     fitCheckCta: 'Ukur laluan',
     askLabel: 'Tanya',
     pendingZoneText: 'Zon penghantaran belum disahkan — semak poskod dan caj terlebih dahulu',
+    variantsHeader: (n) => `Pilihan (${n} variasi · kemas kini lukisan & laluan masuk)`,
+    userMeasuredBadge: 'Mengikut ukuran anda',
+    sampleBadge: (tpl) =>
+      /组屋|HDB/i.test(tpl)
+        ? 'Contoh: profil HDB SG'
+        : /步梯/.test(tpl)
+          ? 'Contoh: bangunan tangga'
+          : 'Contoh: kondominium berlif',
+    addSizeLabel: 'Isi saiz',
+    fitWarningUser: () =>
+      'Kelegaan sempit atau tersekat mengikut ukuran anda — semak butiran di Semakan Laluan.',
+    fitWarningSample: () =>
+      'Dianggarkan menggunakan profil bangunan contoh — sahkan dengan ukuran pintu & lif sebenar.',
+    openFitCheckCta: 'Buka Semakan Laluan · Semak pintu, lif & sudut',
     ctaDirect: (n, split, unverified) =>
       unverified
         ? `Lihat pelan penghantaran (anggaran ${n} kotak)`
@@ -457,7 +516,7 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
 
   const fitMarginBadge =
     fitSummary.marginCm === null
-      ? '待填尺寸'
+      ? localCopy.addSizeLabel
       : fitSummary.marginCm >= 0
         ? `+${fitSummary.marginCm.toFixed(1)} cm`
         : `−${Math.abs(fitSummary.marginCm).toFixed(1)} cm`;
@@ -901,14 +960,14 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
 
               {/* Price */}
               <div className="font-mono-tech mt-2.5 text-[24px] font-semibold text-[#1F211C]">
-                {service.priceDisplay}
+                {localizePriceDisplay(service.priceDisplay, market)}
               </div>
 
               {/* Multi-Variant Selector (Shown when imported SKU has multiple sizes/materials) */}
               {master.variants && master.variants.length > 1 && (
                 <div className="mt-3 space-y-1.5">
                   <div className="text-[12px] font-medium text-[#5C5E55]">
-                    可选规格（{master.variants.length} 档 · 切换同步重算尺寸图与入户）
+                    {localCopy.variantsHeader(master.variants.length)}
                   </div>
                   <div className="flex flex-wrap gap-1.5">
                     {master.variants.map((v) => {
@@ -925,19 +984,8 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
                           }`}
                         >
                           <span className="font-mono-tech">
-                            {market === 'CN'
-                              ? v.labelZh
-                              : v.labelZh.replace(/·\s*(¥[\d,/]+)/, '· 原册参考 $1')}
+                            {formatLocalizedVariantLabel(v, market, glossary)}
                           </span>
-                          {v.priceDisplayCn && !v.labelZh.includes(v.priceDisplayCn) && (
-                            <span
-                              className={`ml-1.5 text-[11px] ${
-                                active ? 'text-[#DFDDD4]' : 'text-[#7C5D43]'
-                              }`}
-                            >
-                              {market === 'CN' ? v.priceDisplayCn : `原册 ${v.priceDisplayCn}`}
-                            </span>
-                          )}
                         </button>
                       );
                     })}
@@ -981,15 +1029,15 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
                   </span>
                   <Badge tone={fitSummary.hasUserMeasurements ? 'pass' : 'neutral'}>
                     {fitSummary.hasUserMeasurements
-                      ? '基于你的实测尺寸'
-                      : `参考示例：${fitSummary.templateLabelZh}`}
+                      ? localCopy.userMeasuredBadge
+                      : localCopy.sampleBadge(fitSummary.templateLabelZh)}
                   </Badge>
                 </div>
 
                 <div className="mt-2.5 divide-y divide-[#DFD9CC] border-y border-[#DFD9CC] text-[13px]">
                   {/* Fit row */}
                   <div className="flex items-start justify-between gap-3 py-2.5">
-                    <span className="w-[82px] shrink-0 pt-0.5 font-medium text-[#1F211C]">
+                    <span className="w-[98px] shrink-0 pt-0.5 font-medium text-[#1F211C]">
                       {localCopy.qFit}
                     </span>
                     <span className={`min-w-0 flex-1 leading-snug font-medium ${fitStatusTone}`}>
@@ -1007,7 +1055,7 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
 
                   {/* Surface material row */}
                   <div className="flex items-start justify-between gap-3 py-2.5">
-                    <span className="w-[82px] shrink-0 pt-0.5 font-medium text-[#1F211C]">
+                    <span className="w-[98px] shrink-0 pt-0.5 font-medium text-[#1F211C]">
                       {surfaceRowLabel}
                     </span>
                     <span className="min-w-0 flex-1 leading-snug text-[#5C5E55]">
@@ -1031,7 +1079,7 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
                     }`}
                   >
                     <div className="flex items-start justify-between gap-3">
-                      <span className="w-[82px] shrink-0 pt-0.5 font-medium text-[#1F211C]">
+                      <span className="w-[98px] shrink-0 pt-0.5 font-medium text-[#1F211C]">
                         {localCopy.qDelivery}
                       </span>
                       {editingCopy ? (
@@ -1108,8 +1156,8 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
                   <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span>
                     {fitSummary.hasUserMeasurements
-                      ? `${fitSummary.headlineZh}，建议在入户测算页确认细项。`
-                      : `按参考示例「${fitSummary.templateLabelZh}」测算${fitSummary.headlineZh}，请按你家实际尺寸核验。`}
+                      ? localCopy.fitWarningUser(fitSummary.headlineZh)
+                      : localCopy.fitWarningSample(fitSummary.templateLabelZh, fitSummary.headlineZh)}
                   </span>
                 </div>
               )}
@@ -1132,7 +1180,7 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
               >
                 <span className="inline-flex items-center gap-2">
                   <Compass className="h-4 w-4 text-[#7C5D43]" aria-hidden="true" />
-                  <span>进入入户测算 · 核验门洞、电梯与拐角</span>
+                  <span>{localCopy.openFitCheckCta}</span>
                 </span>
                 <span
                   className={`font-mono-tech inline-flex items-center gap-1 font-semibold ${fitStatusTone}`}

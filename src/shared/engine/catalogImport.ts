@@ -1,13 +1,100 @@
 import { catalogFields, construction, masterSchema, species } from '../catalogSchema';
 import type {
   CartonSpec, CatalogAuditFlag, CatalogImportIssueItem, CatalogImportResult, CatalogImportSummary, CatalogVariant,
-  Construction, DimensionsMm, FurnitureMaster, MarketListing, MaterialFact, PartId, ProductCategory,
+  Construction, DimensionsMm, FurnitureMaster, GlossaryEntry, Market, MarketListing, MaterialFact, PartId, ProductCategory,
   ProductShape, RegionalService, Species,
 } from '../types';
 import { auditCatalogMaster, SPECIES_PATTERNS } from './catalogAudit';
-import { cleanListing, MARKETS, material, regionalService } from './presets';
+import { cleanListing, CONTROLLED_GLOSSARY, MARKETS, material, regionalService } from './presets';
 
 export { auditCatalogMaster };
+
+const PENDING_PRICE_BY_MARKET: Record<Market, string> = {
+  CN: '¥待定价',
+  SG: 'S$ TBD',
+  TH: '฿ รอยืนยันราคา',
+  MY: 'RM Belum ditetapkan',
+};
+
+const PENDING_PRICE_PATTERN = /^(?:¥|￥|S\$|฿|RM\s*)?待(?:核)?定价$/i;
+
+export function localizePriceDisplay(rawPrice: string | undefined, market: Market): string {
+  const cleaned = (rawPrice ?? '').trim();
+  if (!cleaned || PENDING_PRICE_PATTERN.test(cleaned)) {
+    return PENDING_PRICE_BY_MARKET[market];
+  }
+  return cleaned;
+}
+
+const EXTRA_VARIANT_MATERIAL_LABELS: ReadonlyArray<{
+  readonly match: RegExp;
+  readonly SG: string;
+  readonly TH: string;
+  readonly MY: string;
+}> = [
+  { match: /弹簧.*记忆棉|记忆棉/, SG: 'Spring & Memory Foam', TH: 'สปริงและเมมโมรี่โฟม', MY: 'Spring & Busa Memori' },
+  { match: /油蜡皮/, SG: 'Oil-Waxed Leather', TH: 'หนังออยล์แว็กซ์', MY: 'Kulit Lilin Minyak' },
+  { match: /牛皮.*仿皮|仿皮.*牛皮/, SG: 'Top-Grain & Faux Leather', TH: 'หนังวัวแท้ผสมหนังเทียม', MY: 'Kulit Asli & Tiruan' },
+  { match: /棉麻|麻布|亚麻|布艺/, SG: 'Cotton-Linen', TH: 'ผ้าฝ้ายลินิน', MY: 'Kapas-Linen' },
+  { match: /藤/, SG: 'Woven Rattan', TH: 'หวายสาน', MY: 'Anyaman Rotan' },
+  { match: /竹/, SG: 'Bamboo', TH: 'ไม้ไผ่', MY: 'Buluh' },
+  { match: /石材|石板|大理石/, SG: 'Natural Stone', TH: 'หินธรรมชาติ', MY: 'Batu Semula Jadi' },
+  { match: /玻璃/, SG: 'Art Glass', TH: 'กระจกศิลป์', MY: 'Kaca Seni' },
+];
+
+export function formatLocalizedVariantLabel(
+  variant: CatalogVariant,
+  market: Market,
+  glossary: readonly GlossaryEntry[] = CONTROLLED_GLOSSARY,
+): string {
+  if (market === 'CN') {
+    if (variant.priceDisplayCn && !variant.labelZh.includes(variant.priceDisplayCn)) {
+      return `${variant.labelZh} · ${variant.priceDisplayCn}`;
+    }
+    return variant.labelZh;
+  }
+
+  const langKey = ({ SG: 'en', TH: 'th', MY: 'ms' } as const)[market];
+  const matchedGlossary = variant.construction
+    ? glossary.find(
+        (entry) =>
+          entry.construction === variant.construction &&
+          (variant.species ? entry.species === variant.species : entry.species === 'UNKNOWN' || entry.species === 'OTHER'),
+      ) ?? glossary.find((entry) => entry.construction === variant.construction && entry.species === 'UNKNOWN')
+    : undefined;
+
+  let matText = matchedGlossary?.[langKey] ?? '';
+  if (!matText && variant.materialLabelZh) {
+    const extra = EXTRA_VARIANT_MATERIAL_LABELS.find((item) => item.match.test(variant.materialLabelZh!));
+    if (extra) matText = extra[market];
+  }
+
+  const fmtAxis = (vMm: number) => Math.round((vMm / 10) * 10) / 10;
+  const dimsText = variant.diameterMm
+    ? `Φ${fmtAxis(variant.diameterMm)} × ${fmtAxis(variant.dimensions.heightMm)} cm`
+    : `${fmtAxis(variant.dimensions.lengthMm)} × ${fmtAxis(variant.dimensions.widthMm)} × ${fmtAxis(variant.dimensions.heightMm)} cm`;
+  const seatText = variant.seatHeightMm ? `SH${fmtAxis(variant.seatHeightMm)}` : '';
+
+  const pairingPending = Boolean(variant.priceDisplayCn?.includes('木种搭配待核'));
+  const cny = variant.priceCny ?? (() => {
+    const m = variant.priceDisplayCn?.match(/¥\s*([\d,]+)/);
+    return m ? Number(m[1].replace(/,/g, '')) : null;
+  })();
+
+  let priceText = '';
+  if (cny != null && Number.isFinite(cny)) {
+    const formatted = `¥${cny.toLocaleString('en-US')}`;
+    if (market === 'SG') priceText = `CN ref. ${formatted}${pairingPending ? ' (pairing TBD)' : ''}`;
+    else if (market === 'TH') priceText = `ราคาอ้างอิง ${formatted}${pairingPending ? ' (รอยืนยันคู่ไม้)' : ''}`;
+    else priceText = `Rujukan ${formatted}${pairingPending ? ' (padanan TBD)' : ''}`;
+  } else if (variant.priceDisplayCn?.includes('待核价')) {
+    if (market === 'SG') priceText = `Price TBD${pairingPending ? ' (pairing TBD)' : ''}`;
+    else if (market === 'TH') priceText = `รอยืนยันราคา${pairingPending ? ' (รอยืนยันคู่ไม้)' : ''}`;
+    else priceText = `Harga TBD${pairingPending ? ' (padanan TBD)' : ''}`;
+  }
+
+  return [matText, dimsText, seatText, priceText].filter(Boolean).join(' · ');
+}
 
 type Row = Record<string, unknown>;
 type SourceFormat = CatalogImportSummary['sourceFormat'];
@@ -380,8 +467,12 @@ export function importClientCatalog(rawText: string, fileName?: string): Catalog
     if (master.naturalDisclosureRequired) naturalDisclosureCount++;
     seriesCounts.set(seriesCode, (seriesCounts.get(seriesCode) ?? 0) + 1);
     const active = master.variants?.find(v => v.id === master.activeVariantId);
-    const prices = { CN: str(r.priceCn) || active?.priceDisplayCn || master.rawPriceText || '¥待定价',
-      SG: str(r.priceSg) || 'S$待定价', TH: str(r.priceTh) || '฿待定价', MY: str(r.priceMy) || 'RM 待定价' };
+    const prices: Record<Market, string> = {
+      CN: localizePriceDisplay(str(r.priceCn) || active?.priceDisplayCn || master.rawPriceText, 'CN'),
+      SG: localizePriceDisplay(str(r.priceSg), 'SG'),
+      TH: localizePriceDisplay(str(r.priceTh), 'TH'),
+      MY: localizePriceDisplay(str(r.priceMy), 'MY'),
+    };
     const noInstallation = master.seriesNameZh?.includes('不含安装') || master.spaceSceneZh.includes('不含安装');
     for (const market of MARKETS) {
       const service = { ...regionalService(sku, market), priceDisplay: prices[market] };

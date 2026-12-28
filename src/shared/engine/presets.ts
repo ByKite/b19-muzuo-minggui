@@ -4,7 +4,14 @@ import type {
   PartId, ProductCategory, RegionalService, ServiceZoneRule, SpecImageAsset, Species, WorkflowTicket,
 } from '../types';
 
-export { applyMasterVariant, auditCatalogMaster, importClientCatalog, parseImportedCatalogJson } from './catalogImport';
+export {
+  applyMasterVariant,
+  auditCatalogMaster,
+  formatLocalizedVariantLabel,
+  importClientCatalog,
+  localizePriceDisplay,
+  parseImportedCatalogJson,
+} from './catalogImport';
 
 export const MARKETS: readonly Market[] = ['CN', 'SG', 'TH', 'MY'];
 export const MARKET_META: Record<Market, {
