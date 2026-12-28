@@ -236,4 +236,24 @@ describe('全图自动识别、0.6× 广角与无参照粗估', () => {
     }
     expect(autoDetectReferenceQuad(glare, w, h, 'A4_PAPER')).toBeNull();
   });
+
+  it('窄幅竖屏手机实拍（795×1280）A4 纸靠门框一侧摆放时，整扇门洞跨越测宽保持尺度不变且稳定通过', () => {
+    const k = 1280 / 902;
+    const w = Math.round(560 * k), h = 1280;
+    const s = (x: number, y: number): Point2D => [x * k, y * k];
+    const res = calibrateFloorPhoto({
+      sceneType: 'ELEVATOR_FLOOR',
+      refType: 'A4_PAPER',
+      imageWidthPx: w,
+      imageHeightPx: h,
+      refCornersPx: [s(289, 743), s(390, 743), s(401, 787), s(288, 783)],
+      primarySegmentPx: [s(124, 765), s(402, 765)],
+      secondarySegmentPx: null,
+      zoomFactor: 1.0,
+    });
+    expect(res.status).toBe('CALIBRATED');
+    expect(res.primarySpanCm!).toBeGreaterThan(84);
+    expect(res.primarySpanCm!).toBeLessThan(94);
+    expect(res.primaryUncertaintyCm!).toBeLessThan(5.5);
+  });
 });

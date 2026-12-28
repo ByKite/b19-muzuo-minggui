@@ -335,7 +335,8 @@ export function calibrateFloorPhoto(input: PhotoCalibrationInput): PhotoCalibrat
         verticalHeight(input, points, ref)] as const;
     };
     const base = measure(activeQ), errors = [0, 0, 0];
-    for (let i = 0; i < 8; i++) for (const delta of [-1.5, 1.5]) {
+    const jitterPx = 1.5 * scale;
+    for (let i = 0; i < 8; i++) for (const delta of [-jitterPx, jitterPx]) {
       const perturbed = measure(jitter(activeQ, i, delta, J));
       base.forEach((v, j) => {
         if (v !== null) errors[j] = Math.max(errors[j], Math.abs((perturbed[j] ?? 0) - v));
