@@ -148,11 +148,39 @@ describe('参照物平面标定', () => {
     expect(isolated.primarySpanCm).toBeGreaterThan(0);
     expect(isolated.secondarySpanCm).toBeNull();
     expect(isolated.secondaryUncertaintyCm).toBeNull();
+
+    const malformedSecondary = calibrateFloorPhoto({
+      ...samples[0], imageWidthPx: w, imageHeightPx: h, refCornersPx: q,
+      primarySegmentPx: [project(-40, 190), project(40, 190)],
+      secondarySegmentPx: [[Number.NaN, horizonY], [w / 2, horizonY + 10]] as unknown as [Point2D, Point2D],
+      verticalTopPx: null, focal35mmEquiv: 26, distortionK1: 0, orientationOverride: 'PORTRAIT',
+    });
+    expect(malformedSecondary.status).toBe('CALIBRATED');
+    expect(malformedSecondary.primarySpanCm).toBeGreaterThan(0);
+    expect(malformedSecondary.secondarySpanCm).toBeNull();
+    expect(malformedSecondary.secondaryUncertaintyCm).toBeNull();
   });
 
   it('明显不符合刚性矩形的参照角点拒绝标定', () => {
     const q = samples[0].refCornersPx!.map((p, i) => i === 2 ? [p[0] + 15, p[1] - 15] as Point2D : p) as unknown as NonNullable<PhotoCalibrationInput['refCornersPx']>;
     expect(calibrateFloorPhoto({ ...samples[0], refCornersPx: q, distortionK1: 0 }).status).toBe('REJECTED_DEGENERATE');
+  });
+
+  it('焦距扰动不会把主测量误差截回标称值的 6%', () => {
+    const result = calibrateFloorPhoto({
+      ...samples[0],
+      refCornersPx: [
+        [418.9817, 768.6867], [574.1273, 780.6529], [575.4057, 899.0038], [407.2145, 893.7482],
+      ],
+      primarySegmentPx: [[395.6526, 315.2422], [575.1160, 315.2422]],
+      secondarySegmentPx: null,
+      verticalTopPx: null,
+      focal35mmEquiv: 26,
+      zoomFactor: 1,
+      distortionK1: 0,
+    });
+    expect(result.status).toBe('CALIBRATED');
+    expect(result.primaryUncertaintyCm).toBeGreaterThan(result.primarySpanCm! * 0.06);
   });
 });
 

@@ -1,17 +1,25 @@
 import type { PhotoCalibrationInput, PhotoCalibrationResult, Point2D } from '../types';
 import {
-  snapQuadInRoi,
   detectPassageSpanDeep,
   detectReferenceQuadDeep,
   type PassageSceneHint,
   type PassageSpanResult,
 } from './quadDetector';
 export type { PassageSceneHint, PassageSpanResult } from './quadDetector';
-export { snapQuadInRoi } from './quadDetector';
 
 type Quad = NonNullable<PhotoCalibrationInput['refCornersPx']>;
 type Matrix = readonly (readonly number[])[];
 type Segment = PhotoCalibrationInput['primarySegmentPx'];
+type Roi = { x: number; y: number; w: number; h: number };
+type CalibrationInput = PhotoCalibrationInput & {
+  readonly orientationOverride?: 'AUTO' | 'LANDSCAPE' | 'PORTRAIT';
+  readonly distortionK1?: number;
+};
+type CalibrationOutput = PhotoCalibrationResult & {
+  readonly detectedOrientation?: 'LANDSCAPE' | 'PORTRAIT';
+  readonly orientationAmbiguous?: boolean;
+  readonly qualityTier?: 'HIGH' | 'WIDE_UNCERTAINTY' | 'REVIEW';
+};
 const unitSquare: Quad = [[0, 0], [1, 0], [1, 1], [0, 1]];
 const distance = (a: Point2D, b: Point2D) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const cross = (a: Point2D, b: Point2D, c: Point2D) =>
@@ -133,7 +141,7 @@ function resolvedFocal35mm(input: PhotoCalibrationInput) {
   return 26 * resolvedZoom(input);
 }
 
-function reference(input: PhotoCalibrationInput, q: Quad, forcedFocal?: number, forcedOrientation?: 'LANDSCAPE' | 'PORTRAIT') {
+function reference(input: CalibrationInput, q: Quad, forcedFocal?: number, forcedOrientation?: 'LANDSCAPE' | 'PORTRAIT') {
   const H = solvePlanarHomography(unitSquare, q);
   const cx = input.imageWidthPx / 2, cy = input.imageHeightPx / 2;
   const g = H[2][0], h = H[2][1];
@@ -304,7 +312,7 @@ function refineRigidQuad(q: Quad, ref: ReturnType<typeof reference>, scale: numb
   }
 }
 
-function orientationHypothesis(input: PhotoCalibrationInput, q: Quad, orientation: 'LANDSCAPE' | 'PORTRAIT', scale: number) {
+function orientationHypothesis(input: CalibrationInput, q: Quad, orientation: 'LANDSCAPE' | 'PORTRAIT', scale: number) {
   const ref = reference(input, q, undefined, orientation);
   const fitted = refineRigidQuad(q, ref, scale, true);
   const rms = Math.sqrt(q.reduce((sum, p, i) => sum + distance(p, fitted[i]) ** 2, 0) / 4);
@@ -383,7 +391,7 @@ function coarseEstimateNoRef(
   };
 }
 
-export function calibrateFloorPhoto(input: PhotoCalibrationInput): PhotoCalibrationResult {
+export function calibrateFloorPhoto(input: CalibrationInput): CalibrationOutput {
   const { refCornersPx: q, primarySegmentPx, secondarySegmentPx, imageWidthPx, imageHeightPx } = input;
   const effectiveZoom = resolvedZoom(input);
   const effectiveFocal = resolvedFocal35mm(input);
@@ -409,9 +417,19 @@ export function calibrateFloorPhoto(input: PhotoCalibrationInput): PhotoCalibrat
     const undistort = (p: Point2D): Point2D => undistortPoint(p, imageWidthPx, imageHeightPx, fPx, k1);
     const correctedQ = q.map(undistort) as unknown as Quad;
     const correctedPrimary = input.primarySegmentPx.map(undistort) as unknown as Segment;
-    const correctedSecondary = input.secondarySegmentPx?.map(undistort) as Segment | null | undefined;
-    const correctedVertical = input.verticalTopPx ? undistort(input.verticalTopPx) : null;
-    const correctedInput: PhotoCalibrationInput = {
+    let correctedSecondary: Segment | null | undefined = input.secondarySegmentPx;
+    if (input.secondarySegmentPx) {
+      try {
+        correctedSecondary = input.secondarySegmentPx.map(undistort) as unknown as Segment;
+      } catch {
+        correctedSecondary = null;
+      }
+    }
+    let correctedVertical: Point2D | null = null;
+    if (input.verticalTopPx) {
+      try { correctedVertical = undistort(input.verticalTopPx); } catch { correctedVertical = null; }
+    }
+    const correctedInput: CalibrationInput = {
       ...input,
       refCornersPx: correctedQ,
       primarySegmentPx: correctedPrimary,
@@ -480,7 +498,7 @@ export function calibrateFloorPhoto(input: PhotoCalibrationInput): PhotoCalibrat
         const focalRef = reference(focalInput, activeQ, ref.fitF * (1 + delta), best.ref.orientation);
         const focalQ = refineRigidQuad(activeQ, focalRef, scale);
         const focalH = solvePlanarHomography(focalQ, focalRef.dst);
-        errors[0] = Math.min(base[0] * 0.06, Math.max(errors[0], Math.abs(span(focalH, correctedPrimary) - base[0])));
+        errors[0] = Math.max(errors[0], Math.abs(span(focalH, correctedPrimary) - base[0]));
         if (correctedSecondary) {
           try { errors[1] = Math.max(errors[1], Math.abs(span(focalH, correctedSecondary) - (base[1] ?? base[0]))); } catch { /* isolated below */ }
         }
@@ -518,6 +536,110 @@ export function calibrateFloorPhoto(input: PhotoCalibrationInput): PhotoCalibrat
   } catch {
     return reject('REJECTED_DEGENERATE', '无法识别有效地面透视平面，请保持地面标定物完整入镜。');
   }
+}
+
+function refineEdges(hull: Point2D[], mask: Uint8Array, stride: number, x0: number, y0: number): Quad {
+  const edges = hull.map(([x, y], i) => {
+    const [u, v] = hull[(i + 1) % 4];
+    const horizontal = Math.abs(u - x) > Math.abs(v - y);
+    const [start, end, base, rise] = horizontal ? [x, u, y, v - y] : [y, v, x, u - x];
+    const direction = Math.sign(end - start) * (horizontal ? 1 : -1);
+    const step = horizontal ? stride : 1;
+    let n = 0, sx = 0, sy = 0, sxx = 0, sxy = 0, syy = 0;
+    for (let t = Math.min(start, end) + 1; t < Math.max(start, end); t++) {
+      const predicted = base + (t - start) * rise / (end - start);
+      const b = Math.round(predicted);
+      for (let a = b - 2; a <= b + 2; a++) {
+        const p = horizontal ? (a - y0 + 1) * stride + t - x0 + 0.5 : (t - y0 + 0.5) * stride + a - x0 + 1;
+        if (direction > 0 ? !mask[p] || mask[p - step] : mask[p] || !mask[p - step]) continue;
+        n++; sx += t; sy += a; sxx += t * t; sxy += t * a; syy += a * a;
+        break;
+      }
+    }
+    let slope = n >= 3 ? (n * sxy - sx * sy) / (n * sxx - sx * sx) : rise / (end - start);
+    const variance = syy / n - (sy / n) ** 2;
+    if (n >= 3 && variance > 0) slope *= Math.sqrt(Math.max(0, 1 - 1 / (12 * variance)));
+    const intercept = n >= 3 ? (sy - slope * sx) / n : base - slope * start;
+    return horizontal ? [-slope, 1, intercept] : [1, -slope, intercept];
+  });
+  function corner(i: number): Point2D {
+    const [a, b, c] = edges[(i + 3) % 4], [d, e, f] = edges[i];
+    const denom = a * e - b * d;
+    const p: Point2D = [(c * e - b * f) / denom, (a * f - c * d) / denom];
+    return distance(p, hull[i]) < 3 ? p : hull[i];
+  }
+  return [corner(0), corner(1), corner(2), corner(3)];
+}
+
+export function snapQuadInRoi(rgba: Uint8ClampedArray | Uint8Array, width: number, height: number, roi: Roi): Quad | null {
+  const x0 = Math.max(0, Math.floor(roi.x)), y0 = Math.max(0, Math.floor(roi.y));
+  const w = Math.min(width, Math.ceil(roi.x + roi.w)) - x0, h = Math.min(height, Math.ceil(roi.y + roi.h)) - y0;
+  if (!(w >= 5 && h >= 5) || rgba.length < width * height * 4) return null;
+  const rgb = (x: number, y: number) => 4 * ((y0 + y) * width + x0 + x);
+  const bg = [0, 0, 0], center = [0, 0, 0];
+  let rim = 0, samples = 0;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const border = !x || !y || x === w - 1 || y === h - 1;
+    if (!border && (Math.abs(x - w / 2) > w / 8 || Math.abs(y - h / 2) > h / 8)) continue;
+    const target = border ? bg : center;
+    if (border) rim++; else samples++;
+    const p = rgb(x, y);
+    for (let i = 0; i < 3; i++) target[i] += rgba[p + i];
+  }
+  const color = bg.map(v => v / rim);
+  const [dr, dg, db] = center.map((v, i) => v / samples - color[i]);
+  const contrast = dr * dr + dg * dg + db * db;
+  if (contrast < 144) return null;
+  const stride = w + 2, mask = new Uint8Array(stride * (h + 2));
+  for (let y = 0; y < h; y++) {
+    let p = rgb(0, y);
+    for (let k = (y + 1) * stride + 1, end = k + w; k < end; k++, p += 4) {
+      if ((rgba[p] - color[0]) * dr + (rgba[p + 1] - color[1]) * dg + (rgba[p + 2] - color[2]) * db > contrast * 0.55) mask[k] = 1;
+    }
+  }
+  const queue = new Int32Array(mask.length);
+  let largest = 0, boundary: Point2D[] = [];
+  for (let start = 0; start < mask.length; start++) {
+    if (mask[start] !== 1) continue;
+    let end = 1, count = 0;
+    queue[0] = start;
+    const edges: Point2D[] = [];
+    for (let i = 0; i < end; i++) {
+      const p = queue[i];
+      if (mask[p] !== 1) continue;
+      let l = p, r = p;
+      while (mask[l - 1] === 1) l--;
+      while (mask[r + 1] === 1) r++;
+      count += r - l + 1;
+      const y = Math.floor(p / stride) + y0 - 0.5;
+      edges.push([l % stride + x0 - 0.5, y], [r % stride + x0 - 0.5, y]);
+      for (let k = l; k <= r; k++) {
+        mask[k] = 2;
+        if (mask[k - stride] === 1 && (k === l || mask[k - stride - 1] !== 1)) queue[end++] = k - stride;
+        if (mask[k + stride] === 1 && (k === l || mask[k + stride - 1] !== 1)) queue[end++] = k + stride;
+      }
+    }
+    if (count > largest && count >= w * h * 0.03) { largest = count; boundary = edges; }
+  }
+  function chain(points: Point2D[]) {
+    const hull: Point2D[] = [];
+    for (const p of points) {
+      while (hull.length >= 2 && cross(hull[hull.length - 2], hull[hull.length - 1], p) <= 0) hull.pop();
+      hull.push(p);
+    }
+    return hull.slice(0, -1);
+  }
+  boundary.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const hull = chain(boundary).concat(chain(boundary.reverse()));
+  while (hull.length > 4) {
+    const n = hull.length;
+    const costs = hull.map((p, i) => cross(hull[(i + n - 1) % n], p, hull[(i + 1) % n]));
+    hull.splice(costs.indexOf(Math.min(...costs)), 1);
+  }
+  if (hull.length !== 4) return null;
+  const sums = hull.map(([x, y]) => x + y);
+  const i = sums.indexOf(Math.min(...sums));
+  return refineEdges(hull.slice(i).concat(hull.slice(0, i)), mask, stride, x0, y0);
 }
 
 /**
