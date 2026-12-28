@@ -256,4 +256,29 @@ describe('全图自动识别、0.6× 广角与无参照粗估', () => {
     expect(res.primarySpanCm!).toBeLessThan(94);
     expect(res.primaryUncertaintyCm!).toBeLessThan(5.5);
   });
+
+  it('斜拍 A4 纸紧邻浅灰门槛时（粗分割发生粘连），强对比通道与像素面积约束仍精准检出 A4 四角', () => {
+    const w = 480, h = 640;
+    const pixels = new Uint8ClampedArray(w * h * 4);
+    const a4: Point2D[] = [[230, 505], [292, 495], [310, 530], [242, 542]];
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const insideA4 = a4.every(([u, v], i) => {
+          const [s, t] = a4[(i + 1) % 4];
+          return (s - u) * (y - v) - (t - v) * (x - u) >= 0;
+        });
+        // Surrounding dark doorway + adjacent light grey sill strip immediately left of A4 (x=150..240, y=500..545)
+        const inSill = x >= 150 && x <= 245 && y >= 500 && y <= 545;
+        const rgb: [number, number, number] = insideA4
+          ? [212, 214, 216]
+          : inSill
+            ? [144, 134, 124]
+            : [96, 90, 84];
+        pixels.set([...rgb, 255], 4 * (w * y + x));
+      }
+    }
+    const det = autoDetectReferenceQuad(pixels, w, h, 'A4_PAPER');
+    expect(det).not.toBeNull();
+    a4.forEach(([x, y], i) => expect(Math.hypot(det![i][0] - x, det![i][1] - y)).toBeLessThan(5));
+  });
 });

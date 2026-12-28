@@ -891,8 +891,8 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
                   </div>
                 </div>
 
-                {/* Clear step-2 endpoint drag prompt immediately after uploading a real photo */}
-                {isCustomPhoto && !hasDraggedEndpoint && (
+                {/* Clear step-2 endpoint drag prompt immediately after auto-detecting a reference on a real photo */}
+                {isCustomPhoto && detectInfo.state === 'AUTO_OK' && !hasDraggedEndpoint && (
                   <div className="flex items-center gap-2 rounded-[var(--radius-md)] border border-[#7C5D43]/35 bg-[#FBF6EA] px-3 py-2 text-[12px] font-medium text-[#5C4422]">
                     <MoveHorizontal className="h-4 w-4 shrink-0 text-[#7C5D43]" aria-hidden="true" />
                     <span>

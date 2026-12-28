@@ -577,7 +577,7 @@ export function autoDetectReferenceQuad(
     return total / areaPx;
   };
 
-  type Candidate = { x0: number; y0: number; x1: number; y1: number; score: number };
+  type Candidate = { x0: number; y0: number; x1: number; y1: number; pixelArea: number; score: number };
   const candidates: Candidate[] = [];
   const totalArea = dw * dh;
   const minFrac = refType === 'A4_PAPER' ? 0.0007 : 0.00035;
@@ -685,6 +685,7 @@ export function autoDetectReferenceQuad(
           y0: minY * step,
           x1: (maxX + 1) * step,
           y1: (maxY + 1) * step,
+          pixelArea: count * step * step,
           score,
         });
       } else {
@@ -697,6 +698,7 @@ export function autoDetectReferenceQuad(
           y0: minY * step,
           x1: (maxX + 1) * step,
           y1: (maxY + 1) * step,
+          pixelArea: count * step * step,
           score,
         });
       }
@@ -708,7 +710,9 @@ export function autoDetectReferenceQuad(
     const rFine = Math.max(12, Math.round(Math.min(dw, dh) * 0.065));
     const globalThresh = Math.max(138, Math.min(238, p75 + 18));
 
-    // Pass 1: Local integral illumination contrast (nails backlit/shadowed/warm-lit indoor A4 sheets)
+    // Pass 1a: Strong local contrast (isolates bright A4 sheets cleanly from adjacent light-grey concrete sills/tiles)
+    const maskStrong = new Uint8Array(dw * dh);
+    // Pass 1b: Local integral illumination contrast (nails backlit/shadowed/warm-lit indoor A4 sheets)
     const maskLocal = new Uint8Array(dw * dh);
     // Pass 2: Fine local neutral whiteness (nails smaller distant sheets & lighter floors)
     const maskFine = new Uint8Array(dw * dh);
@@ -724,6 +728,9 @@ export function autoDetectReferenceQuad(
         if (lum >= 105 && sat <= 64) {
           const localLum = boxMean(intLum, x, y, rWide);
           const localSat = boxMean(intSat, x, y, rWide);
+          if (lum >= 115 && sat <= 50 && lum - localLum >= 28) {
+            maskStrong[gi] = 1;
+          }
           if (lum - localLum >= 16 && (sat <= 48 || sat <= localSat - 6)) {
             maskLocal[gi] = 1;
           }
@@ -739,6 +746,7 @@ export function autoDetectReferenceQuad(
         }
       }
     }
+    collectFromMask(maskStrong);
     collectFromMask(maskLocal);
     collectFromMask(maskFine);
     collectFromMask(maskGlobal);
@@ -803,10 +811,10 @@ export function autoDetectReferenceQuad(
       const oppRatio1 = Math.max(edges[0]!, edges[2]!) / Math.max(1e-6, Math.min(edges[0]!, edges[2]!));
       const oppRatio2 = Math.max(edges[1]!, edges[3]!) / Math.max(1e-6, Math.min(edges[1]!, edges[3]!));
       if (oppRatio1 > 1.65 || oppRatio2 > 1.65) continue;
-      // Ensure snapped quad actually covers the candidate sheet rather than a tiny inner highlight
+      // Ensure snapped quad covers a meaningful fraction of the actual candidate pixels (NOT inflated AABB of tilted/bridged blobs)
       const quadArea =
         Math.abs(cross(quad[0]!, quad[1]!, quad[2]!) + cross(quad[0]!, quad[2]!, quad[3]!)) / 2;
-      if (quadArea < bw * bh * 0.38) continue;
+      if (quadArea < Math.max(width * height * minFrac * 0.55, cand.pixelArea * 0.25)) continue;
       // Verify all 4 interior corner angles lie in [32°, 148°]
       let anglesValid = true;
       for (let i = 0; i < 4; i++) {
