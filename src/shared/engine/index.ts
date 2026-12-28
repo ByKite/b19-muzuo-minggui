@@ -12,6 +12,6 @@ export {
 } from './geometry';
 export {
   solvePlanarHomography, projectHomographyPoint, calibrateFloorPhoto,
-  snapQuadInRoi, autoDetectReferenceQuad,
+  snapQuadInRoi, autoDetectReferenceQuad, autoDetectPassageSpan,
 } from './homography';
 export * from './routeCheck';

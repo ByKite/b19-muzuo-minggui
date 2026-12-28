@@ -1222,3 +1222,229 @@ export function detectReferenceQuadDeep(
 
   return best ? best.quad : null;
 }
+
+export interface PassageSpanResult {
+  readonly segment: readonly [Point2D, Point2D];
+  readonly spanCm: number;
+  readonly leftSlope: number;
+  readonly rightSlope: number;
+}
+
+/**
+ * Automatically locate the left & right inner vertical doorway/elevator jambs at the floor
+ * threshold plane above a detected floor reference quad.
+ *
+ * Uses bilateral color-step tilted Radon scanning (ignores 1-2px elevator door center seams),
+ * perspective symmetry (`slopeL + slopeR ≈ 0`), ray-foot floor termination (stops where the
+ * vertical wall meets the floor rather than extrapolating underground), opposite-polarity inner-
+ * opening preference (ignores outer black door casing trim), and calibrated physical width gating
+ * (`55..185 cm`). Returns `null` on open corridors/hallways without symmetric vertical jambs.
+ */
+export function detectPassageSpanDeep(
+  rgba: Uint8ClampedArray | Uint8Array,
+  width: number,
+  height: number,
+  refQuad: Quad,
+  measureSpanCm: (segment: readonly [Point2D, Point2D]) => number | null,
+): PassageSpanResult | null {
+  if (width < 80 || height < 80 || rgba.length < width * height * 4) return null;
+
+  const refMinX = Math.min(refQuad[0][0], refQuad[1][0], refQuad[2][0], refQuad[3][0]);
+  const refMaxX = Math.max(refQuad[0][0], refQuad[1][0], refQuad[2][0], refQuad[3][0]);
+  const refTopY = Math.min(refQuad[0][1], refQuad[1][1], refQuad[2][1], refQuad[3][1]);
+  const refBotY = Math.max(refQuad[0][1], refQuad[1][1], refQuad[2][1], refQuad[3][1]);
+  const refMidY = (refTopY + refBotY) / 2;
+
+  const yRef = refTopY;
+  const yBotScan = Math.max(height * 0.25, refTopY - height * 0.05);
+  const yTopScan = Math.max(height * 0.06, yBotScan - height * 0.50);
+  if (yBotScan - yTopScan < height * 0.16) return null;
+
+  const nY = 26;
+  const offNear = Math.max(3, Math.round(width * 0.008));
+  const offFar = Math.max(7, Math.round(width * 0.020));
+  const stepX = Math.max(2, Math.round(width / 180));
+
+  const edgeStepAt = (x: number, y: number) => {
+    const l1 = sampleRgbAvg(rgba, width, height, x - offNear, y);
+    const l2 = sampleRgbAvg(rgba, width, height, x - offFar, y);
+    const r1 = sampleRgbAvg(rgba, width, height, x + offNear, y);
+    const r2 = sampleRgbAvg(rgba, width, height, x + offFar, y);
+    const lR = (l1[0] + l2[0]) * 0.5;
+    const lG = (l1[1] + l2[1]) * 0.5;
+    const lB = (l1[2] + l2[2]) * 0.5;
+    const rR = (r1[0] + r2[0]) * 0.5;
+    const rG = (r1[1] + r2[1]) * 0.5;
+    const rB = (r1[2] + r2[2]) * 0.5;
+    const stepRgb = Math.hypot(rR - lR, rG - lG, rB - lB);
+    const nearRgb = Math.hypot(r1[0] - l1[0], r1[1] - l1[1], r1[2] - l1[2]);
+    const eff = Math.min(stepRgb, nearRgb * 1.15);
+    const dLum = 0.299 * rR + 0.587 * rG + 0.114 * rB - (0.299 * lR + 0.587 * lG + 0.114 * lB);
+    return { eff, dLum };
+  };
+
+  const scoreRay = (x0: number, slope: number) => {
+    let strongCount = 0;
+    let sumStep = 0;
+    let signedLum = 0;
+    let valid = 0;
+    for (let k = 0; k < nY; k++) {
+      const y = yTopScan + (k / (nY - 1)) * (yBotScan - yTopScan);
+      const x = x0 + slope * (y - yRef);
+      if (x < offFar + 2 || x > width - offFar - 3) continue;
+      valid++;
+      const { eff, dLum } = edgeStepAt(x, y);
+      if (eff >= 22) strongCount++;
+      sumStep += Math.min(120, eff);
+      signedLum += dLum;
+    }
+    if (valid < nY * 0.7) {
+      return { score: 0, support: 0, meanStep: 0, signedLum: 0 };
+    }
+    const support = strongCount / valid;
+    const meanStep = sumStep / valid;
+    return {
+      score: support >= 0.62 ? meanStep * support * support : 0,
+      support,
+      meanStep,
+      signedLum: signedLum / valid,
+    };
+  };
+
+  const findRayFootY = (x0: number, slope: number, baseMeanStep: number, baseSignedLum: number) => {
+    const sign = Math.sign(baseSignedLum) || 1;
+    const yMax = Math.min(height - 6, refMidY);
+    const thresh = Math.max(18, baseMeanStep * 0.42);
+    let lastStrongY = yBotScan;
+    let missStreak = 0;
+    for (let y = yBotScan; y <= yMax; y += 2) {
+      const x = x0 + slope * (y - yRef);
+      if (x < offFar + 2 || x > width - offFar - 3) break;
+      const { eff, dLum } = edgeStepAt(x, y);
+      const samePolarity = Math.abs(baseSignedLum) < 15 || dLum * sign > 0;
+      if (eff >= thresh && samePolarity) {
+        lastStrongY = y;
+        missStreak = 0;
+      } else {
+        missStreak++;
+        if (missStreak >= 3) break;
+      }
+    }
+    return lastStrongY;
+  };
+
+  const leftSlopes = [-0.02, 0.01, 0.04, 0.07, 0.10, 0.13, 0.16, 0.19, 0.22, 0.25];
+  const rightSlopes = [0.02, -0.01, -0.04, -0.07, -0.10, -0.13, -0.16, -0.19, -0.22, -0.25];
+
+  interface Peak {
+    readonly x: number;
+    readonly slope: number;
+    readonly score: number;
+    readonly meanStep: number;
+    readonly signedLum: number;
+  }
+
+  const findPeaks = (xStart: number, xEnd: number, slopes: readonly number[]): Peak[] => {
+    if (xEnd <= xStart) return [];
+    const profile: Peak[] = [];
+    for (let x = xStart; x <= xEnd; x += stepX) {
+      let best: Peak = { x, slope: 0, score: 0, meanStep: 0, signedLum: 0 };
+      for (const s of slopes) {
+        const res = scoreRay(x, s);
+        if (res.score > best.score) {
+          best = { x, slope: s, score: res.score, meanStep: res.meanStep, signedLum: res.signedLum };
+        }
+      }
+      profile.push(best);
+    }
+    const rad = Math.max(3, Math.round((width * 0.024) / stepX));
+    return profile.filter((p, i) => {
+      if (p.score < 22) return false;
+      for (let j = Math.max(0, i - rad); j <= Math.min(profile.length - 1, i + rad); j++) {
+        if (profile[j]!.score > p.score) return false;
+      }
+      return true;
+    });
+  };
+
+  const leftPeaks = findPeaks(
+    Math.round(width * 0.06),
+    Math.round(Math.min(width * 0.48, refMinX + width * 0.04)),
+    leftSlopes,
+  );
+  const rightPeaks = findPeaks(
+    Math.round(Math.max(width * 0.52, refMaxX - width * 0.04)),
+    Math.round(width * 0.94),
+    rightSlopes,
+  );
+
+  interface PairCand {
+    readonly L: Peak;
+    readonly R: Peak;
+    readonly xL: number;
+    readonly xR: number;
+    readonly yFoot: number;
+    readonly cm: number;
+    readonly pairScore: number;
+  }
+
+  const validPairs: PairCand[] = [];
+  for (const L of leftPeaks) {
+    for (const R of rightPeaks) {
+      if (R.x - L.x < width * 0.25) continue;
+      if (Math.abs(L.slope + R.slope) > 0.14) continue;
+      const yFootL = findRayFootY(L.x, L.slope, L.meanStep, L.signedLum);
+      const yFootR = findRayFootY(R.x, R.slope, R.meanStep, R.signedLum);
+      const yFoot = Math.max(refTopY - height * 0.10, Math.min(refMidY, (yFootL + yFootR) / 2));
+      const xL = L.x + L.slope * (yFoot - yRef);
+      const xR = R.x + R.slope * (yFoot - yRef);
+      if (xL < width * 0.03 || xR > width * 0.97 || xR - xL < width * 0.22) continue;
+
+      const cm = measureSpanCm([
+        [xL, yFoot],
+        [xR, yFoot],
+      ]);
+      if (cm === null || cm < 55 || cm > 185) continue;
+
+      const oppositePolarity = L.signedLum * R.signedLum < -100;
+      const polarityBonus = oppositePolarity ? 1.55 : 0.85;
+      const tiltSym = 1 / (1 + Math.abs(L.slope + R.slope) * 8);
+      const centerSym = 1 - Math.abs((xL + xR) / (2 * width) - 0.5) * 0.55;
+      validPairs.push({
+        L,
+        R,
+        xL,
+        xR,
+        yFoot,
+        cm,
+        pairScore: Math.sqrt(L.score * R.score) * polarityBonus * tiltSym * centerSym,
+      });
+    }
+  }
+  if (validPairs.length === 0) return null;
+
+  validPairs.sort((a, b) => b.pairScore - a.pairScore);
+  let chosen = validPairs[0]!;
+  // Prefer strictly inner opposite-polarity jamb pair over outer casing trim when both are strong
+  for (const p of validPairs) {
+    if (
+      p.xL >= chosen.xL - 6 &&
+      p.xR <= chosen.xR + 6 &&
+      p.xR - p.xL < chosen.xR - chosen.xL - width * 0.02 &&
+      p.L.signedLum * p.R.signedLum < -100 &&
+      p.pairScore >= chosen.pairScore * 0.68
+    ) {
+      chosen = p;
+    }
+  }
+
+  return {
+    segment: [
+      [Math.round(chosen.xL), Math.round(chosen.yFoot)],
+      [Math.round(chosen.xR), Math.round(chosen.yFoot)],
+    ],
+    spanCm: chosen.cm,
+    leftSlope: chosen.L.slope,
+    rightSlope: chosen.R.slope,
+  };
+}

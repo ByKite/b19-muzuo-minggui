@@ -1,5 +1,9 @@
 import type { PhotoCalibrationInput, PhotoCalibrationResult, Point2D } from '../types';
-import { detectReferenceQuadDeep } from './quadDetector';
+import {
+  detectPassageSpanDeep,
+  detectReferenceQuadDeep,
+  type PassageSpanResult,
+} from './quadDetector';
 
 type Quad = NonNullable<PhotoCalibrationInput['refCornersPx']>;
 type Matrix = readonly (readonly number[])[];
@@ -98,7 +102,7 @@ function reference(input: PhotoCalibrationInput, q: Quad) {
     const verticalF2 = -((x - cx) * (v - cy) - (y - cy) * (u - cx)) * (a * e - b * d) / line;
     if (Number.isFinite(verticalF2) && verticalF2 > 0) f2 = verticalF2;
   }
-  const hasExplicitFocal = input.focal35mmEquiv !== undefined || (input.zoomFactor !== undefined && input.zoomFactor !== 1);
+  const hasExplicitFocal = input.focal35mmEquiv !== undefined || input.zoomFactor !== undefined;
   const f = (input.verticalTopPx || !hasExplicitFocal) && f2 > 0.1 * f0 ** 2 && f2 < 60 * f0 ** 2 ? Math.sqrt(f2) : f0;
   const wide = Math.hypot(a, d, f * g) >= Math.hypot(b, e, f * h);
   const [long, short] = input.refType === 'A4_PAPER' ? [29.7, 21] : [8.56, 5.4];
@@ -106,7 +110,13 @@ function reference(input: PhotoCalibrationInput, q: Quad) {
   const dst: Quad = [[0, 0], [width, 0], [width, height], [0, height]];
   const ratio = width / height;
   const metricF2 = (ratio ** 2 * (b * b + e * e) - a * a - d * d) / (g * g - ratio ** 2 * h * h);
-  const metricF = metricF2 > 0.1 * f0 ** 2 && metricF2 < 60 * f0 ** 2 ? Math.sqrt(metricF2) : null;
+  const rawMetricF = metricF2 > 0.1 * f0 ** 2 && metricF2 < 60 * f0 ** 2 ? Math.sqrt(metricF2) : null;
+  // On phone photos with known zoomFactor and no vertical line, bound metricF around f0 so
+  // near-parallel paper poses never degrade SE(3) rigid-plane projection with noisy vanishing points.
+  const metricF =
+    hasExplicitFocal && !input.verticalTopPx
+      ? (rawMetricF !== null && rawMetricF >= 0.65 * f0 && rawMetricF <= 1.55 * f0 ? rawMetricF : f0)
+      : rawMetricF;
   const fitF = metricF ?? f;
   return { dst, H, cx, cy, fitF, f0, metricF };
 }
@@ -504,5 +514,34 @@ export function autoDetectReferenceQuad(
     solvePlanarHomography,
     normalizeQuad: normalize,
     snapQuadInRoi,
+  });
+}
+
+/**
+ * Automatically locate inner doorway / elevator jamb endpoints on the floor threshold plane
+ * above a detected reference quad, gated by physical calibrated width (`55..185 cm`).
+ */
+export function autoDetectPassageSpan(
+  rgba: Uint8ClampedArray | Uint8Array,
+  width: number,
+  height: number,
+  refQuad: Quad,
+  refType: PhotoCalibrationInput['refType'],
+  zoomFactor = 1.0,
+): PassageSpanResult | null {
+  if (refType === 'NONE') return null;
+  return detectPassageSpanDeep(rgba, width, height, refQuad, (segment) => {
+    const res = calibrateFloorPhoto({
+      sceneType: 'ELEVATOR_FLOOR',
+      refType,
+      imageWidthPx: width,
+      imageHeightPx: height,
+      refCornersPx: refQuad,
+      primarySegmentPx: segment,
+      secondarySegmentPx: null,
+      verticalTopPx: null,
+      zoomFactor,
+    });
+    return res.status === 'CALIBRATED' ? res.primarySpanCm : null;
   });
 }

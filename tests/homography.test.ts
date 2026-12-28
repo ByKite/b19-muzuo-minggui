@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  autoDetectReferenceQuad, CALIBRATION_SAMPLE_SCENES, calibrateFloorPhoto,
+  autoDetectPassageSpan, autoDetectReferenceQuad, CALIBRATION_SAMPLE_SCENES, calibrateFloorPhoto,
   findCalibrationSample, projectHomographyPoint, snapQuadInRoi, solvePlanarHomography,
 } from '../src/shared/engine';
 import type { PhotoCalibrationInput, Point2D } from '../src/shared/types';
@@ -426,5 +426,86 @@ describe('全图自动识别、0.6× 广角与无参照粗估', () => {
       const [cx, cy] = centerOf(det!);
       expect(Math.hypot(cx - 240, cy - 456)).toBeLessThan(12);
     }
+  });
+
+  it('同门洞远近双机位自动对齐内门框与 1.0× 焦距防翻转：两距离测算误差 ≤ 3.5 cm 且空走廊返回 null', () => {
+    const w = 480, h = 640;
+    const f = (26 / 36) * Math.max(w, h);
+    const cx = w / 2, cy = h / 2;
+
+    // 3D projective doorway: 84 cm clear opening (X in [-42, +42]), 12 cm dark outer casing,
+    // closed light-beige double doors with 1px center seam, landscape A4 paper (29.7 x 21 cm) on floor
+    const renderDoorwayShot = (distCm: number, a4ShiftXCm: number) => {
+      const pitch = 24 * (Math.PI / 180);
+      const camH = 128;
+      const cp = Math.cos(pitch), sp = Math.sin(pitch);
+      const proj = (X: number, Y: number, Z: number): Point2D => {
+        const dy = camH - Y;
+        const yc = dy * cp - Z * sp;
+        const zc = dy * sp + Z * cp;
+        return [cx + (f * X) / zc, cy + (f * yc) / zc];
+      };
+
+      const a4Corners: [Point2D, Point2D, Point2D, Point2D] = [
+        proj(a4ShiftXCm - 14.85, 0, distCm - 2),
+        proj(a4ShiftXCm + 14.85, 0, distCm - 2),
+        proj(a4ShiftXCm + 14.85, 0, distCm - 23),
+        proj(a4ShiftXCm - 14.85, 0, distCm - 23),
+      ];
+      const doorTL = proj(-42, 200, distCm), doorTR = proj(42, 200, distCm);
+      const doorBL = proj(-42, 0, distCm), doorBR = proj(42, 0, distCm);
+      const outerTL = proj(-54, 200, distCm), outerTR = proj(54, 200, distCm);
+      const outerBL = proj(-54, 0, distCm), outerBR = proj(54, 0, distCm);
+      const seamTop = proj(0, 200, distCm), seamBot = proj(0, 0, distCm);
+
+      const inQuad = (x: number, y: number, poly: readonly Point2D[]) =>
+        poly.every(([u, v], i) => {
+          const [s, t] = poly[(i + 1) % poly.length]!;
+          return (s - u) * (y - v) - (t - v) * (x - u) >= 0;
+        });
+
+      const px = new Uint8ClampedArray(w * h * 4);
+      const floorY = (doorBL[1] + doorBR[1]) / 2;
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          let rgb: [number, number, number] = y >= floorY ? [146, 140, 132] : [206, 203, 198];
+          if (y < floorY) {
+            if (inQuad(x, y, [outerTL, outerTR, outerBR, outerBL])) rgb = [34, 34, 38];
+            if (inQuad(x, y, [doorTL, doorTR, doorBR, doorBL])) {
+              rgb = [212, 206, 192];
+              const seamX = seamTop[0] + ((y - seamTop[1]) / (seamBot[1] - seamTop[1])) * (seamBot[0] - seamTop[0]);
+              if (Math.abs(x - seamX) <= 0.8) rgb = [80, 76, 70];
+            }
+          }
+          if (inQuad(x, y, a4Corners)) rgb = [242, 243, 244];
+          px.set([...rgb, 255], 4 * (w * y + x));
+        }
+      }
+      return { px, a4Corners };
+    };
+
+    const far = renderDoorwayShot(175, 0);
+    const close = renderDoorwayShot(135, 16);
+
+    const qFar = autoDetectReferenceQuad(far.px, w, h, 'A4_PAPER', 1.0);
+    const qClose = autoDetectReferenceQuad(close.px, w, h, 'A4_PAPER', 1.0);
+    expect(qFar).not.toBeNull();
+    expect(qClose).not.toBeNull();
+
+    const spanFar = autoDetectPassageSpan(far.px, w, h, qFar!, 'A4_PAPER', 1.0);
+    const spanClose = autoDetectPassageSpan(close.px, w, h, qClose!, 'A4_PAPER', 1.0);
+    expect(spanFar).not.toBeNull();
+    expect(spanClose).not.toBeNull();
+    // Both far centered shot and close off-center shot must recover the true 84 cm inner clear opening
+    expect(Math.abs(spanFar!.spanCm - 84)).toBeLessThan(4.5);
+    expect(Math.abs(spanClose!.spanCm - 84)).toBeLessThan(4.5);
+    expect(Math.abs(spanFar!.spanCm - spanClose!.spanCm)).toBeLessThan(3.5);
+
+    // Open blank floor without vertical doorway jambs -> must cleanly return null (falls back to manual align)
+    const blank = new Uint8ClampedArray(w * h * 4);
+    for (let i = 0; i < blank.length; i += 4) {
+      blank[i] = 150; blank[i + 1] = 146; blank[i + 2] = 140; blank[i + 3] = 255;
+    }
+    expect(autoDetectPassageSpan(blank, w, h, qFar!, 'A4_PAPER', 1.0)).toBeNull();
   });
 });

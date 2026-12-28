@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import {
+  autoDetectPassageSpan,
   autoDetectReferenceQuad,
   calibrateFloorPhoto,
   findCalibrationSample,
@@ -145,6 +146,7 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
   const [customZoomText, setCustomZoomText] = useState<string>('0.6');
   const [isCustomPhoto, setIsCustomPhoto] = useState<boolean>(false);
   const [hasDraggedEndpoint, setHasDraggedEndpoint] = useState<boolean>(false);
+  const [autoJambSnapped, setAutoJambSnapped] = useState<boolean>(false);
   const [measureSecondary, setMeasureSecondary] = useState<boolean>(true);
 
   const sceneCfg = getSceneConfig(targetScene);
@@ -203,6 +205,7 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
     setRefType('A4_PAPER');
     setIsCustomPhoto(false);
     setHasDraggedEndpoint(false);
+    setAutoJambSnapped(false);
     setMeasureSecondary(Boolean(getSceneConfig(initialSceneId).secondaryLabelZh));
   }, [open, initialSceneId]);
 
@@ -302,25 +305,51 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
     if (detected) {
       setRefCorners(detected);
       setDetectInfo({ state: 'AUTO_OK', ms: elapsed });
-      // For newly uploaded photos, align measurement line Y to the detected paper's floor depth (minimizing
-      // perspective error), while keeping X centered symmetrically in the doorway frame [0.22W .. 0.78W]
-      // instead of centering on an off-center paper (which could overshoot onto outer walls!).
+      // For newly uploaded photos, automatically snap onto inner doorway/elevator jambs when present
+      // (eliminating shooting-distance drift from a fixed default bar); otherwise align Y to paper depth
+      // and explicitly mark the caliper as awaiting user endpoint alignment.
       if (isCustomPhoto && autoAlignedUploadSeqRef.current !== imageLoadSeq) {
         autoAlignedUploadSeqRef.current = imageLoadSeq;
-        const rcy = (detected[0][1] + detected[1][1] + detected[2][1] + detected[3][1]) / 4;
-        const lineY = Math.max(canvas.height * 0.32, Math.min(canvas.height * 0.9, rcy));
-        const xLeft = canvas.width * 0.22;
-        const xRight = canvas.width * 0.78;
-        setPrimarySeg([
-          [Math.round(xLeft), Math.round(lineY)],
-          [Math.round(xRight), Math.round(lineY)],
-        ]);
-        if (sceneCfg.secondaryLabelZh && measureSecondary) {
-          const midX = Math.round(canvas.width * 0.5);
-          setSecondarySeg([
-            [midX, Math.round(lineY)],
-            [midX, Math.round(Math.max(canvas.height * 0.28, lineY - canvas.height * 0.14))],
+        const allowAutoJamb = targetScene === 'DOORWAY' || targetScene === 'ELEVATOR';
+        const autoSpan = allowAutoJamb
+          ? autoDetectPassageSpan(
+              imgData.data,
+              canvas.width,
+              canvas.height,
+              detected,
+              refType,
+              zoomFactor,
+            )
+          : null;
+
+        if (autoSpan) {
+          setPrimarySeg(autoSpan.segment);
+          setAutoJambSnapped(true);
+          if (sceneCfg.secondaryLabelZh && measureSecondary) {
+            const midX = Math.round((autoSpan.segment[0][0] + autoSpan.segment[1][0]) / 2);
+            const lineY = Math.round((autoSpan.segment[0][1] + autoSpan.segment[1][1]) / 2);
+            setSecondarySeg([
+              [midX, lineY],
+              [midX, Math.round(Math.max(canvas.height * 0.28, lineY - canvas.height * 0.14))],
+            ]);
+          }
+        } else {
+          setAutoJambSnapped(false);
+          const rcy = (detected[0][1] + detected[1][1] + detected[2][1] + detected[3][1]) / 4;
+          const lineY = Math.max(canvas.height * 0.32, Math.min(canvas.height * 0.9, rcy));
+          const xLeft = canvas.width * 0.22;
+          const xRight = canvas.width * 0.78;
+          setPrimarySeg([
+            [Math.round(xLeft), Math.round(lineY)],
+            [Math.round(xRight), Math.round(lineY)],
           ]);
+          if (sceneCfg.secondaryLabelZh && measureSecondary) {
+            const midX = Math.round(canvas.width * 0.5);
+            setSecondarySeg([
+              [midX, Math.round(lineY)],
+              [midX, Math.round(Math.max(canvas.height * 0.28, lineY - canvas.height * 0.14))],
+            ]);
+          }
         }
       }
     } else if (!isCustomPhoto && activeSample.defaultRefCornersPx) {
@@ -328,6 +357,7 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
       setDetectInfo({ state: 'AUTO_OK', ms: elapsed });
     } else {
       setRefCorners(null);
+      setAutoJambSnapped(false);
       setDetectInfo({ state: 'NOT_FOUND', ms: elapsed });
     }
   }, [
@@ -335,6 +365,7 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
     refType,
     zoomFactor,
     isCustomPhoto,
+    targetScene,
     activeSample,
     imgSize.w,
     imgSize.h,
@@ -494,6 +525,7 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
       const nextMeasureSecondary = sceneCfg.defaultSecondaryOnUpload;
       setIsCustomPhoto(true);
       setHasDraggedEndpoint(false);
+      setAutoJambSnapped(false);
       setMeasureSecondary(nextMeasureSecondary);
       setImageUrl(finalUrl);
       setImgSize({ w, h });
@@ -523,6 +555,7 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
   const handleRestoreSample = () => {
     setIsCustomPhoto(false);
     setHasDraggedEndpoint(false);
+    setAutoJambSnapped(false);
     setMeasureSecondary(Boolean(sceneCfg.secondaryLabelZh));
   };
 
@@ -534,7 +567,9 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
     detectInfo.state === 'AUTO_OK' &&
     calibration.status === 'REJECTED_TOO_SMALL' &&
     calibration.primarySpanCm !== null;
-  const canApply = isCalibrated || isCoarseNoRef;
+  const needsEndpointAlign =
+    isCustomPhoto && isCalibrated && !autoJambSnapped && !hasDraggedEndpoint;
+  const canApply = (isCalibrated && !needsEndpointAlign) || isCoarseNoRef;
   const fullLintelVisible =
     isCalibrated &&
     calibration.estimatedVerticalHeightCm !== null &&
@@ -566,12 +601,50 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
       : sceneCfg.primaryLabelZh;
 
   const renderResultCard = () => {
+    if (needsEndpointAlign) {
+      return (
+        <div className="rounded-[var(--radius-card)] border border-[#D8C5A0] bg-[#FBF6EA] p-3.5">
+          <div className="flex items-center justify-between gap-2">
+            <Badge tone="warn" className="font-semibold">
+              比例尺已锁定 · 请先对齐两端点
+            </Badge>
+            <span className="font-mono-tech text-[11.5px] text-[#786545]">
+              {zoomFactor.toFixed(1)}× · 约{' '}
+              {Math.round(calibration.effectiveFocal35mm ?? 26 * zoomFactor)}mm
+            </span>
+          </div>
+
+          <div className="mt-2.5 space-y-2">
+            <div className="flex items-baseline justify-between border-b border-[#E7D8BA] pb-1.5">
+              <span className="text-[12.5px] text-[#5C5E55]">当前标尺跨度（未对齐）</span>
+              <span className="font-mono-tech text-[20px] font-semibold text-[#6E5425]">
+                {calibration.primarySpanCm?.toFixed(1)} cm
+              </span>
+            </div>
+            <p className="m-0 text-[12px] leading-snug text-[#5C4924]">
+              已通过 {refLabelShort} 锁定地面比例尺；请拖动图中<strong>左右两个圆点</strong>精准贴齐「
+              {sceneCfg.primaryLabelZh}」两侧内边缘，再填入实测尺寸。
+            </p>
+            <Button
+              variant="secondary"
+              size="xs"
+              onClick={() => setHasDraggedEndpoint(true)}
+            >
+              当前圆点已对齐，直接确认 {calibration.primarySpanCm?.toFixed(1)} cm
+            </Button>
+          </div>
+        </div>
+      );
+    }
+
     if (isCalibrated) {
       return (
         <div className="rounded-[var(--radius-card)] border border-[#23533A]/35 bg-[#EDF4EF] p-3.5">
           <div className="flex items-center justify-between gap-2">
             <Badge tone="pass" className="font-semibold">
-              自动识别通过
+              {isCustomPhoto && autoJambSnapped && !hasDraggedEndpoint
+                ? '已识别比例尺并初对齐门框'
+                : '自动识别通过'}
             </Badge>
             <span className="font-mono-tech text-[11.5px] text-[#5C5E55]">
               {zoomFactor.toFixed(1)}× · 约{' '}
@@ -898,13 +971,30 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
                   </div>
                 </div>
 
-                {/* Clear step-2 endpoint drag prompt immediately after auto-detecting a reference on a real photo */}
+                {/* Clear step-2 endpoint prompt on uploaded photos */}
                 {isCustomPhoto && detectInfo.state === 'AUTO_OK' && !hasDraggedEndpoint && (
-                  <div className="flex items-center gap-2 rounded-[var(--radius-md)] border border-[#7C5D43]/35 bg-[#FBF6EA] px-3 py-2 text-[12px] font-medium text-[#5C4422]">
-                    <MoveHorizontal className="h-4 w-4 shrink-0 text-[#7C5D43]" aria-hidden="true" />
+                  <div
+                    className={`flex items-center gap-2 rounded-[var(--radius-md)] border px-3 py-2 text-[12px] font-medium ${
+                      autoJambSnapped
+                        ? 'border-[#23533A]/30 bg-[#EDF4EF] text-[#1F4A33]'
+                        : 'border-[#B07219]/45 bg-[#FBF6EA] text-[#5C4422]'
+                    }`}
+                  >
+                    <MoveHorizontal
+                      className={`h-4 w-4 shrink-0 ${autoJambSnapped ? 'text-[#23533A]' : 'text-[#B07219]'}`}
+                      aria-hidden="true"
+                    />
                     <span>
-                      系统已自动标定地面比例尺，请拖动图中<strong>左右两个圆点</strong>对齐「
-                      {sceneCfg.primaryLabelZh}」两侧内边缘。
+                      {autoJambSnapped ? (
+                        <>
+                          已自动标定地面比例尺并初对齐门框内边，可拖动<strong>左右圆点</strong>微调。
+                        </>
+                      ) : (
+                        <>
+                          地面比例尺已锁定，请先拖动图中<strong>左右两个圆点</strong>对齐「
+                          {sceneCfg.primaryLabelZh}」两侧内边缘。
+                        </>
+                      )}
                     </span>
                   </div>
                 )}
@@ -971,10 +1061,12 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
                         y1={primarySeg[0][1]}
                         x2={primarySeg[1][0]}
                         y2={primarySeg[1][1]}
-                        stroke={isCoarseNoRef ? '#B07219' : '#7C5D43'}
+                        stroke={isCoarseNoRef || needsEndpointAlign ? '#B07219' : '#7C5D43'}
                         strokeWidth={5 * uiScale}
                         strokeDasharray={
-                          isCoarseNoRef ? `${14 * uiScale} ${8 * uiScale}` : undefined
+                          isCoarseNoRef || needsEndpointAlign
+                            ? `${14 * uiScale} ${8 * uiScale}`
+                            : undefined
                         }
                       />
                       {primarySeg.map((pt, idx) => (
@@ -1030,35 +1122,38 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
                         x={Math.max(
                           12 * uiScale,
                           Math.min(
-                            imgSize.w - 284 * uiScale,
-                            (primarySeg[0][0] + primarySeg[1][0]) / 2 - 136 * uiScale,
+                            imgSize.w - 304 * uiScale,
+                            (primarySeg[0][0] + primarySeg[1][0]) / 2 - 146 * uiScale,
                           ),
                         )}
-                        y={(primarySeg[0][1] + primarySeg[1][1]) / 2 - 62 * uiScale}
-                        width={272 * uiScale}
+                        y={(primarySeg[0][1] + primarySeg[1][1]) / 2 - 68 * uiScale}
+                        width={292 * uiScale}
                         height={42 * uiScale}
                         rx={8 * uiScale}
-                        fill="#1F2A22"
+                        fill={needsEndpointAlign ? '#8A5A12' : '#1F2A22'}
                       />
                       <text
                         x={Math.max(
-                          148 * uiScale,
+                          158 * uiScale,
                           Math.min(
-                            imgSize.w - 148 * uiScale,
+                            imgSize.w - 158 * uiScale,
                             (primarySeg[0][0] + primarySeg[1][0]) / 2,
                           ),
                         )}
-                        y={(primarySeg[0][1] + primarySeg[1][1]) / 2 - 32 * uiScale}
+                        y={(primarySeg[0][1] + primarySeg[1][1]) / 2 - 38 * uiScale}
                         textAnchor="middle"
                         fill="#FFFDF7"
-                        fontSize={23 * uiScale}
+                        fontSize={22 * uiScale}
                         fontFamily="var(--sans)"
                         fontWeight="600"
                       >
-                        {sceneCfg.primaryLabelZh.replace(/^最窄/, '')}{' '}
-                        {calibration.primarySpanCm
-                          ? `${isCoarseNoRef ? '约' : ''}${calibration.primarySpanCm.toFixed(1)}cm`
-                          : '--'}
+                        {needsEndpointAlign
+                          ? '请拖动两端对齐门框内边'
+                          : `${sceneCfg.primaryLabelZh.replace(/^最窄/, '')} ${
+                              calibration.primarySpanCm
+                                ? `${isCoarseNoRef ? '约' : ''}${calibration.primarySpanCm.toFixed(1)}cm`
+                                : '--'
+                            }`}
                       </text>
                     </g>
 
@@ -1224,11 +1319,13 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
             >
               <Check className="h-4 w-4" aria-hidden="true" />
               <span>
-                {isCoarseNoRef
-                  ? `按参考值填入「${sceneCfg.labelZh}」`
-                  : calibration.primarySpanCm
-                    ? `填入「${sceneCfg.labelZh}」${calibration.primarySpanCm.toFixed(1)} cm`
-                    : `填入「${sceneCfg.labelZh}」`}
+                {needsEndpointAlign
+                  ? '请先拖动图中圆点对齐边缘'
+                  : isCoarseNoRef
+                    ? `按参考值填入「${sceneCfg.labelZh}」`
+                    : calibration.primarySpanCm
+                      ? `填入「${sceneCfg.labelZh}」${calibration.primarySpanCm.toFixed(1)} cm`
+                      : `填入「${sceneCfg.labelZh}」`}
               </span>
             </Button>
           </div>
