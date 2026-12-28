@@ -72,6 +72,28 @@ describe('参照物平面标定', () => {
     expect(result.primarySpanCm).toBeCloseTo(60, 6);
     expect(result.estimatedVerticalHeightCm).toBeCloseTo(205, 6);
   });
+
+  it('A4 纸靠门一侧摆放含观测微噪声时，6-DoF 刚性平面细化消除单向长外推偏置（实拍 80 cm 客梯门验证）', () => {
+    const result = calibrateFloorPhoto({
+      sceneType: 'ELEVATOR_FLOOR',
+      refType: 'A4_PAPER',
+      imageWidthPx: 1500,
+      imageHeightPx: 2000,
+      refCornersPx: [
+        [776.313, 1676.481],
+        [1026.019, 1687.811],
+        [1055.178, 1871.597],
+        [774.410, 1855.291],
+      ],
+      primarySegmentPx: [[357, 1655], [1029.5, 1683]],
+      secondarySegmentPx: [[333, 1700], [279, 1875]],
+      focal35mmEquiv: 26,
+    });
+    expect(result.status).toBe('CALIBRATED');
+    // 卷尺实测 80.0 cm；纯 8-DoF DLT 偏高至 82.6 cm，6-DoF 刚性细化后应收敛至 80.0 ± 0.5 cm
+    expect(Math.abs(result.primarySpanCm! - 80)).toBeLessThan(0.5);
+    expect(result.conservativePrimaryCm!).toBeLessThan(80);
+  });
 });
 
 describe('局部框选四角', () => {

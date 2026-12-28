@@ -91,8 +91,9 @@ function reference(input: PhotoCalibrationInput, q: Quad) {
   const dst: Quad = [[0, 0], [width, 0], [width, height], [0, height]];
   const ratio = width / height;
   const metricF2 = (ratio ** 2 * (b * b + e * e) - a * a - d * d) / (g * g - ratio ** 2 * h * h);
-  const fitF = !input.focal35mmEquiv && metricF2 > 0.1 * f0 ** 2 && metricF2 < 25 * f0 ** 2 ? Math.sqrt(metricF2) : f;
-  return { dst, H, cx, cy, fitF, f0 };
+  const metricF = metricF2 > 0.1 * f0 ** 2 && metricF2 < 25 * f0 ** 2 ? Math.sqrt(metricF2) : null;
+  const fitF = !input.focal35mmEquiv && metricF ? metricF : f;
+  return { dst, H, cx, cy, fitF, f0, metricF };
 }
 
 function verticalHeight(input: PhotoCalibrationInput, q: Quad, ref: ReturnType<typeof reference>) {
@@ -132,6 +133,99 @@ function jitter(q: Quad, axis: number, delta: number, J: Matrix | null): Quad {
   return [shift(0), shift(1), shift(2), shift(3)];
 }
 
+function rodrigues(wx: number, wy: number, wz: number): number[][] {
+  const theta = Math.hypot(wx, wy, wz);
+  if (theta < 1e-12) return [[1, -wz, wy], [wz, 1, -wx], [-wy, wx, 1]];
+  const kx = wx / theta, ky = wy / theta, kz = wz / theta;
+  const c = Math.cos(theta), s = Math.sin(theta), v = 1 - c;
+  return [
+    [c + kx * kx * v, kx * ky * v - kz * s, kx * kz * v + ky * s],
+    [ky * kx * v + kz * s, c + ky * ky * v, ky * kz * v - kx * s],
+    [kz * kx * v - ky * s, kz * ky * v + kx * s, c + kz * kz * v],
+  ];
+}
+
+// 消除靠边放置与角点微噪声引入的非物理剪切，将四角投影到 SE(3) 刚性矩形流形。
+function refineRigidQuad(q: Quad, ref: ReturnType<typeof reference>, scale: number): Quad {
+  const f = ref.metricF;
+  if (!f) return q;
+  try {
+    const { dst, cx, cy } = ref;
+    const H = solvePlanarHomography(dst, q);
+    let h1 = [(H[0][0] - cx * H[2][0]) / f, (H[1][0] - cy * H[2][0]) / f, H[2][0]];
+    let h2 = [(H[0][1] - cx * H[2][1]) / f, (H[1][1] - cy * H[2][1]) / f, H[2][1]];
+    let h3 = [(H[0][2] - cx * H[2][2]) / f, (H[1][2] - cy * H[2][2]) / f, H[2][2]];
+    const xc = dst.reduce((s, p) => s + p[0], 0) / 4, yc = dst.reduce((s, p) => s + p[1], 0) / 4;
+    if (h1[2] * xc + h2[2] * yc + h3[2] < 0) {
+      h1 = h1.map(v => -v); h2 = h2.map(v => -v); h3 = h3.map(v => -v);
+    }
+    const n1 = Math.hypot(...h1), n2 = Math.hypot(...h2);
+    let t = h3.map(v => v * 2 / (n1 + n2));
+    const a = h1.map(v => v / n1), b = h2.map(v => v / n2);
+    const add = a.map((v, i) => v + b[i]), sub = a.map((v, i) => v - b[i]);
+    const na = Math.hypot(...add), ns = Math.hypot(...sub);
+    if (na < 1e-9 || ns < 1e-9) return q;
+    const e1 = add.map(v => v / na), e2 = sub.map(v => v / ns);
+    const r1 = e1.map((v, i) => (v + e2[i]) / Math.SQRT2);
+    const r2 = e1.map((v, i) => (v - e2[i]) / Math.SQRT2);
+    const r3 = [r1[1] * r2[2] - r1[2] * r2[1], r1[2] * r2[0] - r1[0] * r2[2], r1[0] * r2[1] - r1[1] * r2[0]];
+    let R = [[r1[0], r2[0], r3[0]], [r1[1], r2[1], r3[1]], [r1[2], r2[2], r3[2]]];
+    const project = (Rm: number[][], tv: number[]) => {
+      const pts: Point2D[] = [];
+      let err2 = 0;
+      for (let i = 0; i < 4; i++) {
+        const [ox, oy] = dst[i];
+        const X = Rm[0][0] * ox + Rm[0][1] * oy + tv[0];
+        const Y = Rm[1][0] * ox + Rm[1][1] * oy + tv[1];
+        const Z = Rm[2][0] * ox + Rm[2][1] * oy + tv[2];
+        if (!(Z > 1e-6)) return null;
+        const u = cx + f * X / Z, v = cy + f * Y / Z;
+        pts.push([u, v]);
+        err2 += (q[i][0] - u) ** 2 + (q[i][1] - v) ** 2;
+      }
+      return { quad: [pts[0], pts[1], pts[2], pts[3]] as Quad, err2 };
+    };
+    let cur = project(R, t), lambda = 1e-3;
+    if (!cur) return q;
+    for (let iter = 0; iter < 15; iter++) {
+      const A = Array.from({ length: 6 }, () => new Array<number>(7).fill(0));
+      for (let i = 0; i < 4; i++) {
+        const [ox, oy] = dst[i];
+        const X = R[0][0] * ox + R[0][1] * oy + t[0];
+        const Y = R[1][0] * ox + R[1][1] * oy + t[1];
+        const Z = R[2][0] * ox + R[2][1] * oy + t[2];
+        const x = X / Z, y = Y / Z, iz = 1 / Z;
+        const ru = q[i][0] - (cx + f * x), rv = q[i][1] - (cy + f * y);
+        const ju = [-f * x * y, f * (1 + x * x), -f * y, f * iz, 0, -f * x * iz];
+        const jv = [-f * (1 + y * y), f * x * y, f * x, 0, f * iz, -f * y * iz];
+        for (let r = 0; r < 6; r++) {
+          A[r][6] += ju[r] * ru + jv[r] * rv;
+          for (let c = 0; c < 6; c++) A[r][c] += ju[r] * ju[c] + jv[r] * jv[c];
+        }
+      }
+      for (let r = 0; r < 6; r++) A[r][r] += lambda * Math.max(1, A[r][r]);
+      let step: number[];
+      try { step = solve(A); } catch { lambda *= 10; continue; }
+      const dR = rodrigues(step[0], step[1], step[2]);
+      const nextR = multiply(dR, R);
+      const nextT = [0, 1, 2].map(r => dR[r][0] * t[0] + dR[r][1] * t[1] + dR[r][2] * t[2] + step[3 + r]);
+      const cand = project(nextR, nextT);
+      if (cand && cand.err2 < cur.err2) {
+        const gain = cur.err2 - cand.err2;
+        R = nextR; t = nextT; cur = cand;
+        lambda = Math.max(1e-7, lambda * 0.3);
+        if (gain < 1e-12) break;
+      } else lambda *= 5;
+    }
+    const rmsPx = Math.sqrt(cur.err2 / 4);
+    if (rmsPx > 1.5 * scale || cur.quad.some((p, i) => distance(p, q[i]) > 3 * scale)) return q;
+    normalize(cur.quad);
+    return cur.quad;
+  } catch {
+    return q;
+  }
+}
+
 export function calibrateFloorPhoto(input: PhotoCalibrationInput): PhotoCalibrationResult {
   const { refCornersPx: q, primarySegmentPx, secondarySegmentPx, imageWidthPx, imageHeightPx } = input;
   let minRefEdgePx = 0;
@@ -147,15 +241,16 @@ export function calibrateFloorPhoto(input: PhotoCalibrationInput): PhotoCalibrat
     minRefEdgePx = Math.min(...q.map((p, i) => distance(p, q[(i + 1) % 4])));
     if (minRefEdgePx < 18 * scale) return reject('REJECTED_TOO_SMALL', '参照物短边像素不足，请靠近后重拍。');
     const ref = reference(input, q);
-    const J = input.refType === 'ID1_ACCESS_CARD' ? rigidJacobian(q, ref) : null;
+    const activeQ = refineRigidQuad(q, ref, scale);
+    const J = input.refType === 'ID1_ACCESS_CARD' ? rigidJacobian(activeQ, ref) : null;
     const measure = (points: Quad) => {
       const H = solvePlanarHomography(points, ref.dst);
       return [span(H, primarySegmentPx), secondarySegmentPx ? span(H, secondarySegmentPx) : null,
         verticalHeight(input, points, ref)] as const;
     };
-    const base = measure(q), errors = [0, 0, 0];
+    const base = measure(activeQ), errors = [0, 0, 0];
     for (let i = 0; i < 8; i++) for (const delta of [-1.5, 1.5]) {
-      const perturbed = measure(jitter(q, i, delta, J));
+      const perturbed = measure(jitter(activeQ, i, delta, J));
       base.forEach((v, j) => {
         if (v !== null) errors[j] = Math.max(errors[j], Math.abs((perturbed[j] ?? 0) - v));
       });
