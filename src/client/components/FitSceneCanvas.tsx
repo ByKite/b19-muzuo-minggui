@@ -44,6 +44,32 @@ const SCENE_GUIDE_SUBTITLE: Record<SceneId, string> = {
   STAIR: '量上下梯宽、垂直净空与平台宽深',
 };
 
+const STAIR_IMAGE_BY_TURN: Record<RouteMeasurements['stair']['turnType'], string> = {
+  STRAIGHT: '/assets/fit-scenes/stair-straight.webp',
+  QUARTER_90: '/assets/fit-scenes/stair.webp',
+  HALF_180: '/assets/fit-scenes/stair-180.webp',
+};
+
+const STAIR_SUBTITLE_BY_TURN: Record<RouteMeasurements['stair']['turnType'], string> = {
+  STRAIGHT: '直跑无转弯 · 量上下梯宽、垂直净空与中间平台',
+  QUARTER_90: '90° 直角转弯 · 量上下梯宽、垂直净空与转角平台宽深',
+  HALF_180: '180° 折返平台 · 量上下梯宽、垂直净空与折返平台宽深',
+};
+
+function getSceneImagePath(sceneId: SceneId, measurements: RouteMeasurements): string {
+  if (sceneId === 'STAIR') {
+    return STAIR_IMAGE_BY_TURN[measurements.stair.turnType];
+  }
+  return SCENE_IMAGE_PATH[sceneId];
+}
+
+function getSceneGuideSubtitle(sceneId: SceneId, measurements: RouteMeasurements): string {
+  if (sceneId === 'STAIR') {
+    return STAIR_SUBTITLE_BY_TURN[measurements.stair.turnType];
+  }
+  return SCENE_GUIDE_SUBTITLE[sceneId];
+}
+
 function statusStroke(status: StageCheckResult['status']) {
   if (status === 'BLOCKED') return BLOCK_COLOR;
   if (status === 'REVIEW' || status === 'TIGHT') return WARN_COLOR;
@@ -565,7 +591,151 @@ function buildPhotoCallouts(
         },
       ];
 
-    case 'STAIR':
+    case 'STAIR': {
+      const turnType = measurements.stair.turnType;
+      if (turnType === 'STRAIGHT') {
+        return [
+          {
+            fieldKey: 'stair.lowerWidthCm',
+            indexNum: '1',
+            shortLabel: '下梯段宽',
+            valueCm: measurements.stair.lowerWidthCm.valueCm,
+            x1: 132,
+            y1: 296,
+            x2: 172,
+            y2: 314,
+            badgeX: 256,
+            badgeY: 326,
+            leader: true,
+          },
+          {
+            fieldKey: 'stair.upperWidthCm',
+            indexNum: '2',
+            shortLabel: '上梯段宽',
+            valueCm: measurements.stair.upperWidthCm.valueCm,
+            x1: 422,
+            y1: 138,
+            x2: 464,
+            y2: 147,
+            badgeX: 488,
+            badgeY: 224,
+            leader: true,
+          },
+          {
+            fieldKey: 'stair.headroomCm',
+            indexNum: '3',
+            shortLabel: '垂直净空',
+            valueCm: measurements.stair.headroomCm.valueCm,
+            x1: 212,
+            y1: 126,
+            x2: 212,
+            y2: 248,
+            badgeX: 116,
+            badgeY: 184,
+            leader: true,
+          },
+          {
+            fieldKey: 'stair.landingWidthCm',
+            indexNum: '4',
+            shortLabel: '平台宽',
+            valueCm: measurements.stair.landingWidthCm.valueCm,
+            x1: 279,
+            y1: 229,
+            x2: 377,
+            y2: 226,
+            badgeX: 354,
+            badgeY: 276,
+            leader: true,
+          },
+          {
+            fieldKey: 'stair.landingDepthCm',
+            indexNum: '5',
+            shortLabel: '平台深',
+            valueCm: measurements.stair.landingDepthCm.valueCm,
+            x1: 240,
+            y1: 215,
+            x2: 278,
+            y2: 229,
+            badgeX: 326,
+            badgeY: 126,
+            leader: true,
+          },
+        ];
+      }
+
+      if (turnType === 'HALF_180') {
+        return [
+          {
+            fieldKey: 'stair.lowerWidthCm',
+            indexNum: '1',
+            shortLabel: '下梯段宽',
+            valueCm: measurements.stair.lowerWidthCm.valueCm,
+            x1: 266,
+            y1: 286,
+            x2: 271,
+            y2: 344,
+            badgeX: 350,
+            badgeY: 368,
+            leader: true,
+          },
+          {
+            fieldKey: 'stair.upperWidthCm',
+            indexNum: '2',
+            shortLabel: '上梯段宽',
+            valueCm: measurements.stair.upperWidthCm.valueCm,
+            x1: 288,
+            y1: 126,
+            x2: 288,
+            y2: 170,
+            badgeX: 364,
+            badgeY: 66,
+            leader: true,
+          },
+          {
+            fieldKey: 'stair.headroomCm',
+            indexNum: '3',
+            shortLabel: '垂直净空',
+            valueCm: measurements.stair.headroomCm.valueCm,
+            x1: 186,
+            y1: 182,
+            x2: 186,
+            y2: 326,
+            badgeX: 106,
+            badgeY: 254,
+            leader: true,
+          },
+          {
+            fieldKey: 'stair.landingWidthCm',
+            indexNum: '4',
+            shortLabel: '平台宽',
+            valueCm: measurements.stair.landingWidthCm.valueCm,
+            x1: 468,
+            y1: 182,
+            x2: 498,
+            y2: 286,
+            badgeX: 484,
+            badgeY: 124,
+            leader: true,
+            anchor: [480, 224],
+          },
+          {
+            fieldKey: 'stair.landingDepthCm',
+            indexNum: '5',
+            shortLabel: '平台深',
+            valueCm: measurements.stair.landingDepthCm.valueCm,
+            x1: 378,
+            y1: 287,
+            x2: 535,
+            y2: 287,
+            badgeX: 484,
+            badgeY: 334,
+            leader: true,
+            anchor: [456, 287],
+          },
+        ];
+      }
+
+      // QUARTER_90 (default 90° L-turn staircase)
       return [
         {
           fieldKey: 'stair.lowerWidthCm',
@@ -634,6 +804,7 @@ function buildPhotoCallouts(
           anchor: [483, 211],
         },
       ];
+    }
   }
 }
 
@@ -706,7 +877,7 @@ export const FitSceneCanvas: React.FC<FitSceneCanvasProps> = ({
               {stage.labelZh} · 实景量尺位置
             </span>
             <span className="hidden text-[#6B6B63] sm:inline">
-              {SCENE_GUIDE_SUBTITLE[sceneId]}
+              {getSceneGuideSubtitle(sceneId, measurements)}
             </span>
           </div>
           <ModeToggle mode="GUIDE" onChange={setViewMode} cadDisabled={isUnknown} />
@@ -732,7 +903,7 @@ export const FitSceneCanvas: React.FC<FitSceneCanvasProps> = ({
             </defs>
 
             <image
-              href={SCENE_IMAGE_PATH[sceneId]}
+              href={getSceneImagePath(sceneId, measurements)}
               x={0}
               y={0}
               width={600}
