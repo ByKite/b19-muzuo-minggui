@@ -1,8 +1,10 @@
 import type {
-  BuildingPathParams, BuyerFaqStats, CalibrationSampleScene, Construction, DimensionsMm,
+  BuildingPathParams, BuyerFaqStats, CalibrationSampleScene, CatalogFields, Construction, DimensionsMm,
   FurnitureMaster, GlossaryEntry, Language, Market, MarketListing, MaterialFact, RedTeamAttackId,
-  RegionalService, ServiceZoneRule, SpecImageAsset, Species, WorkflowTicket,
+  PartId, ProductCategory, RegionalService, ServiceZoneRule, SpecImageAsset, Species, WorkflowTicket,
 } from '../types';
+
+export { applyMasterVariant, auditCatalogMaster, importClientCatalog, parseImportedCatalogJson } from './catalogImport';
 
 export const MARKETS: readonly Market[] = ['CN', 'SG', 'TH', 'MY'];
 export const MARKET_META: Record<Market, {
@@ -86,6 +88,29 @@ export const CONTROLLED_GLOSSARY: readonly GlossaryEntry[] = [
   {
     termId: 'METAL', construction: 'METAL', species: 'UNKNOWN', approvedBy: '设计部',
     zh: '金属', en: 'Metal', th: 'โลหะ', ms: 'Logam', forbiddenAliases: ['实木', 'Solid Wood'],
+  },
+  {
+    termId: 'SOLID_UNKNOWN', construction: 'SOLID_WOOD', species: 'UNKNOWN', approvedBy: '沐野11月产品册',
+    zh: '实木（木种待主创补录）', en: 'Solid Wood (Species Unconfirmed)',
+    th: 'ไม้จริง (รอยืนยันชนิดไม้)', ms: 'Kayu Padu (Spesies Belum Disahkan)', forbiddenAliases: [],
+  },
+  {
+    termId: 'FABRIC', construction: 'FABRIC', species: 'OTHER', approvedBy: '沐野11月产品册',
+    zh: '麻布/棉麻', en: 'Linen or Cotton-Linen Fabric', th: 'ผ้าลินินหรือผ้าฝ้ายผสมลินิน',
+    ms: 'Fabrik Linen atau Campuran Kapas dan Linen', forbiddenAliases: ['全真皮', 'Full Leather'],
+  },
+  {
+    termId: 'RATTAN', construction: 'RATTAN', species: 'OTHER', approvedBy: '沐野11月产品册',
+    zh: '藤编', en: 'Woven Rattan', th: 'หวายสาน', ms: 'Anyaman Rotan', forbiddenAliases: [],
+  },
+  {
+    termId: 'STONE', construction: 'STONE', species: 'OTHER', approvedBy: '沐野11月产品册',
+    zh: '天然石材', en: 'Natural Stone', th: 'หินธรรมชาติ', ms: 'Batu Semula Jadi', forbiddenAliases: [],
+  },
+  {
+    termId: 'GLASS', construction: 'GLASS', species: 'OTHER', approvedBy: '沐野11月产品册',
+    zh: '超白艺术玻璃', en: 'Ultra-Clear Art Glass', th: 'กระจกศิลป์ใสพิเศษ',
+    ms: 'Kaca Seni Ultra Jernih', forbiddenAliases: [],
   },
 ];
 
@@ -188,7 +213,12 @@ export function axes(d: DimensionsMm): [number, number, number] {
   return [d.lengthMm, d.widthMm, d.heightMm];
 }
 
-function material(
+const partLabels: Record<PartId, string> = {
+  TOP: '桌面', LEGS: '桌腿', MAIN: '主体', FRAME: '框架', UPHOLSTERY: '软包',
+  CARCASS: '柜体', DOOR_PANEL: '门板', BACK_PANEL: '背板',
+};
+
+export function material(
   sku: string,
   partId: MaterialFact['partId'],
   construction: Construction,
@@ -197,11 +227,11 @@ function material(
   const resolvedSpecies: Species =
     species ?? (construction === 'UNKNOWN' ? 'UNKNOWN' : construction === 'LEATHER_MIX' ? 'OTHER' : 'OAK');
   return {
-    partId, partLabelZh: partId === 'TOP' ? '桌面' : '桌腿',
+    partId, partLabelZh: partLabels[partId],
     layer: construction === 'WOOD_VENEER' ? 'SURFACE' : 'WHOLE', construction,
     species: resolvedSpecies, singleSlab: null,
     evidence: { id: `${sku}-${partId}-${construction}`, approvedBy: 'DESIGNER',
-      sourceDoc: construction === 'UNKNOWN' ? '待设计师核准' : `${sku} 用料表 · ${partId === 'TOP' ? '桌面' : '桌腿'}` },
+      sourceDoc: construction === 'UNKNOWN' ? '待设计师核准' : `${sku} 用料表 · ${partLabels[partId]}` },
   };
 }
 
@@ -318,7 +348,7 @@ export function applySingaporeServiceStage(
   };
 }
 
-function regionalService(sku: string, market: Market): RegionalService {
+export function regionalService(sku: string, market: Market): RegionalService {
   const pending = market === 'TH' || market === 'MY';
   function zone(zoneId: string, labelZh: string, labelLocal: string, confirmed = true): ServiceZoneRule {
     return {
@@ -381,13 +411,46 @@ export function glossaryTerm(
   );
 }
 
+const categoryWords: Record<ProductCategory, Record<Market, string>> = {
+  TABLE: { CN: '桌', SG: 'Table', TH: 'โต๊ะ', MY: 'Meja' },
+  CHAIR: { CN: '椅', SG: 'Chair', TH: 'เก้าอี้', MY: 'Kerusi' },
+  STOOL: { CN: '凳', SG: 'Stool', TH: 'เก้าอี้สตูล', MY: 'Bangku' },
+  SIDE_TABLE: { CN: '边几', SG: 'Side Table', TH: 'โต๊ะข้าง', MY: 'Meja Sisi' },
+  SOFA: { CN: '沙发', SG: 'Sofa', TH: 'โซฟา', MY: 'Sofa' },
+  BED: { CN: '床', SG: 'Bed', TH: 'เตียง', MY: 'Katil' },
+  CABINET: { CN: '柜架', SG: 'Cabinet', TH: 'ตู้', MY: 'Kabinet' },
+  ACCESSORY: { CN: '摆件', SG: 'Home Accessory', TH: 'ของตกแต่งบ้าน', MY: 'Aksesori Rumah' },
+  CUSTOM_DOOR: { CN: '定制门', SG: 'Custom Door', TH: 'ประตูสั่งทำ', MY: 'Pintu Tempahan' },
+  CUSTOM_CABINET: { CN: '定制柜', SG: 'Custom Cabinet', TH: 'ตู้สั่งทำ', MY: 'Kabinet Tempahan' },
+};
+const diningTable = { CN: '餐桌', SG: 'Dining Table', TH: 'โต๊ะอาหาร', MY: 'Meja Makan' };
+const partWords: Record<PartId, Record<'SG' | 'TH' | 'MY', string>> = {
+  TOP: { SG: 'Top', TH: 'หน้าโต๊ะ', MY: 'Permukaan' },
+  LEGS: { SG: 'Legs', TH: 'ขาโต๊ะ', MY: 'Kaki' },
+  MAIN: { SG: 'Main Body', TH: 'ตัวหลัก', MY: 'Badan Utama' },
+  FRAME: { SG: 'Frame', TH: 'โครง', MY: 'Rangka' },
+  UPHOLSTERY: { SG: 'Upholstery', TH: 'วัสดุหุ้ม', MY: 'Upholsteri' },
+  CARCASS: { SG: 'Carcass', TH: 'ตัวตู้', MY: 'Badan Kabinet' },
+  DOOR_PANEL: { SG: 'Door Panel', TH: 'บานประตู', MY: 'Panel Pintu' },
+  BACK_PANEL: { SG: 'Back Panel', TH: 'แผ่นหลัง', MY: 'Panel Belakang' },
+};
+const cartonCountEn = (count: number) => `${count} Carton${count === 1 ? '' : 's'}`;
+
 export function draftControlledCopyLocal(master: FurnitureMaster, service: RegionalService, market: Market,
   mode: 'controlled' | 'naive-raw', glossary: readonly GlossaryEntry[] = CONTROLLED_GLOSSARY): Copy {
-  const top = master.materials.find(m => m.partId === 'TOP' && m.layer !== 'CORE');
+  const category = master.category ?? 'TABLE';
+  const isDining = category === 'TABLE' && (!master.category || /餐桌|dining table/i.test(master.designNameZh + master.designNameEn));
+  const words = isDining ? diningTable : categoryWords[category];
+  const brandZh = master.catalogAuditFlags?.some(f => f.code === 'TIER-MISSING') ? '沐野' : `沐野「${master.muyeTier}」`;
+  const top = master.materials.find(m => m.partId === 'TOP' && m.layer !== 'CORE')
+    ?? master.materials.find(m => m.layer !== 'CORE');
   const term = top && glossaryTerm(top, glossary);
   const name = term?.[({ CN: 'zh', SG: 'en', TH: 'th', MY: 'ms' } as const)[market]] ?? '';
-  const solidTop = top?.construction === 'SOLID_WOOD';
-  const dim = axes(master.finished).map(v => master.displayUnit === 'cm' ? v / 10 : v).join(' × ') + ` ${master.displayUnit}`;
+  const solidTop = top?.partId === 'TOP' && top.construction === 'SOLID_WOOD';
+  const unit = (mm: number) => master.displayUnit === 'cm' ? mm / 10 : mm;
+  const dim = (master.diameterMm && (master.shape === 'ROUND' || master.shape === 'CYLINDRICAL')
+    ? `Φ${unit(master.diameterMm)} × ${unit(master.finished.heightMm)}`
+    : axes(master.finished).map(unit).join(' × ')) + ` ${master.displayUnit}`;
   const count = master.cartons.length;
   const inquiry = needsInquiry(service);
   const install = service.installation === 'INCLUDED';
@@ -397,38 +460,59 @@ export function draftControlledCopyLocal(master: FurnitureMaster, service: Regio
   const length = master.finished.lengthMm / 10;
   const copy: Record<Market, Copy> = {
     CN: {
-      title: `沐野「${master.muyeTier}」${solidTop ? `餐桌 · 桌面：${name}` : `${name}餐桌`} ${length}`,
-      specText: `成品 ${dim} · 共 ${count} 箱`,
+      title: `${brandZh}${solidTop ? `${words.CN} · 桌面：${name}` : `${name}${words.CN}`} ${length}`,
+      specText: `成品 ${dim}${count ? ` · 共 ${count} 箱` : ''}`,
       purchaseHint: inquiry ? '请提供收货地址，先确认配送范围、运费和售后服务。'
-        : `${room ? '送货入户' : downstairs ? '仅送至楼下卸货点' : '送至门口'}，${install ? '含安装' : '安装安排请咨询客服'}。`,
-      sceneStory: master.spaceSceneZh,
+        : `${room ? '送货入户' : downstairs ? '仅送至楼下卸货点' : '送至门口'}，${install ? '含安装' : service.installation === 'NONE' ? '不含安装' : '安装安排请咨询客服'}。`,
+      sceneStory: master.spaceSceneZh.startsWith('源自《沐野产品册')
+        ? `摆放${words.CN}前请核对可用空间，并留出通行距离。` : master.spaceSceneZh,
     },
     SG: {
-      title: `MUYE ${solidTop ? `Dining Table with ${name} Top` : `${name} Dining Table`} ${length}`,
-      specText: `Assembled ${dim} · ${count} Cartons`,
+      title: `MUYE ${solidTop ? `${words.SG} with ${name} Top` : [name, words.SG].filter(Boolean).join(' ')} ${length}`,
+      specText: `Assembled ${dim}${count ? ` · ${cartonCountEn(count)}` : ''}`,
       purchaseHint: inquiry ? 'Send your postcode to check delivery fees and after-sales coverage.'
         : sgZoneAPaidInstall
           ? `${room ? 'Lift-accessible room delivery included.' : downstairs ? 'Ground-floor drop-off only.' : 'Doorstep drop-off.'} Paid assembly available by appointment in Sample Postal Zone A only.`
           : `${room ? 'Lift-accessible room delivery included.' : downstairs ? 'Ground-floor drop-off only.' : 'Doorstep drop-off.'} ${
             install ? 'Assembly included.' : service.installation === 'PAID' ? 'Paid assembly costs extra.' : 'Assembly not included.'}`,
-      sceneStory: `Allow room around the ${length} cm table to pull out a chair.`,
+      sceneStory: isDining ? `Allow room around the ${length} cm table to pull out a chair.`
+        : `Check the space for this ${words.SG.toLowerCase()} and allow room to walk around it.`,
     },
     TH: {
-      title: `MUYE โต๊ะอาหาร${solidTop ? ' หน้าโต๊ะ' : ''}${name} ${length}`, specText: `ขนาดเมื่อประกอบ ${dim} · ${count} กล่อง`,
+      title: `MUYE ${words.TH}${solidTop ? ' หน้าโต๊ะ' : ''}${name} ${length}`,
+      specText: `ขนาดเมื่อประกอบ ${dim}${count ? ` · ${count} กล่อง` : ''}`,
       purchaseHint: inquiry ? 'กรุณาแจ้งรหัสไปรษณีย์เพื่อเช็กพื้นที่และค่าขนส่ง โดยเฉพาะเขตภูเขาเชียงใหม่และเกาะนอกภูเก็ต'
         : 'กรุณานัดหมายวันจัดส่งก่อนสั่งซื้อ',
-      sceneStory: `โต๊ะยาว ${length} ซม. เผื่อพื้นที่ด้านข้างสำหรับเลื่อนเก้าอี้`,
+      sceneStory: isDining ? `โต๊ะยาว ${length} ซม. เผื่อพื้นที่ด้านข้างสำหรับเลื่อนเก้าอี้`
+        : `ตรวจสอบพื้นที่สำหรับ${words.TH}และเผื่อทางเดินรอบ ๆ`,
     },
     MY: {
-      title: `MUYE Meja Makan ${solidTop ? 'Permukaan ' : ''}${name} ${length}`, specText: `Saiz siap ${dim} · ${count} Kotak`,
+      title: `MUYE ${words.MY}${name ? ` ${solidTop ? 'Permukaan ' : ''}${name}` : ''} ${length}`,
+      specText: `Saiz siap ${dim}${count ? ` · ${count} Kotak` : ''}`,
       purchaseHint: inquiry ? 'Beri poskod untuk semakan kawasan dan caj penghantaran, terutama bagi Sabah dan Sarawak.'
         : 'Sila sahkan tarikh penghantaran sebelum memesan.',
-      sceneStory: `Sediakan ruang untuk menarik kerusi di sekeliling meja ${length} cm ini.`,
+      sceneStory: isDining ? `Sediakan ruang untuk menarik kerusi di sekeliling meja ${length} cm ini.`
+        : `Pastikan ada ruang untuk ${words.MY.toLowerCase()} ini dan laluan di sekelilingnya.`,
     },
   };
-  if (mode === 'controlled') return copy[market];
-  return { ...copy[market], title: {
-    CN: '沐野 100% 实木餐桌', SG: '100% Solid Oak Dining Table', TH: 'โต๊ะอาหารไม้โอ๊คแท้', MY: 'Meja Makan Kayu Oak Padu',
+  const base = copy[market];
+  if (mode === 'controlled') {
+    const part = top && (market === 'CN' ? top.partLabelZh : partWords[top.partId][market]);
+    const scoped = top && top.partId !== 'TOP' && name && master.materials.length > 1;
+    const estimate = master.packagingStatus && master.packagingStatus !== 'VERIFIED' ? {
+      CN: '（包装待物流复测）', SG: ' (packing unverified)', TH: ' (รอยืนยันบรรจุภัณฑ์)', MY: ' (pembungkusan belum disahkan)',
+    }[market] : '';
+    const disclosure = master.naturalDisclosureRequired ? {
+      CN: '天然纹理、结疤和色差因件而异。', SG: ' Natural grain, knots and colour vary by piece.',
+      TH: ' ลายไม้ ตาไม้ และสีธรรมชาติแตกต่างกันในแต่ละชิ้น', MY: ' Urat, mata kayu dan warna semula jadi berbeza bagi setiap unit.',
+    }[market] : '';
+    return {
+      ...base, specText: base.specText + estimate, purchaseHint: base.purchaseHint + disclosure,
+      title: scoped ? `${market === 'CN' ? brandZh : 'MUYE '}${words[market]} · ${part}: ${name} ${length}` : base.title,
+    };
+  }
+  return { ...base, title: {
+    CN: `沐野 100% 实木${words.CN}`, SG: `100% Solid Oak ${words.SG}`, TH: `${words.TH}ไม้โอ๊คแท้`, MY: `${words.MY} Kayu Oak Padu`,
   }[market], purchaseHint: {
     CN: '全国包邮，包安装', SG: 'Free delivery and free assembly', TH: 'ส่งฟรีทั่วไทย', MY: 'Penghantaran percuma',
   }[market] };
@@ -441,14 +525,17 @@ export function cleanListing(master: FurnitureMaster, service: RegionalService, 
   const { market, ruleId } = service;
   const count = master.cartons.length;
   const specImage: SpecImageAsset = {
-    assetId: `${ruleId}-spec`, revision: assetRevision, labelZh: `规格图 · ${count} 箱`,
-    observedCartonCount: count, observedRawText: `${count} Cartons / 共 ${count} 箱`,
+    assetId: `${ruleId}-spec`, revision: assetRevision, labelZh: count ? `规格图 · ${count} 箱` : '规格图 · 箱数待核',
+    observedCartonCount: count, observedRawText: count ? `${cartonCountEn(count)} / 共 ${count} 箱` : 'Carton count pending / 箱数待核',
     observedDimensionText: `${axes(master.finished).map(n => n / 10).join(' × ')} cm`,
     conflictRegion: null, source: 'SVG_LAYER',
   };
+  const copy = draftControlledCopyLocal(master, service, market, 'controlled');
+  const conflictingName = market === 'SG' && master.catalogAuditFlags?.some(f =>
+    f.code === 'MAT-03' && f.severity === 'BLOCK' && f.field === 'designNameEn');
   return {
     pageId: `${ruleId}-page`, sku: master.sku, market, ruleId, language: MARKET_META[market].language, revision,
-    ...draftControlledCopyLocal(master, service, market, 'controlled'), specImage, reviewState: 'APPROVED',
+    ...copy, title: conflictingName ? master.designNameEn : copy.title, specImage, reviewState: 'APPROVED',
     approvalStamp: { masterRevision: master.revision, serviceRevision: service.revision, listingRevision: revision,
       specAssetId: specImage.assetId, specAssetRevision: assetRevision }, returnedTo: null,
   };
@@ -472,7 +559,7 @@ export function createInitialCatalog() {
   return { masters, services, listings, faqStats, tickets: [] as WorkflowTicket[] };
 }
 
-export interface ClientCatalogImportRow {
+export interface ClientCatalogImportRow extends CatalogFields {
   readonly sku: string;
   readonly designNameZh: string;
   readonly designNameEn?: string;
@@ -489,6 +576,7 @@ export interface ClientCatalogImportRow {
   readonly cartons: readonly {
     readonly id: string;
     readonly labelZh: string;
+    readonly partIds?: readonly PartId[];
     readonly lengthCm: number;
     readonly widthCm: number;
     readonly heightCm: number;
@@ -506,14 +594,27 @@ export const CLIENT_CATALOG_TEMPLATE_JSON = JSON.stringify(
       sku: 'MY-CUST-160',
       designNameZh: '客户示例橡木贴面餐桌 160',
       designNameEn: 'Custom Oak Veneer Dining Table 160',
+      category: 'TABLE',
+      shape: 'RECTANGULAR',
+      colorsZh: ['原木色'],
       muyeTier: '净',
       spaceSceneZh: '适配六人餐厅日常用餐与工作。',
       lengthCm: 160,
       widthCm: 80,
       heightCm: 75,
       topConstruction: 'WOOD_VENEER',
+      topSpecies: 'OAK',
       legsConstruction: 'SOLID_WOOD',
+      legsSpecies: 'OAK',
       detachableLegs: true,
+      packagingStatus: 'VERIFIED',
+      activeVariantId: 'oak-160',
+      variants: [
+        { id: 'oak-160', labelZh: '橡木贴面 160 cm', dimensions: mm(1600, 800, 750),
+          materialLabelZh: '橡木贴面', construction: 'WOOD_VENEER', species: 'OAK', priceCny: 3980, priceDisplayCn: '¥3,980' },
+        { id: 'walnut-160', labelZh: '胡桃木贴面 160 cm', dimensions: mm(1600, 800, 750),
+          materialLabelZh: '胡桃木贴面', construction: 'WOOD_VENEER', species: 'WALNUT', priceCny: 4280, priceDisplayCn: '¥4,280' },
+      ],
       cartons: [
         { id: 'A', labelZh: 'A 箱 · 桌面', lengthCm: 166, widthCm: 86, heightCm: 12, weightKg: 28 },
         { id: 'B', labelZh: 'B 箱 · 桌腿', lengthCm: 78, widthCm: 24, heightCm: 18, weightKg: 9.5 },
@@ -527,85 +628,6 @@ export const CLIENT_CATALOG_TEMPLATE_JSON = JSON.stringify(
   null,
   2,
 );
-
-export function parseImportedCatalogJson(rawText: string): {
-  readonly masters: readonly FurnitureMaster[];
-  readonly services: readonly RegionalService[];
-  readonly listings: readonly MarketListing[];
-} {
-  const parsed: unknown = JSON.parse(rawText);
-  const rows = Array.isArray(parsed) ? parsed : [parsed];
-  if (rows.length === 0) throw new Error('导入文件为空，至少需要 1 款商品主档。');
-
-  const masters: FurnitureMaster[] = [];
-  const priceMap = new Map<string, Record<Market, string>>();
-
-  for (let i = 0; i < rows.length; i++) {
-    const r = rows[i] as Partial<ClientCatalogImportRow>;
-    const sku = typeof r?.sku === 'string' ? r.sku.trim() : '';
-    const nameZh = typeof r?.designNameZh === 'string' ? r.designNameZh.trim() : '';
-    if (!sku || !nameZh) throw new Error(`第 ${i + 1} 条缺少货号（sku）或中文名称（designNameZh）。`);
-    const l = Number(r.lengthCm), w = Number(r.widthCm), h = Number(r.heightCm);
-    if (!(l > 0 && w > 0 && h > 0)) throw new Error(`货号 ${sku} 的成品长宽高必须大于 0 cm。`);
-    const rawCartons = Array.isArray(r.cartons) && r.cartons.length > 0 ? r.cartons : [
-      { id: 'A', labelZh: 'A 箱 · 整件外箱', lengthCm: l + 6, widthCm: w + 6, heightCm: h + 6, weightKg: null },
-    ];
-    const cartons = rawCartons.map((c, idx) => {
-      const cl = Number(c.lengthCm), cw = Number(c.widthCm), ch = Number(c.heightCm);
-      if (!(cl > 0 && cw > 0 && ch > 0)) throw new Error(`货号 ${sku} 第 ${idx + 1} 箱外尺寸无效。`);
-      return {
-        id: typeof c.id === 'string' && c.id.trim() ? c.id.trim() : String.fromCharCode(65 + idx),
-        labelZh: typeof c.labelZh === 'string' && c.labelZh.trim() ? c.labelZh.trim() : `第 ${idx + 1} 箱`,
-        labelEn: `Carton ${typeof c.id === 'string' && c.id.trim() ? c.id.trim() : String.fromCharCode(65 + idx)}`,
-        partIds: (idx === 0 ? ['TOP'] : ['LEGS']) as readonly ('TOP' | 'LEGS')[],
-        outerDimensions: mm(Math.round(cl * 10), Math.round(cw * 10), Math.round(ch * 10)),
-        weightKg: typeof c.weightKg === 'number' && c.weightKg > 0 ? c.weightKg : null,
-      };
-    });
-
-    const tier: FurnitureMaster['muyeTier'] =
-      r.muyeTier === '然' || r.muyeTier === '野' ? r.muyeTier : '净';
-    const topC: Construction = r.topConstruction ?? 'WOOD_VENEER';
-    const legsC: Construction = r.legsConstruction ?? 'UNKNOWN';
-
-    masters.push({
-      sku,
-      revision: 1,
-      muyeTier: tier,
-      designNameZh: nameZh,
-      designNameEn: typeof r.designNameEn === 'string' && r.designNameEn.trim() ? r.designNameEn.trim() : nameZh,
-      heroImage: '/assets/table-140.webp',
-      spaceSceneZh: typeof r.spaceSceneZh === 'string' && r.spaceSceneZh.trim()
-        ? r.spaceSceneZh.trim()
-        : `导入主档产品（${l} × ${w} × ${h} cm）。`,
-      finished: mm(Math.round(l * 10), Math.round(w * 10), Math.round(h * 10)),
-      displayUnit: 'cm',
-      materials: [material(sku, 'TOP', topC, r.topSpecies), material(sku, 'LEGS', legsC, r.legsSpecies)],
-      detachablePartsZh: r.detachableLegs === false ? '整件结构，不可拆分' : `可拆部件，共 ${cartons.length} 箱发运`,
-      detachableLegs: r.detachableLegs !== false && cartons.length > 1,
-      cartons,
-      careNotesZh: '用微湿软布擦拭，及时擦干水迹，热锅下请垫隔热垫。',
-      approval: 'APPROVED',
-      evidenceDoc: `${sku} 客户导入主档资料`,
-    });
-
-    priceMap.set(sku, {
-      CN: r.priceCn || '¥待定价',
-      SG: r.priceSg || 'S$待定价',
-      TH: r.priceTh || '฿待定价',
-      MY: r.priceMy || 'RM 待定价',
-    });
-  }
-
-  const services = masters.flatMap((m) =>
-    MARKETS.map((market) => ({
-      ...regionalService(m.sku, market),
-      priceDisplay: priceMap.get(m.sku)?.[market] ?? '待定价',
-    })),
-  );
-  const listings = services.map((s) => cleanListing(masters.find((m) => m.sku === s.sku)!, s));
-  return { masters, services, listings };
-}
 
 export const RED_TEAM_META: readonly {
   readonly id: RedTeamAttackId; readonly market: Market; readonly ruleTag: string;

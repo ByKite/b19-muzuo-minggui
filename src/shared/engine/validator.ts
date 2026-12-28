@@ -1,10 +1,11 @@
 import type {
   BuyerFaqStats, FurnitureMaster, GlossaryEntry, IssueCode, Market, MarketGateEvaluation,
-  MarketListing, RegionalService, Role, Species, ValidationIssue, WorkflowTicket,
+  MarketListing, PartId, RegionalService, Role, Species, ValidationIssue, WorkflowTicket,
 } from '../types';
 import {
   axes, CARTON_REGION, CONTROLLED_GLOSSARY, glossaryTerm, MARKET_META, MARKETS, needsInquiry,
 } from './presets';
+import { SPECIES_PATTERNS } from './catalogAudit';
 
 const rules: Record<IssueCode, readonly [string, Role, string]> = {
   MAT_CONFLICT_SOLID_VS_VENEER: ['MAT-01', 'DESIGNER', '贴面不能宣称为实木，请核对用料表。'],
@@ -41,31 +42,13 @@ function normalized(raw: string) {
 const solid = /(?:100\s*%\s*)?(?:\bsolid[\s-]+(?:oak|wood|ash|walnut|sapele|iroko|merbau|alder|cherry|timber)\b|\breal\s+oak\b|(?:橡木|白蜡木|黑?胡桃木?|沙比利|绿柄桑|菠萝格|桤木|(?:北美)?樱桃木)?实木(?:橡木|白蜡木|胡桃木|沙比利|绿柄桑|菠萝格|桤木|樱桃木)?|原木|ไม้โอ๊คแท้|ไม้วอลนัทแท้|ไม้แอชแท้|ไม้ซาเปเล่แท้|ไม้อิโรโกแท้|ไม้หลุมพอแท้|ไม้ออลเดอร์แท้|ไม้เชอร์รี่อเมริกาเหนือแท้|ไม้จริง|ไม้เนื้อแข็ง|\bkayu\s+(?:(?:oak|walnut|ash|sapele|iroko|merbau|alder|ceri)\s+)?(?:padu|pepejal)\b)/giu;
 const negation = /(?:\b(?:not|no|without|isn't|bukan|tidak|tanpa)(?:\s+(?:made\s+(?:of|from)|a|an|entirely|fully|full|pure|whole|solid|100\s*%|sepenuhnya|keseluruhan)){0,3}|(?:并非|不是|非|不含|不包|不|未|无|没有)(?:整板|整块|整桌|全|纯|通体|全部|百分百|100\s*%){0,2}|ไม่ใช่|ไม่มี|ไม่)\s*$/iu;
 
-const SPECIES_PATTERNS: readonly {
-  readonly species: Species;
-  readonly labelZh: string;
-  readonly pattern: RegExp;
-}[] = [
-  { species: 'OAK', labelZh: '橡木', pattern: /(?:\b(?:white\s+|red\s+)?oak\b|(?:北美)?(?:白|红)?橡木|โอ๊ค|\bkayu\s+oak\b)/giu },
-  { species: 'WALNUT', labelZh: '胡桃木', pattern: /(?:\b(?:black\s+)?walnut\b|(?:北美)?黑?胡桃木?|วอลนัท)/giu },
-  { species: 'ASH', labelZh: '白蜡木', pattern: /(?:\bash\s+(?:wood|veneer|timber|dining|table|top|legs?)\b|\bsolid\s+ash\b|白蜡木|水曲柳|ไม้แอช|\bkayu\s+ash\b)/giu },
-  { species: 'SAPELE', labelZh: '沙比利', pattern: /(?:\bsapele\b|沙比利|ไม้ซาเปเล่)/giu },
-  { species: 'IROKO', labelZh: '绿柄桑', pattern: /(?:\biroko\b|绿柄桑|ไม้อิโรโก)/giu },
-  { species: 'MERBAU', labelZh: '菠萝格', pattern: /(?:\bmerbau\b|菠萝格|ไม้หลุมพอ)/giu },
-  { species: 'ALDER', labelZh: '桤木', pattern: /(?:\balder\b|桤木|ไม้ออลเดอร์)/giu },
-  { species: 'CHERRY', labelZh: '北美樱桃木', pattern: /(?:\b(?:north\s+american\s+)?cherry\s+(?:wood|veneer|timber|dining|table|top|legs?)\b|\bsolid\s+(?:north\s+american\s+)?cherry\b|(?:北美)?樱桃木|ไม้เชอร์รี่|\bkayu\s+ceri\b)/giu },
-  { species: 'CARBONIZED_BOXWOOD', labelZh: '碳化黄杨木', pattern: /(?:\bcarbonized\s+boxwood\b|碳化黄杨木|ไม้บ็อกซ์วูดคาร์บอนไนซ์|\bkayu\s+boxwood\s+berkarbon\b)/giu },
-  { species: 'RECLAIMED_WOOD', labelZh: '旧木', pattern: /(?:\breclaimed\s+wood\b|旧木实木|ไม้เก่าแท้|\bkayu\s+kitar\s+semula\b)/giu },
-];
-
 function escapeRegex(str: string): string {
   return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
 function detectSpeciesInClaim(claim: string): Species | null {
   for (const entry of SPECIES_PATTERNS) {
-    entry.pattern.lastIndex = 0;
-    if (entry.pattern.test(claim)) return entry.species;
+    if (claim.search(entry.pattern) >= 0) return entry.species;
   }
   return null;
 }
@@ -74,14 +57,25 @@ const installation = /包安装|含安装|免费安装|\bfree\s+(?:installation|
 const cartons = /(\d+)\s*(?:箱|cartons?\b|boxes\b|box\b|กล่อง|kotak\b)|(?:cartons?|boxes|箱数|kotak)\s*[:：]\s*(\d+)/giu;
 const axis = String.raw`(\d{1,8}(?:\.\d{1,6})?)\s*(mm|cm|毫米|厘米|มม\.?|ซม\.?|inches|inch|in\b|")?`;
 const dimensions = new RegExp([axis, axis, axis].join(String.raw`\s*[x×*]\s*`), 'giu');
+const roundDimensions = new RegExp(String.raw`[ΦØ⌀]\s*${axis}\s*[x×*]\s*${axis}`, 'giu');
 
 export function parseSpecText(raw: string) {
   const { text } = normalized(raw);
   const match = [...text.matchAll(cartons)][0];
-  return { count: match ? Number(match[1] ?? match[2]) : null, dimension: [...text.matchAll(dimensions)][0]?.[0].trim() };
+  const dimension = text.match(dimensions)?.[0] ?? text.match(roundDimensions)?.[0];
+  return { count: match ? Number(match[1] ?? match[2]) : null, dimension: dimension?.trim() };
 }
 
-function partOf(before: string, after: string) {
+const extraParts: readonly [PartId, RegExp][] = [
+  ['MAIN', /主体|主材|\bmain body\b|ตัวหลัก|\bbadan utama\b/iu],
+  ['FRAME', /框架|骨架|椅架|床架|\bframe\b|โครง|\brangka\b/iu],
+  ['UPHOLSTERY', /软包|面料|\bupholstery\b|วัสดุหุ้ม|\bupholsteri\b/iu],
+  ['CARCASS', /柜体|\bcarcass\b|ตัวตู้|\bbadan kabinet\b/iu],
+  ['DOOR_PANEL', /门板|\bdoor panel\b|บานประตู|\bpanel pintu\b/iu],
+  ['BACK_PANEL', /背板|\bback panel\b|แผ่นหลัง|\bpanel belakang\b/iu],
+];
+
+function partOf(before: string, after: string): PartId | 'WHOLE' {
   const suffix = after.trimStart();
   if (/^(?:(?:table\s*)?legs?\b|桌腿|桌脚|ขาโต๊ะ|kaki\b)/iu.test(suffix)) return 'LEGS';
   if (/^(?:table\s*top\b|top\b|桌面|หน้าโต๊ะ|permukaan\b)/iu.test(suffix)) return 'TOP';
@@ -89,16 +83,20 @@ function partOf(before: string, after: string) {
   const prefix = before.replace(/(?:\s|[:：-]|采用|选用|为|是|由|制成|材质|are|is|made\s+(?:of|from)|diperbuat\s+daripada|ทําจาก|เป็น)+$/iu, '');
   if (/(?:legs?\b|桌腿|桌脚|ขาโต๊ะ|kaki(?:\s+meja)?)$/iu.test(prefix)) return 'LEGS';
   if (/(?:top\b|桌面|หน้าโต๊ะ|permukaan(?:\s+meja)?)$/iu.test(prefix)) return 'TOP';
+  for (const [id, pattern] of extraParts) {
+    const following = suffix.match(pattern);
+    const preceding = prefix.match(pattern);
+    if (following?.index === 0 || (preceding && prefix.endsWith(preceding[0]))) return id;
+  }
   return 'WHOLE';
 }
 
 function materialIssue(master: FurnitureMaster, part: ReturnType<typeof partOf>, claim: string): IssueCode | null {
-  const parts = part === 'WHOLE' ? ['TOP', 'LEGS'] : [part];
-  const facts = master.materials.filter(m => parts.includes(m.partId));
+  const facts = master.materials.filter(m => part === 'WHOLE' || m.partId === part);
   if (facts.some(m => m.construction === 'WOOD_VENEER')) return 'MAT_CONFLICT_SOLID_VS_VENEER';
   const species = detectSpeciesInClaim(claim);
-  if (parts.some(id => !facts.some(m => m.partId === id && m.construction === 'SOLID_WOOD' &&
-    m.layer === 'WHOLE' && (!species || species === m.species)))) return 'MAT_UNSUPPORTED_CLAIM';
+  if (!facts.length || facts.some(m => m.construction !== 'SOLID_WOOD' ||
+    m.layer !== 'WHOLE' || (species && species !== m.species))) return 'MAT_UNSUPPORTED_CLAIM';
   return null;
 }
 
@@ -107,12 +105,11 @@ function speciesMismatchFact(
   part: ReturnType<typeof partOf>,
   claimedSpecies: Species,
 ): FurnitureMaster['materials'][number] | null {
-  const parts = part === 'WHOLE' ? ['TOP', 'LEGS'] : [part];
-  const facts = master.materials.filter((m) => parts.includes(m.partId));
+  const facts = master.materials.filter(m => part === 'WHOLE' || m.partId === part);
   const concrete = facts.filter((m) => m.species !== 'UNKNOWN' && m.species !== 'OTHER');
   if (!concrete.length) return null;
   if (part === 'WHOLE') {
-    if (master.materials.some((m) => m.species === claimedSpecies)) return null;
+    if (concrete.some((m) => m.species === claimedSpecies)) return null;
     return concrete[0] ?? null;
   }
   const mismatched = concrete.find((m) => m.species !== claimedSpecies);
@@ -121,10 +118,13 @@ function speciesMismatchFact(
 
 function dimensionIssue(master: FurnitureMaster, match: RegExpMatchArray): IssueCode | null {
   const expected = axes(master.finished);
-  const units = [match[2], match[4], match[6]];
+  const round = match.length === 5;
+  if (round && master.shape !== 'ROUND' && master.shape !== 'CYLINDRICAL') return 'DIM_VALUE_DRIFT';
+  const positions = round ? [1, 1, 3] : [1, 3, 5];
+  const units = positions.map(pos => match[pos + 1]);
   const unique = new Set(units.filter(Boolean).map(u => u.toLowerCase()));
   if (!unique.size || (unique.size > 1 && units.some(u => !u))) return 'DIM_UNIT_MISSING';
-  const values = [1, 3, 5].map((pos, i) => {
+  const values = positions.map((pos, i) => {
     const unit = units[i] ?? [...unique][0];
     return Number(match[pos]) * (/^mm|毫米|มม/i.test(unit) ? 1 : /^in|"/i.test(unit) ? 25.4 : 10);
   });
@@ -230,7 +230,7 @@ export function evaluateMarketListing(
         }
       }
     }
-    for (const m of text.matchAll(dimensions)) {
+    for (const m of [...text.matchAll(dimensions), ...text.matchAll(roundDimensions)]) {
       const code = dimensionIssue(master, m);
       if (code) report(m, code, expectedSize);
     }

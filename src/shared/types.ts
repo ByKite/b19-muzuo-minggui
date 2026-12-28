@@ -8,6 +8,11 @@
 export type Market = 'CN' | 'SG' | 'TH' | 'MY';
 export type Language = 'zh-CN' | 'en-SG' | 'th-TH' | 'ms-MY';
 export type Role = 'DESIGNER' | 'OPS' | 'LOGISTICS' | 'CS';
+export type ProductCategory = 'TABLE' | 'CHAIR' | 'STOOL' | 'SIDE_TABLE' | 'SOFA' | 'BED' | 'CABINET'
+  | 'ACCESSORY' | 'CUSTOM_DOOR' | 'CUSTOM_CABINET';
+export type ProductShape = 'RECTANGULAR' | 'ROUND' | 'CYLINDRICAL';
+export type PackagingStatus = 'VERIFIED' | 'ESTIMATED_FROM_BARE' | 'MISSING';
+export type PartId = 'TOP' | 'LEGS' | 'MAIN' | 'FRAME' | 'UPHOLSTERY' | 'CARCASS' | 'DOOR_PANEL' | 'BACK_PANEL';
 
 export type Construction =
   | 'SOLID_WOOD'
@@ -16,6 +21,10 @@ export type Construction =
   | 'WOOD_GRAIN_FILM'
   | 'LAMINATE'
   | 'LEATHER_MIX'
+  | 'FABRIC'
+  | 'RATTAN'
+  | 'STONE'
+  | 'GLASS'
   | 'METAL'
   | 'UNKNOWN';
 
@@ -46,7 +55,7 @@ export interface EvidenceRef {
 }
 
 export interface MaterialFact {
-  readonly partId: 'TOP' | 'LEGS';
+  readonly partId: PartId;
   readonly partLabelZh: string;
   readonly layer: 'WHOLE' | 'SURFACE' | 'CORE';
   readonly construction: Construction;
@@ -59,13 +68,88 @@ export interface CartonSpec {
   readonly id: string; // 'A' | 'B'
   readonly labelZh: string;
   readonly labelEn: string;
-  readonly partIds: readonly ('TOP' | 'LEGS')[];
+  readonly partIds: readonly PartId[];
   readonly outerDimensions: DimensionsMm | null;
   readonly weightKg: number | null;
 }
 
+export interface CatalogVariant {
+  readonly id: string;
+  readonly labelZh: string;
+  readonly dimensions: DimensionsMm;
+  readonly diameterMm?: number | null;
+  readonly seatHeightMm?: number | null;
+  readonly materialLabelZh?: string;
+  readonly construction?: Construction;
+  readonly species?: Species;
+  readonly priceCny?: number | null;
+  readonly priceDisplayCn?: string;
+}
+
+export interface CatalogAuditFlag {
+  readonly code: string;
+  readonly severity: 'BLOCK' | 'WARN' | 'INFO';
+  readonly owner: Role;
+  readonly field: string;
+  readonly messageZh: string;
+  readonly rawSnippet?: string;
+}
+
+export interface CatalogImportIssueItem {
+  readonly sku: string;
+  readonly nameZh: string;
+  readonly nameEn: string;
+  readonly seriesCode: string;
+  readonly slideNumber?: number | null;
+  readonly flag: CatalogAuditFlag;
+}
+
+export interface CatalogImportSummary {
+  readonly sourceFormat: 'MUYE_FULL_CATALOG_JSON' | 'MUYE_SECTION_CSV' | 'B19_STANDARD_JSON' | 'SINGLE_MASTER_JSON';
+  readonly sourceLabelZh: string;
+  readonly importedCount: number;
+  readonly skippedCount: number;
+  readonly skippedReasons: readonly string[];
+  readonly seriesCounts: Record<string, number>;
+  readonly blockFlagCount: number;
+  readonly warnFlagCount: number;
+  readonly ambiguousSpeciesCount: number;
+  readonly missingPackagingCount: number;
+  readonly naturalDisclosureCount: number;
+  readonly criticalFindings: readonly CatalogImportIssueItem[];
+}
+
+export interface CatalogImportResult {
+  readonly masters: readonly FurnitureMaster[];
+  readonly services: readonly RegionalService[];
+  readonly listings: readonly MarketListing[];
+  readonly summary: CatalogImportSummary;
+}
+
+export interface CatalogFields {
+  readonly category?: ProductCategory;
+  readonly seriesCode?: string;
+  readonly seriesNameZh?: string;
+  readonly shape?: ProductShape;
+  readonly diameterMm?: number | null;
+  readonly seatHeightMm?: number | null;
+  readonly colorsZh?: readonly string[];
+  readonly finishNotesZh?: string;
+  readonly isFeatured?: boolean;
+  readonly sourceSlide?: number | null;
+  readonly sourcePrintedPage?: string | null;
+  readonly packagingStatus?: PackagingStatus;
+  readonly naturalDisclosureRequired?: boolean;
+  readonly variants?: readonly CatalogVariant[];
+  readonly activeVariantId?: string;
+  readonly rawDimensionsText?: string;
+  readonly rawMaterialText?: string;
+  readonly rawPriceText?: string;
+  readonly catalogAuditFlags?: readonly CatalogAuditFlag[];
+}
+
 /** Official Set 1: 家具主档 (Single Source of Truth) */
-export interface FurnitureMaster {
+export interface FurnitureMaster extends CatalogFields {
   readonly sku: string;
   readonly revision: number;
   readonly designNameZh: string;

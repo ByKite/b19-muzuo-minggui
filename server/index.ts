@@ -8,33 +8,11 @@ import { z } from 'zod';
 import { draftControlledCopyLocal, evaluateMarketListing, MARKET_META } from '../src/shared/engine';
 import { CARTON_REGION, cleanListing } from '../src/shared/engine/presets';
 import { parseSpecText } from '../src/shared/engine/validator';
+import { id, masterSchema as master, revision, role, text } from '../src/shared/catalogSchema';
 import type { SpecImageAsset } from '../src/shared/types';
 
-const text = z.string().max(4096);
-const id = z.string().trim().min(1).max(128);
-const revision = z.number().int().nonnegative();
 const market = z.enum(['CN', 'SG', 'TH', 'MY']);
-const role = z.enum(['OPS', 'LOGISTICS', 'CS', 'DESIGNER']);
-const part = z.enum(['TOP', 'LEGS']);
 const verification = z.enum(['PENDING', 'VERIFIED', 'EXPIRED', 'REJECTED']);
-const size = z.number().finite().positive();
-const dims = z.object({ lengthMm: size, widthMm: size, heightMm: size });
-const master = z.object({
-  sku: id, revision, designNameZh: text, designNameEn: text, muyeTier: z.enum(['净', '然', '野']),
-  heroImage: text, spaceSceneZh: text, finished: dims, displayUnit: z.enum(['cm', 'mm']),
-  materials: z.array(z.object({
-    partId: part, partLabelZh: text, layer: z.enum(['WHOLE', 'SURFACE', 'CORE']),
-    construction: z.enum(['SOLID_WOOD', 'WOOD_VENEER', 'ENGINEERED_WOOD', 'WOOD_GRAIN_FILM', 'LAMINATE', 'LEATHER_MIX', 'METAL', 'UNKNOWN']),
-    species: z.enum(['OAK', 'WALNUT', 'ASH', 'SAPELE', 'IROKO', 'MERBAU', 'ALDER', 'CHERRY', 'CARBONIZED_BOXWOOD', 'RECLAIMED_WOOD', 'OTHER', 'UNKNOWN']), singleSlab: z.boolean().nullable(),
-    evidence: z.object({ id, sourceDoc: text, approvedBy: role }),
-  })).min(1).max(32),
-  detachablePartsZh: text, detachableLegs: z.boolean(),
-  cartons: z.array(z.object({
-    id, labelZh: text, labelEn: text, partIds: z.array(part).max(2),
-    outerDimensions: dims.nullable(), weightKg: size.nullable(),
-  })).min(1).max(100),
-  careNotesZh: text, approval: z.enum(['DRAFT', 'APPROVED', 'RETURNED']), evidenceDoc: text,
-});
 const service = z.object({
   ruleId: id, sku: id, market, revision, coverageSummaryZh: text,
   deliveryPoint: z.enum(['ROOM_OF_CHOICE', 'DOORSTEP', 'DOWNSTAIRS', 'PENDING_ZONE']),

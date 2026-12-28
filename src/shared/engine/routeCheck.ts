@@ -4,6 +4,7 @@ import type {
 } from '../types';
 import { area, evaluateCorridorTurn, rectangle, solveElevator } from './geometry';
 import { BUILDING_PRESETS } from './presets';
+import { estimatedOuter } from './catalogImport';
 
 export type SceneId = 'DOORWAY' | 'ELEVATOR' | 'L_CORRIDOR' | 'T_JUNCTION' | 'STAIR';
 export type AccessMode = 'ELEVATOR' | 'STAIR' | 'GROUND_FLOOR';
@@ -523,7 +524,15 @@ export function evaluateFullRoute(target: FurnitureMaster | CustomRouteItem, mea
   let useSplit = carryMode === 'SPLIT_CARTONS';
   let hasSplit = false;
   if ('finished' in target) {
-    addSpec(whole, '整桌', target.finished);
+    if (target.packagingStatus === 'ESTIMATED_FROM_BARE') {
+      addSpec(whole, '整件估测外箱', estimatedOuter(target.finished));
+      basisNoticeZh = '原产品册未披露包装尺寸，当前按成品裸尺各轴 +6 cm 估测外箱推演，发货前须由物流复测外箱与拆装方式。';
+    } else {
+      addSpec(whole, !target.category || target.category === 'TABLE' ? '整桌' : '整件', target.finished);
+      if (target.packagingStatus === 'MISSING') {
+        basisNoticeZh = '包装尺寸缺失，当前仅按成品裸尺推演，发货前须由物流复测外箱与拆装方式。';
+      }
+    }
     hasSplit = target.detachableLegs;
     if (!hasSplit || target.cartons.length < 2) split.missing.push('分箱规格');
     else for (const carton of target.cartons) addSpec(split, carton.labelZh, carton.outerDimensions);
