@@ -1303,6 +1303,8 @@ export const App: React.FC = () => {
                 }
               : null;
 
+          const switchedToStair =
+            payload.targetScene === 'STAIR' && measurements.accessMode !== 'STAIR';
           setMeasurements((prev) => {
             switch (payload.targetScene) {
               case 'DOORWAY':
@@ -1328,17 +1330,21 @@ export const App: React.FC = () => {
                   ...prev,
                   elevator: {
                     ...prev.elevator,
-                    doorWidthCm: primaryField,
-                    ...(secondaryField ? { cabinDepthCm: secondaryField } : {}),
-                    ...(payload.verticalHeightCm !== null
-                      ? {
-                          doorHeightCm: {
-                            valueCm: payload.verticalHeightCm,
-                            source: 'photo' as const,
-                            uncertaintyCm: payload.uncertaintyCm,
-                          },
-                        }
-                      : {}),
+                    ...(payload.targetField === 'cabinDepthCm'
+                      ? { cabinDepthCm: primaryField }
+                      : {
+                          doorWidthCm: primaryField,
+                          ...(secondaryField ? { cabinDepthCm: secondaryField } : {}),
+                          ...(payload.verticalHeightCm !== null
+                            ? {
+                                doorHeightCm: {
+                                  valueCm: payload.verticalHeightCm,
+                                  source: 'photo' as const,
+                                  uncertaintyCm: payload.uncertaintyCm,
+                                },
+                              }
+                            : {}),
+                        }),
                   },
                 };
               case 'T_JUNCTION':
@@ -1346,17 +1352,28 @@ export const App: React.FC = () => {
                   ...prev,
                   tJunction: {
                     ...prev.tJunction,
-                    mainWidthCm: primaryField,
-                    ...(secondaryField ? { branchWidthCm: secondaryField } : {}),
+                    ...(payload.targetField === 'branchWidthCm'
+                      ? { branchWidthCm: primaryField }
+                      : {
+                          mainWidthCm: primaryField,
+                          ...(secondaryField ? { branchWidthCm: secondaryField } : {}),
+                        }),
                   },
                 };
               case 'STAIR':
                 return {
                   ...prev,
+                  accessMode: 'STAIR',
                   stair: {
                     ...prev.stair,
-                    lowerWidthCm: primaryField,
-                    ...(secondaryField ? { landingWidthCm: secondaryField } : {}),
+                    ...(payload.targetField === 'upperWidthCm'
+                      ? { upperWidthCm: primaryField }
+                      : payload.targetField === 'landingWidthCm'
+                        ? { landingWidthCm: primaryField }
+                        : {
+                            lowerWidthCm: primaryField,
+                            ...(secondaryField ? { landingWidthCm: secondaryField } : {}),
+                          }),
                   },
                 };
               case 'L_CORRIDOR':
@@ -1365,18 +1382,23 @@ export const App: React.FC = () => {
                   ...prev,
                   lCorridor: {
                     ...prev.lCorridor,
-                    width1Cm: primaryField,
-                    ...(secondaryField ? { width2Cm: secondaryField } : {}),
+                    ...(payload.targetField === 'width2Cm'
+                      ? { width2Cm: primaryField }
+                      : {
+                          width1Cm: primaryField,
+                          ...(secondaryField ? { width2Cm: secondaryField } : {}),
+                        }),
                   },
                 };
             }
           });
           setActiveFitScene(payload.targetScene);
           setViewMode('FIT_CHECK');
+          const stairNote = switchedToStair ? '，已自动切换为步梯路线' : '';
           toast(
             payload.isCoarseNoRef
-              ? `已将无参照参考值填入「${payload.labelZh}」（误差 ±${payload.uncertaintyCm.toFixed(1)} cm，仅供参考）`
-              : `已将自动识别实测值填入「${payload.labelZh}」（${payload.zoomFactor.toFixed(1)}× · 误差 ±${payload.uncertaintyCm.toFixed(1)} cm）`,
+              ? `已将无参照参考值填入「${payload.targetFieldLabelZh}」（误差 ±${payload.uncertaintyCm.toFixed(1)} cm，仅供参考${stairNote}）`
+              : `已将实测值填入「${payload.targetFieldLabelZh}」（${payload.zoomFactor.toFixed(1)}× · 误差 ±${payload.uncertaintyCm.toFixed(1)} cm${stairNote}）`,
           );
         }}
       />

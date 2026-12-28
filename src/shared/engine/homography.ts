@@ -2,10 +2,11 @@ import type { PhotoCalibrationInput, PhotoCalibrationResult, Point2D } from '../
 import {
   detectPassageSpanDeep,
   detectReferenceQuadDeep,
+  type GroundPlaneContext,
   type PassageSceneHint,
   type PassageSpanResult,
 } from './quadDetector';
-export type { PassageSceneHint, PassageSpanResult } from './quadDetector';
+export type { GroundPlaneContext, PassageSceneHint, PassageSpanResult } from './quadDetector';
 
 type Quad = NonNullable<PhotoCalibrationInput['refCornersPx']>;
 type Matrix = readonly (readonly number[])[];
@@ -323,8 +324,23 @@ function orientationHypothesis(input: CalibrationInput, q: Quad, orientation: 'L
   const lengthMismatch = Math.abs(Math.log(Math.max(1e-12, na) / Math.max(1e-12, nb)));
   const orthogonality = Math.abs(a.reduce((sum, v, i) => sum + v * b[i], 0)) / Math.max(1e-12, na * nb);
   const focalMismatch = Math.abs(Math.log(ref.fitF / ref.f));
+  let grazingPenalty = 0;
+  const isOrtho = Math.hypot(H[2][0], H[2][1]) < 1e-4;
+  if (!isOrtho && !input.verticalTopPx) {
+    try {
+      const Hfit = solvePlanarHomography(ref.dst, fitted);
+      const af = [(Hfit[0][0] - ref.cx * Hfit[2][0]) / ref.fitF, (Hfit[1][0] - ref.cy * Hfit[2][0]) / ref.fitF, Hfit[2][0]];
+      const bf = [(Hfit[0][1] - ref.cx * Hfit[2][1]) / ref.fitF, (Hfit[1][1] - ref.cy * Hfit[2][1]) / ref.fitF, Hfit[2][1]];
+      const nf = [af[1] * bf[2] - af[2] * bf[1], af[2] * bf[0] - af[0] * bf[2], af[0] * bf[1] - af[1] * bf[0]];
+      const nfNorm = Math.hypot(...nf);
+      const nzFit = nfNorm > 1e-12 ? Math.abs(nf[2] / nfNorm) : 1;
+      // Floor photos taken by a standing user pitch downward >= ~14° (|n_z| >= 0.24).
+      // Corner noise that pulls the vanishing point near grazing horizontal causes 90° flips.
+      if (nzFit < 0.24) grazingPenalty = (0.24 - nzFit) * 28;
+    } catch { /* ignore */ }
+  }
   const score = rms / Math.max(1, scale) + 3 * lengthMismatch + 2 * orthogonality + 0.25 * focalMismatch
-    + (orientation === ref.preferredOrientation ? 0 : 1.5);
+    + (orientation === ref.preferredOrientation ? 0 : 1.5) + grazingPenalty;
   return { ref, fitted, score, rms };
 }
 
@@ -449,7 +465,9 @@ export function calibrateFloorPhoto(input: CalibrationInput): CalibrationOutput 
     const second = hypotheses[1];
     const orientationAmbiguous = !!second && Math.abs(second.score - best.score) < 0.035;
     const ref = best.ref;
-    if (best.rms > 1.5 * scale && correctedQ.some((p, i) => distance(p, best.fitted[i]) > 3 * scale)) {
+    const maxRmsPx = Math.max(1.8, 1.5 * scale);
+    const maxCornerPx = Math.max(2.6, 3 * scale);
+    if (best.rms > maxRmsPx && correctedQ.some((p, i) => distance(p, best.fitted[i]) > maxCornerPx)) {
       return reject('REJECTED_DEGENERATE', '参照物角点与矩形几何不一致，请重新标注或更换参照物。');
     }
     const activeQ = refineRigidQuad(correctedQ, ref, scale);
@@ -518,7 +536,7 @@ export function calibrateFloorPhoto(input: CalibrationInput): CalibrationOutput 
         errors[1] += base[1] * (0.01 + 0.015 * wideStrength * segEcc(correctedSecondary));
       }
     }
-    const maxAllowedErr = isWideAngle ? 7.5 : 5.5;
+    const maxAllowedErr = isWideAngle ? 7.5 : Math.max(5.5, Math.min(7.2, base[0] * 0.048));
     const uncertain = errors[0] > maxAllowedErr;
     return {
       status: uncertain ? 'REJECTED_TOO_SMALL' : 'CALIBRATED', minRefEdgePx, primarySpanCm: base[0],
@@ -663,6 +681,166 @@ export function autoDetectReferenceQuad(
 }
 
 /**
+ * Build a calibrated 3D ground-plane frame from a detected floor reference quad.
+ * Provides exact camera-aligned corridor coordinates (latCm right, fwdCm forward, heightUpCm up)
+ * and distortion-aware pixel<->world projection for downstream scene passage detectors.
+ */
+export function buildGroundPlaneContext(
+  width: number,
+  height: number,
+  refQuad: Quad,
+  refType: 'A4_PAPER' | 'ID1_ACCESS_CARD',
+  zoomFactor = 1.0,
+  distortionK1?: number,
+): GroundPlaneContext | null {
+  try {
+    const scale = Math.min(width, height) / 960;
+    if (!(scale > 0)) return null;
+    const effectiveZoom = Number.isFinite(zoomFactor) && zoomFactor > 0 ? zoomFactor : 1;
+    const effectiveFocal = 26 * effectiveZoom;
+    const fPx = (effectiveFocal / 36) * Math.max(width, height);
+    const isWideAngle = effectiveZoom < 0.85;
+    const k1 = distortionK1 ?? (isWideAngle ? -0.10 * Math.min(1, (0.85 - effectiveZoom) / 0.35) : 0);
+    const undistort = (p: Point2D): Point2D => (k1 === 0 ? p : undistortPoint(p, width, height, fPx, k1));
+    const distort = (p: Point2D): Point2D => (k1 === 0 ? p : distortPoint(p, width, height, fPx, k1));
+    const correctedQ = refQuad.map(undistort) as unknown as Quad;
+    normalize(correctedQ);
+    const dummySeg: Segment = [correctedQ[0], correctedQ[1]];
+    const calIn: CalibrationInput = {
+      sceneType: 'ELEVATOR_FLOOR',
+      refType,
+      imageWidthPx: width,
+      imageHeightPx: height,
+      refCornersPx: correctedQ,
+      primarySegmentPx: dummySeg,
+      secondarySegmentPx: null,
+      verticalTopPx: null,
+      zoomFactor: effectiveZoom,
+      distortionK1: k1,
+    };
+    const hyps = (['LANDSCAPE', 'PORTRAIT'] as const).map(o => orientationHypothesis(calIn, correctedQ, o, scale));
+    hyps.sort((a, b) => a.score - b.score);
+    const best = hyps[0]!;
+    const ref = best.ref;
+    const activeQ = refineRigidQuad(correctedQ, ref, scale);
+    const H_pxToCm = solvePlanarHomography(activeQ, ref.dst);
+    const H_cmToPx = solvePlanarHomography(ref.dst, activeQ);
+    const cx = width / 2, cy = height / 2;
+    const f = ref.fitF;
+    let h1 = [(H_cmToPx[0][0] - cx * H_cmToPx[2][0]) / f, (H_cmToPx[1][0] - cy * H_cmToPx[2][0]) / f, H_cmToPx[2][0]];
+    let h2 = [(H_cmToPx[0][1] - cx * H_cmToPx[2][1]) / f, (H_cmToPx[1][1] - cy * H_cmToPx[2][1]) / f, H_cmToPx[2][1]];
+    let h3 = [(H_cmToPx[0][2] - cx * H_cmToPx[2][2]) / f, (H_cmToPx[1][2] - cy * H_cmToPx[2][2]) / f, H_cmToPx[2][2]];
+    const xc = ref.dst.reduce((s, p) => s + p[0], 0) / 4;
+    const yc = ref.dst.reduce((s, p) => s + p[1], 0) / 4;
+    if (h1[2] * xc + h2[2] * yc + h3[2] < 0) {
+      h1 = h1.map(v => -v); h2 = h2.map(v => -v); h3 = h3.map(v => -v);
+    }
+    const n1 = Math.hypot(...h1), n2 = Math.hypot(...h2);
+    if (n1 < 1e-9 || n2 < 1e-9) return null;
+    const t: [number, number, number] = [
+      h3[0] * 2 / (n1 + n2),
+      h3[1] * 2 / (n1 + n2),
+      h3[2] * 2 / (n1 + n2),
+    ];
+    const a = h1.map(v => v / n1), b = h2.map(v => v / n2);
+    const add = a.map((v, i) => v + b[i]), sub = a.map((v, i) => v - b[i]);
+    const na = Math.hypot(...add), ns = Math.hypot(...sub);
+    if (na < 1e-9 || ns < 1e-9) return null;
+    const e1 = add.map(v => v / na), e2 = sub.map(v => v / ns);
+    const r1 = e1.map((v, i) => (v + e2[i]) / Math.SQRT2);
+    const r2 = e1.map((v, i) => (v - e2[i]) / Math.SQRT2);
+    const r3 = [
+      r1[1] * r2[2] - r1[2] * r2[1],
+      r1[2] * r2[0] - r1[0] * r2[2],
+      r1[0] * r2[1] - r1[1] * r2[0],
+    ];
+    const upSign = r3[1] < 0 ? 1 : -1;
+    const upVecCam: [number, number, number] = [r3[0] * upSign, r3[1] * upSign, r3[2] * upSign];
+    const R = [
+      [r1[0], r2[0], upVecCam[0]],
+      [r1[1], r2[1], upVecCam[1]],
+      [r1[2], r2[2], upVecCam[2]],
+    ];
+    // Camera-aligned floor right (+X_cam) and forward (+Z_cam) unit vectors in paper (ox, oy) coordinates
+    const rLen = Math.hypot(r1[0], r2[0]);
+    if (rLen < 1e-6) return null;
+    const rightDirCm: Point2D = [r1[0] / rLen, r2[0] / rLen];
+    let fx = r1[2], fy = r2[2];
+    const proj = fx * rightDirCm[0] + fy * rightDirCm[1];
+    fx -= proj * rightDirCm[0];
+    fy -= proj * rightDirCm[1];
+    const fLen = Math.hypot(fx, fy);
+    if (fLen < 1e-6) return null;
+    const fwdDirCm: Point2D = [fx / fLen, fy / fLen];
+    const originCm: Point2D = [xc, yc];
+    const refCenterSign = Math.sign(dot(H_pxToCm[2], [
+      (activeQ[0][0] + activeQ[1][0] + activeQ[2][0] + activeQ[3][0]) / 4,
+      (activeQ[0][1] + activeQ[1][1] + activeQ[2][1] + activeQ[3][1]) / 4,
+    ])) || 1;
+
+    const pxToCorridorCm = (pt: Point2D): Point2D | null => {
+      try {
+        const pu = undistort(pt);
+        const den = dot(H_pxToCm[2], pu);
+        if (!Number.isFinite(den) || den * refCenterSign <= 1e-8) return null;
+        const ox = dot(H_pxToCm[0], pu) / den;
+        const oy = dot(H_pxToCm[1], pu) / den;
+        const dx = ox - originCm[0];
+        const dy = oy - originCm[1];
+        return [dx * rightDirCm[0] + dy * rightDirCm[1], dx * fwdDirCm[0] + dy * fwdDirCm[1]];
+      } catch {
+        return null;
+      }
+    };
+
+    const corridor3DToPx = (latCm: number, fwdCm: number, heightUpCm = 0): Point2D | null => {
+      try {
+        const ox = originCm[0] + latCm * rightDirCm[0] + fwdCm * fwdDirCm[0];
+        const oy = originCm[1] + latCm * rightDirCm[1] + fwdCm * fwdDirCm[1];
+        const X = r1[0] * ox + r2[0] * oy + upVecCam[0] * heightUpCm + t[0];
+        const Y = r1[1] * ox + r2[1] * oy + upVecCam[1] * heightUpCm + t[1];
+        const Z = r1[2] * ox + r2[2] * oy + upVecCam[2] * heightUpCm + t[2];
+        if (!Number.isFinite(Z) || Z <= 8) return null;
+        const u = cx + (f * X) / Z;
+        const v = cy + (f * Y) / Z;
+        const raw = distort([u, v]);
+        if (!Number.isFinite(raw[0]) || !Number.isFinite(raw[1])) return null;
+        return raw;
+      } catch {
+        return null;
+      }
+    };
+
+    return {
+      width,
+      height,
+      fPx: f,
+      cx,
+      cy,
+      k1,
+      zoomFactor: effectiveZoom,
+      refType,
+      orientation: ref.orientation,
+      refDimsCm: [ref.dst[1][0], ref.dst[2][1]],
+      H_pxToCm,
+      H_cmToPx,
+      originCm,
+      rightDirCm,
+      fwdDirCm,
+      upVecCam,
+      R,
+      t,
+      undistort,
+      distort,
+      pxToCorridorCm,
+      corridor3DToPx,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Automatically locate passage boundary endpoints on the floor plane above/around a detected
  * reference quad (vertical doorway/elevator jambs as well as converging staircase/corridor walls).
  */
@@ -676,6 +854,7 @@ export function autoDetectPassageSpan(
   sceneHint: PassageSceneHint = 'DOORWAY',
 ): PassageSpanResult | null {
   if (refType === 'NONE') return null;
+  const groundCtx = buildGroundPlaneContext(width, height, refQuad, refType, zoomFactor);
   return detectPassageSpanDeep(
     rgba,
     width,
@@ -696,5 +875,6 @@ export function autoDetectPassageSpan(
       return res.status === 'CALIBRATED' ? res.primarySpanCm : null;
     },
     sceneHint,
+    groundCtx,
   );
 }

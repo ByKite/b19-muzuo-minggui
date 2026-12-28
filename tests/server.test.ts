@@ -93,7 +93,27 @@ describe('离线接口', () => {
     expect((await post('draft-copy', { ...draft, market: 'MY' })).status).toBe(400);
     expect((await post('inspect-spec', { ...inspect, listing: data.listings[2] })).status).toBe(400);
     expect((await post('inspect-spec', { ...inspect, imageDataUrl: 'not an image' })).status).toBe(400);
+    expect((await post('locate-passage', { scene: 'DOORWAY', refType: 'A4_PAPER', imageDataUrl: 'bad' })).status).toBe(400);
+    expect((await post('concierge', { question: '能进电梯吗', measurements: { broken: true } })).status).toBe(400);
     expect((await app.request('/api/ai/draft-copy', { method: 'POST', body: '{' })).status).toBe(400);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('通道锚点定位在离线时零外部请求并返回纯坐标回退', async () => {
+    const res = await post('locate-passage', {
+      scene: 'DOORWAY',
+      targetField: 'widthCm',
+      refType: 'A4_PAPER',
+      imageDataUrl: 'data:image/png;base64,AAAA',
+    });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({
+      available: false,
+      source: 'deterministic-fallback',
+      sceneTypeDetected: 'DOORWAY',
+      refQuadNorm: null,
+      passageSegmentNorm: null,
+    });
     expect(fetch).not.toHaveBeenCalled();
   });
 });
@@ -122,6 +142,31 @@ describe('按需调用与回退', () => {
     expect(await res.json()).toMatchObject({ source: 'opendev-live',
       specImage: { source: 'OPENDEV_VISION', observedCartonCount: 4, conflictRegion: { x: 0.1 } },
       evaluation: { publishAllowed: false, effectiveReviewState: 'RE_REVIEW' } });
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('在线通道锚点定位仅返回归一化像素坐标，不含厘米估值', async () => {
+    mockJson({
+      sceneTypeDetected: 'DOORWAY',
+      refQuadNorm: [[0.42, 0.78], [0.58, 0.78], [0.59, 0.88], [0.41, 0.88]],
+      passageSegmentNorm: [[0.24, 0.70], [0.76, 0.70]],
+      notesZh: '定位到木门内框贴地左右端点',
+    });
+    const res = await post('locate-passage', {
+      scene: 'DOORWAY',
+      targetField: 'widthCm',
+      refType: 'A4_PAPER',
+      imageDataUrl: 'data:image/png;base64,AAAA',
+    });
+    expect(res.status).toBe(200);
+    const json = await res.json();
+    expect(json).toMatchObject({
+      available: true,
+      source: 'opendev-live',
+      sceneTypeDetected: 'DOORWAY',
+      passageSegmentNorm: [[0.24, 0.7], [0.76, 0.7]],
+    });
+    expect('spanCm' in json).toBe(false);
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 

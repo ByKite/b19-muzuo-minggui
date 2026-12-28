@@ -240,24 +240,32 @@ function readings<K extends Group>(group: RouteMeasurements[K]) {
   const missing: string[] = [];
   const raw: Record<string, number | string> = {};
   const safe: Record<string, number | string> = {};
+  const opt: Record<string, number | string> = {};
   let changed = false;
+  const isStraightStair = 'turnType' in group && group.turnType === 'STRAIGHT';
   for (const [key, field] of Object.entries<FieldMeasurement | string>(group)) {
     if (typeof field === 'string') {
-      raw[key] = safe[key] = field;
+      raw[key] = safe[key] = opt[key] = field;
       continue;
     }
     const error = field.uncertaintyCm ?? 0;
+    const isOptionalLanding = isStraightStair && (key === 'landingWidthCm' || key === 'landingDepthCm');
     if (!valid(field.valueCm) || !Number.isFinite(error) || error < 0) {
+      if (isOptionalLanding && (field.valueCm == null || (Number.isFinite(error) && error >= 0))) {
+        raw[key] = safe[key] = opt[key] = 0;
+        continue;
+      }
       missing.push(fieldsZh[key]);
       continue;
     }
-    // 踏步升高才是不利方向，其余净尺寸取下界。
+    // 踏步升高才是不利方向，其余净尺寸保守取下界、乐观取上界。
     const increase = key === 'stepRiseCm';
     raw[key] = field.valueCm;
     safe[key] = Math.max(0, field.valueCm + (increase ? error : -error));
+    opt[key] = Math.max(0, field.valueCm + (increase ? -error : error));
     changed ||= error > 0;
   }
-  return { raw: raw as Values<K>, safe: safe as Values<K>, changed, missing };
+  return { raw: raw as Values<K>, safe: safe as Values<K>, opt: opt as Values<K>, changed, missing };
 }
 
 type Item = { label: string; dims: ElevatorEntryEvaluation['dimsCm'] };
@@ -363,11 +371,14 @@ function stair({ dims }: Item, p: Values<'stair'>): Solution {
   };
 }
 
-function junction({ dims }: Item, p: Values<'tJunction'>): Solution {
+function solveJunctionOrientation(
+  a: number,
+  b: number,
+  height: number,
+  p: Values<'tJunction'>,
+): Solution & { blocked: boolean; canTurnProved: boolean } {
   const { mainWidthCm: main, branchWidthCm: branch, leftRunCm: left, rightRunCm: right,
     branchDepthCm: depth, entrySide, ceilingHeightCm: ceiling } = p;
-  const [a, mid, thin] = [...dims].sort((x, y) => y - x);
-  const [b, height] = ceiling >= mid ? [thin, mid] : [mid, thin];
   const direction = entrySide === 'LEFT' ? 1 : -1;
   const run = direction === 1 ? left : right;
   const anchor = Math.min(branch / 2, direction === 1 ? right : left);
@@ -423,6 +434,8 @@ function junction({ dims }: Item, p: Values<'tJunction'>): Solution {
   }
   const canTurnProved = verified && !blocked && margin > EPS && overlapAreaCm2 <= EPS;
   return {
+    blocked,
+    canTurnProved,
     marginCm: margin, review: !blocked && !canTurnProved,
     detailZh: blocked ? '有限走廊的宽度、进深或净高不足，无法完成转入。'
       : canTurnProved ? '可沿主道直推、贴角转入，再推入支路。'
@@ -432,6 +445,21 @@ function junction({ dims }: Item, p: Values<'tJunction'>): Solution {
       branchDepthCm: depth, itemLengthCm: a, itemThicknessCm: b, entrySide, sampleAngleDeg, boxCorners,
       overlapRings, overlapAreaCm2, canTurnProved },
   };
+}
+
+function junction({ dims }: Item, p: Values<'tJunction'>): Solution {
+  const [a, mid, thin] = [...dims].sort((x, y) => y - x);
+  // 同时评估侧立 [thin, mid] 与平搬 [mid, thin]，避免按顶高贪心二选一破坏单调性。
+  const sideStanding = solveJunctionOrientation(a, thin, mid, p);
+  const flatLying = Math.abs(mid - thin) > EPS ? solveJunctionOrientation(a, mid, thin, p) : sideStanding;
+  const rank = (s: ReturnType<typeof solveJunctionOrientation>) =>
+    s.canTurnProved ? 2 : !s.blocked ? 1 : 0;
+  const pick =
+    rank(sideStanding) !== rank(flatLying)
+      ? (rank(sideStanding) > rank(flatLying) ? sideStanding : flatLying)
+      : (sideStanding.marginCm >= flatLying.marginCm ? sideStanding : flatLying);
+  const { blocked: _b, canTurnProved: _c, ...solution } = pick;
+  return solution;
 }
 
 const labels: Record<SceneId, string> = {
@@ -449,8 +477,13 @@ function worst(a: StageCheckResult, b: StageCheckResult) {
   return (a[key] ?? Infinity) <= (b[key] ?? Infinity) ? a : b;
 }
 
-function classify(raw: Solution, safe: Solution): StageStatus {
-  if (!raw.review && raw.marginCm < -EPS) return 'BLOCKED';
+function classify(raw: Solution, safe: Solution, opt?: Solution): StageStatus {
+  if (!raw.review && raw.marginCm < -EPS) {
+    // 测量不确定度区间跨越 0（例如 74±3 cm 对 75 cm 货物）时按待复核处理，不武断判死受阻。
+    if (opt && !opt.review && opt.marginCm >= -EPS) return 'REVIEW';
+    if (opt && opt.review) return 'REVIEW';
+    return 'BLOCKED';
+  }
   if (raw.review || safe.review || safe.marginCm < -EPS || (raw.marginCm > EPS && safe.marginCm <= EPS)) return 'REVIEW';
   return Math.min(raw.marginCm, safe.marginCm) < 3 ? 'TIGHT' : 'PASS';
 }
@@ -473,7 +506,8 @@ function evaluateLoad(load: Load, m: RouteMeasurements) {
     const results = items.map((item): StageCheckResult => {
       const raw = solve(item, data.raw);
       const safe = data.changed ? solve(item, data.safe) : raw;
-      const status = classify(raw, safe);
+      const opt = data.changed && raw.marginCm < -EPS ? solve(item, data.opt) : undefined;
+      const status = classify(raw, safe, opt);
       const { review, ...detail } = raw;
       const safeMarginCm = Math.min(raw.marginCm, safe.marginCm);
       const note = data.changed ? ` 按各项误差保守计算，余量 ${cm(safeMarginCm)}。` : '';
@@ -525,9 +559,18 @@ export function evaluateFullRoute(target: FurnitureMaster | CustomRouteItem, mea
   let useSplit = carryMode === 'SPLIT_CARTONS';
   let hasSplit = false;
   if ('finished' in target) {
+    const singleVerifiedCarton =
+      target.packagingStatus === 'VERIFIED' &&
+      !target.detachableLegs &&
+      target.cartons.length === 1 &&
+      target.cartons[0]?.outerDimensions
+        ? target.cartons[0]
+        : null;
     if (target.packagingStatus === 'ESTIMATED_FROM_BARE') {
       addSpec(whole, '整件估测外箱', estimatedOuter(target.finished));
       basisNoticeZh = '原产品册未披露包装尺寸，当前按成品裸尺各轴 +6 cm 估测外箱推演，发货前须由物流复测外箱与拆装方式。';
+    } else if (singleVerifiedCarton) {
+      addSpec(whole, singleVerifiedCarton.labelZh, singleVerifiedCarton.outerDimensions);
     } else {
       addSpec(whole, !target.category || target.category === 'TABLE' ? '整桌' : '整件', target.finished);
       if (target.packagingStatus === 'MISSING') {
@@ -557,12 +600,14 @@ export function evaluateFullRoute(target: FurnitureMaster | CustomRouteItem, mea
   const splitReport = hasSplit || useSplit ? evaluateLoad(split, measurements) : null;
   const l = readings<'lCorridor'>(measurements.lCorridor);
   const pair = whole.items.length && !l.missing.length ? turns(whole.items[0], l.raw) : null;
+  const wholeBottleneck = wholeReport.bottleneckScene ? wholeReport.stages[wholeReport.bottleneckScene] : null;
+  const splitBottleneck = splitReport?.bottleneckScene ? splitReport.stages[splitReport.bottleneckScene] : null;
   return {
     ...(useSplit && splitReport ? splitReport : wholeReport), basisNoticeZh,
     wholeFlatMarginCm: pair?.[0].margin ?? null,
     wholeSideMarginCm: pair?.[1].margin ?? null,
-    wholeBestMarginCm: wholeReport.stages.L_CORRIDOR.marginCm,
-    splitWorstMarginCm: splitReport?.stages.L_CORRIDOR.marginCm ?? null,
+    wholeBestMarginCm: wholeBottleneck?.safeMarginCm ?? wholeBottleneck?.marginCm ?? null,
+    splitWorstMarginCm: splitBottleneck?.safeMarginCm ?? splitBottleneck?.marginCm ?? null,
     wholeOverallStatus: wholeReport.overallStatus, splitOverallStatus: splitReport?.overallStatus ?? null,
     hasUserMeasurements: groups.some(key => Object.values(measurements[key]).some(
       field => typeof field !== 'string' && field.source !== 'preset' && valid(field.valueCm))),

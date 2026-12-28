@@ -419,13 +419,17 @@ export interface PhotoCalibrationInput {
   readonly zoomFactor?: number;
   /** When true and refType === 'NONE', return a zoom-aware coarse estimate instead of a hard rejection */
   readonly allowCoarseNoRef?: boolean;
+  /** Optional explicit reference orientation lock ('AUTO' uses dual-hypothesis 3D pose solver) */
+  readonly orientationOverride?: 'AUTO' | 'LANDSCAPE' | 'PORTRAIT';
+  /** Optional radial lens distortion coefficient k1 (negative = barrel distortion on ultra-wide lenses) */
+  readonly distortionK1?: number;
 }
 
 export interface PhotoCalibrationResult {
   readonly status: 'CALIBRATED' | 'ESTIMATED_NO_REF' | 'REJECTED_NO_REF' | 'REJECTED_TOO_SMALL' | 'REJECTED_DEGENERATE';
   readonly minRefEdgePx: number;
   readonly primarySpanCm: number | null; // Dw or W1
-  readonly primaryUncertaintyCm: number | null; // ±delta from ±1.5px corner jitter Jacobian + wide-angle margin
+  readonly primaryUncertaintyCm: number | null; // ±delta from corner + endpoint + focal + radial uncertainty
   readonly conservativePrimaryCm: number | null; // primarySpanCm - primaryUncertaintyCm
   readonly secondarySpanCm: number | null; // Cd or W2
   readonly secondaryUncertaintyCm: number | null;
@@ -434,6 +438,9 @@ export interface PhotoCalibrationResult {
   readonly effectiveZoom?: number;
   readonly effectiveFocal35mm?: number;
   readonly isWideAngle?: boolean;
+  readonly detectedOrientation?: 'LANDSCAPE' | 'PORTRAIT';
+  readonly orientationAmbiguous?: boolean;
+  readonly qualityTier?: 'HIGH' | 'WIDE_UNCERTAINTY' | 'REVIEW';
   readonly messageZh: string;
 }
 

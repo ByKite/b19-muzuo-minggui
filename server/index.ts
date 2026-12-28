@@ -82,12 +82,73 @@ const vision = z.object({
   observedCartonCount: z.number().int().positive().max(999), observedRawText: text.min(1),
   observedDimensionText: text.nullish(), conflictRegion: box.nullish(),
 });
+const fieldMeasurement = z.object({
+  valueCm: z.number().finite().positive().max(2000).nullable(),
+  source: z.enum(['preset', 'manual', 'photo']),
+  uncertaintyCm: z.number().finite().nonnegative().max(200).nullable(),
+});
+const routeMeasurements = z.object({
+  templateId: id.nullable(),
+  templateLabelZh: text,
+  accessMode: z.enum(['ELEVATOR', 'STAIR', 'GROUND_FLOOR']),
+  doorway: z.object({
+    widthCm: fieldMeasurement,
+    heightCm: fieldMeasurement,
+    corridorBeforeCm: fieldMeasurement,
+    hallAfterCm: fieldMeasurement,
+  }),
+  elevator: z.object({
+    doorWidthCm: fieldMeasurement,
+    doorHeightCm: fieldMeasurement,
+    cabinWidthCm: fieldMeasurement,
+    cabinDepthCm: fieldMeasurement,
+    cabinHeightCm: fieldMeasurement,
+  }),
+  lCorridor: z.object({
+    width1Cm: fieldMeasurement,
+    width2Cm: fieldMeasurement,
+    ceilingHeightCm: fieldMeasurement,
+    inspectMode: z.enum(['START', 'CRITICAL', 'COLLISION']),
+  }),
+  tJunction: z.object({
+    mainWidthCm: fieldMeasurement,
+    branchWidthCm: fieldMeasurement,
+    leftRunCm: fieldMeasurement,
+    rightRunCm: fieldMeasurement,
+    branchDepthCm: fieldMeasurement,
+    ceilingHeightCm: fieldMeasurement,
+    entrySide: z.enum(['LEFT', 'RIGHT']),
+  }),
+  stair: z.object({
+    lowerWidthCm: fieldMeasurement,
+    upperWidthCm: fieldMeasurement,
+    stepRiseCm: fieldMeasurement,
+    stepRunCm: fieldMeasurement,
+    landingWidthCm: fieldMeasurement,
+    landingDepthCm: fieldMeasurement,
+    headroomCm: fieldMeasurement,
+    turnType: z.enum(['STRAIGHT', 'QUARTER_90', 'HALF_180']),
+  }),
+});
+const normPoint = z.tuple([position, position]);
+const locatePassageInput = z.object({
+  scene: z.enum(['DOORWAY', 'ELEVATOR', 'L_CORRIDOR', 'T_JUNCTION', 'STAIR']),
+  targetField: z.string().trim().max(48).optional(),
+  refType: z.enum(['A4_PAPER', 'ID1_ACCESS_CARD', 'NONE']),
+  imageDataUrl: z.string().max(6_000_000).regex(/^data:image\/(?:png|jpe?g|webp);base64,[a-zA-Z0-9+/]+={0,2}$/),
+});
+const locatePassageVision = z.object({
+  sceneTypeDetected: z.enum(['DOORWAY', 'ELEVATOR', 'L_CORRIDOR', 'T_JUNCTION', 'STAIR', 'OTHER']),
+  refQuadNorm: z.tuple([normPoint, normPoint, normPoint, normPoint]).nullable(),
+  passageSegmentNorm: z.tuple([normPoint, normPoint]).nullable(),
+  notesZh: z.string().trim().max(180).optional(),
+});
 const conciergeInput = z.object({
   question: z.string().trim().min(1).max(1200),
   market: market.optional(),
   master: master.optional(),
   service: service.optional(),
-  measurements: z.record(z.unknown()).optional(),
+  measurements: routeMeasurements.optional(),
   history: z.array(z.object({
     role: z.enum(['user', 'assistant']),
     text: z.string().max(1200),
@@ -233,6 +294,43 @@ app.post('/api/ai/inspect-spec', async c => {
   };
   const evaluation = evaluateMarketListing(master, service, { ...listing, specImage });
   return c.json({ specImage, evaluation, source: source(!!live), latencyMs: Math.round(performance.now() - start) });
+});
+
+app.post('/api/ai/locate-passage', async c => {
+  const start = performance.now();
+  const parsed = locatePassageInput.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) return c.json({ error: '场景、参照物或图片数据无效' }, 400);
+  const { scene, targetField, refType, imageDataUrl } = parsed.data;
+  const prompt =
+    `这是室内搬运通道照片（目标场景 ${scene}${targetField ? `，测量项 ${targetField}` : ''}，地面参照物 ${refType}）。` +
+    '仅返回归一化像素坐标 [0..1]，严禁估算任何厘米或毫米数值。返回 JSON：' +
+    '{"sceneTypeDetected":"DOORWAY|ELEVATOR|L_CORRIDOR|T_JUNCTION|STAIR|OTHER",' +
+    '"refQuadNorm":[[x1,y1],[x2,y2],[x3,y3],[x4,y4]]|null,' +
+    '"passageSegmentNorm":[[xL,yL],[xR,yR]]|null,"notesZh":"简短定位说明"}。' +
+    'refQuadNorm 按顺时针标注地面参照物四角；passageSegmentNorm 标注通道最窄净宽左右贴地端点；无法确认时返回 null。';
+  const live = await requestJson(locatePassageVision, prompt, imageDataUrl);
+  if (!live) {
+    return c.json({
+      available: false,
+      source: 'deterministic-fallback',
+      sceneTypeDetected: scene,
+      refQuadNorm: null,
+      passageSegmentNorm: null,
+      notesZh: key()
+        ? '云端视觉锚点定位超时或未返回有效坐标，已回退本地几何标定与手动微调。'
+        : '未配置云端视觉模型，当前使用本地几何标定与手动端点微调。',
+      latencyMs: Math.round(performance.now() - start),
+    });
+  }
+  return c.json({
+    available: true,
+    source: 'opendev-live',
+    sceneTypeDetected: live.sceneTypeDetected,
+    refQuadNorm: live.refQuadNorm,
+    passageSegmentNorm: live.passageSegmentNorm,
+    notesZh: live.notesZh ?? '已返回语义辅助像素坐标，最终厘米值仍由本地单应性几何计算。',
+    latencyMs: Math.round(performance.now() - start),
+  });
 });
 
 app.post('/api/ai/concierge', async c => {

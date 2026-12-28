@@ -87,6 +87,19 @@ function statusTone(status: StageStatus): 'pass' | 'warn' | 'danger' | 'neutral'
   return 'neutral';
 }
 
+function renderNoOrphanCm(text: string): React.ReactNode {
+  const parts = text.split(/(\d+(?:\.\d+)?\s*cm)/g);
+  return parts.map((part, idx) =>
+    /^\d+(?:\.\d+)?\s*cm$/.test(part) ? (
+      <span key={idx} className="whitespace-nowrap">
+        {part}
+      </span>
+    ) : (
+      <React.Fragment key={idx}>{part}</React.Fragment>
+    ),
+  );
+}
+
 function statusDotClass(status: StageStatus, activeInRoute: boolean) {
   if (!activeInRoute) return 'bg-[#C6BFB1]';
   if (status === 'PASS') return 'bg-[#23533A]';
@@ -362,7 +375,7 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
     <main
       role="tabpanel"
       aria-label="入户测算工作台"
-      className="min-w-0 flex-1 bg-[#F3F0E8] px-3.5 pt-3.5 pb-20 sm:px-5 lg:px-6 lg:pb-8"
+      className="min-w-0 flex-1 bg-[#F3F0E8] px-3.5 pt-3.5 pb-24 sm:px-5 lg:px-6 lg:pb-8"
     >
       <div className="mx-auto max-w-[1360px] space-y-3">
         {/* ROW 1: Compact Furniture & Route Strip (Fast & crisp for both 1 SKU and 216-SKU client catalogs!) */}
@@ -766,6 +779,7 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
                     label="最窄下梯段宽"
                     valueCm={measurements.stair.lowerWidthCm.valueCm}
                     source={measurements.stair.lowerWidthCm.source}
+                    uncertaintyCm={measurements.stair.lowerWidthCm.uncertaintyCm}
                     onChangeCm={(v) => setStairField('lowerWidthCm', v)}
                   />
                   <DimensionField
@@ -774,6 +788,7 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
                     label="最窄上梯段宽"
                     valueCm={measurements.stair.upperWidthCm.valueCm}
                     source={measurements.stair.upperWidthCm.source}
+                    uncertaintyCm={measurements.stair.upperWidthCm.uncertaintyCm}
                     onChangeCm={(v) => setStairField('upperWidthCm', v)}
                   />
                   <DimensionField
@@ -782,6 +797,7 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
                     label="最窄垂直净空"
                     valueCm={measurements.stair.headroomCm.valueCm}
                     source={measurements.stair.headroomCm.source}
+                    uncertaintyCm={measurements.stair.headroomCm.uncertaintyCm}
                     highlighted={highlightedField === 'stair.headroomCm'}
                     onFocusField={() => setHighlightedField('stair.headroomCm')}
                     onBlurField={() => setHighlightedField(null)}
@@ -793,6 +809,7 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
                     label="最窄平台宽"
                     valueCm={measurements.stair.landingWidthCm.valueCm}
                     source={measurements.stair.landingWidthCm.source}
+                    uncertaintyCm={measurements.stair.landingWidthCm.uncertaintyCm}
                     highlighted={highlightedField === 'stair.landingWidthCm'}
                     onFocusField={() => setHighlightedField('stair.landingWidthCm')}
                     onBlurField={() => setHighlightedField(null)}
@@ -805,6 +822,7 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
                       label="最窄平台深"
                       valueCm={measurements.stair.landingDepthCm.valueCm}
                       source={measurements.stair.landingDepthCm.source}
+                      uncertaintyCm={measurements.stair.landingDepthCm.uncertaintyCm}
                       highlighted={highlightedField === 'stair.landingDepthCm'}
                       onFocusField={() => setHighlightedField('stair.landingDepthCm')}
                       onBlurField={() => setHighlightedField(null)}
@@ -870,13 +888,17 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
               <div>
                 <div className="text-[#6B6B63]">通过所需尺寸</div>
                 <div className="font-mono-tech mt-0.5 font-medium text-[#1F211C]">
-                  {currentStage.requiredValueZh ?? '待补齐尺寸'}
+                  {currentStage.requiredValueZh
+                    ? renderNoOrphanCm(currentStage.requiredValueZh)
+                    : '待补齐尺寸'}
                 </div>
               </div>
               <div>
                 <div className="text-[#6B6B63]">当前输入最窄值</div>
                 <div className="font-mono-tech mt-0.5 font-medium text-[#1F211C]">
-                  {currentStage.observedValueZh ?? '待补齐尺寸'}
+                  {currentStage.observedValueZh
+                    ? renderNoOrphanCm(currentStage.observedValueZh)
+                    : '待补齐尺寸'}
                 </div>
               </div>
             </div>
@@ -967,8 +989,17 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
                         : 'text-[#5C5E55]'
                 }`}
               >
-                {formatMargin(currentStage.marginCm)}
+                {formatMargin(currentStage.safeMarginCm ?? currentStage.marginCm)}
               </div>
+
+              {currentStage.safeMarginCm !== null &&
+                currentStage.marginCm !== null &&
+                Math.abs(currentStage.safeMarginCm - currentStage.marginCm) >= 0.05 && (
+                  <div className="font-mono-tech mt-1 text-[11px] text-[#7A480E]">
+                    扣减拍照误差后保守余量 {formatMargin(currentStage.safeMarginCm)} · 中心估值{' '}
+                    {formatMargin(currentStage.marginCm)}
+                  </div>
+                )}
 
               <p className="mt-1.5 mb-0 text-[12px] leading-snug text-[#5C5E55]">
                 {currentStage.detailZh}
@@ -1099,7 +1130,7 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
           <div className="flex items-center gap-1.5 text-[12px] font-semibold text-[#1F211C]">
             <span>{report.overallHeadlineZh}</span>
             <span className="font-mono-tech text-[#7C5D43]">
-              {formatMargin(currentStage.marginCm)}
+              {formatMargin(currentStage.safeMarginCm ?? currentStage.marginCm)}
             </span>
           </div>
           <div className="truncate text-[11px] text-[#5C5E55]">

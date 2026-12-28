@@ -152,9 +152,9 @@ describe('整桌、分箱与全程汇总', () => {
       expect(r.overallStatus).toBe(mode === 'WHOLE_TABLE' ? 'BLOCKED' : 'PASS');
     }
   });
-  it('240 款梯门 88 cm：轿厢余量 0.21 cm，楼道仍差 2.58 cm，全程受阻', () => {
+  it('240 款梯门 88 cm：轿厢余量 0.23 cm，楼道仍差 2.58 cm，全程受阻', () => {
     const r = withLift({});
-    expect(r.stages.ELEVATOR.marginCm).toBeCloseTo(0.21, 2);
+    expect(r.stages.ELEVATOR.marginCm).toBeCloseTo(0.23, 2);
     expect(r.stages.ELEVATOR.elevatorDetail?.doorWidthMarginCm).toBe(2);
     expect(r.stages.ELEVATOR.status).toBe('TIGHT');
     expect(r.stages.L_CORRIDOR.marginCm).toBeCloseTo(-2.58, 2);
@@ -400,10 +400,10 @@ describe('逐字段保守边界与误差隔离', () => {
     expect(safe.stages.ELEVATOR.safeMarginCm).toBeLessThan(0);
     expect(safe.stages.L_CORRIDOR).toEqual(raw.stages.L_CORRIDOR);
   });
-  it('宽裕的门高误差不直接扣减轿厢仅有的 0.21 cm 余量', () => {
+  it('宽裕的门高误差不直接扣减轿厢仅有的 0.23 cm 余量', () => {
     const lift = withLift({ doorHeightCm: measure(205, 10) }).stages.ELEVATOR;
     expect(lift.status).toBe('TIGHT');
-    expect(lift.safeMarginCm).toBeCloseTo(0.21, 2);
+    expect(lift.safeMarginCm).toBeCloseTo(0.23, 2);
   });
   it('轿厢进深减小 1 cm 时，联合余量缺口不应大于这 1 cm', () => {
     const lift = withLift({ cabinDepthCm: measure(140, 1) }).stages.ELEVATOR;
@@ -477,5 +477,56 @@ describe('逐字段保守边界与误差隔离', () => {
         stair: { ...sg.stair, headroomCm: measure(headroom, error) } });
       expect(r).toMatchObject({ overallStatus: 'PASS', blockedScenes: [], reviewScenes: [], tightScenes: [] });
     }), { numRuns: 40 });
+  });
+
+  it('直梯不要求填写平台宽高，T字走廊升高净高单调不退化，跨零误差判待复核，汇总余量取真实瓶颈', () => {
+    // 1. STRAIGHT stair does not mark missing landing as UNKNOWN
+    const straightNoLanding = stairs({ turnType: 'STRAIGHT', landingWidthCm: measure(null), landingDepthCm: measure(null) });
+    expect(straightNoLanding.status).toBe('PASS');
+    expect(straightNoLanding.missingFieldsZh).toEqual([]);
+
+    // 2. T-junction monotonicity across ceiling = mid boundary (79.9 -> 80.0 cm)
+    const bigBox = item(110, 80, 20);
+    const t79 = turn({ mainWidthCm: measure(160), branchWidthCm: measure(160), ceilingHeightCm: measure(79.9) }, bigBox);
+    const t80 = turn({ mainWidthCm: measure(160), branchWidthCm: measure(160), ceilingHeightCm: measure(80.0) }, bigBox);
+    expect(t79.status).toBe('PASS');
+    expect(t80.status).toBe('PASS');
+    expect(t80.marginCm!).toBeGreaterThanOrEqual(t79.marginCm! - 1e-6);
+
+    // 3. Straddling measurement uncertainty (74 ± 3 cm vs 75 cm cargo -> REVIEW, not hard BLOCKED; 70 ± 3 -> BLOCKED)
+    const straddle = report({
+      ...sg,
+      doorway: { ...sg.doorway, widthCm: measure(74, 3), heightCm: measure(210) },
+    }, item(120, 75, 75)).stages.DOORWAY;
+    expect(straddle.status).toBe('REVIEW');
+    const clearBlock = report({
+      ...sg,
+      doorway: { ...sg.doorway, widthCm: measure(70, 3), heightCm: measure(210) },
+    }, item(120, 75, 75)).stages.DOORWAY;
+    expect(clearBlock.status).toBe('BLOCKED');
+
+    // 4. splitWorstMarginCm tracks true active route bottleneck (ELEVATOR), not hardcoded L_CORRIDOR
+    const liftBottleneck = evaluateFullRoute(small, {
+      ...sg,
+      elevator: { ...sg.elevator, doorWidthCm: measure(10) },
+    }, 'SPLIT_CARTONS');
+    expect(liftBottleneck.bottleneckScene).toBe('ELEVATOR');
+    expect(liftBottleneck.splitWorstMarginCm!).toBeLessThan(0);
+
+    // 5. Verified single-carton product uses carton outerDimensions instead of bare finished size
+    const singleBoxMaster = parseImportedCatalogJson(JSON.stringify([{
+      sku: 'TEST-SINGLE-VERIFIED',
+      designNameZh: '已核验单箱实木椅',
+      lengthCm: 60, widthCm: 55, heightCm: 80,
+      detachableLegs: false,
+      packagingStatus: 'VERIFIED',
+      cartons: [{ id: 'A', labelZh: 'A 箱 · 整椅', lengthCm: 72, widthCm: 66, heightCm: 92, weightKg: 12 }],
+    }])).masters[0]!;
+    const singleReport = evaluateFullRoute(singleBoxMaster, {
+      ...sg,
+      doorway: { ...sg.doorway, widthCm: measure(60), heightCm: measure(210) },
+    }, 'WHOLE_TABLE');
+    expect(singleReport.stages.DOORWAY.status).toBe('BLOCKED');
+    expect(singleReport.stages.DOORWAY.limitingItemZh).toContain('A 箱');
   });
 });

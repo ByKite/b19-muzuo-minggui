@@ -121,9 +121,9 @@ describe('连续过门与送装决策', () => {
     const a = result.elevatorEvaluations[0];
     expect(a).toMatchObject({ status: 'BLOCKED', cabinStaticFits: true, minRequiredDoorWidthCm: 86, doorWidthMarginCm: -1 });
     expect(a.cabinStaticTiltDeg).toBeCloseTo(31, 1);
-    expect(a.cabinStaticMarginCm).toBeCloseTo(0.21, 2);
-    expect(a.cabinDepthExtentCm).toBeCloseTo(139.73, 2);
-    expect(a.cabinHeightExtentCm).toBeCloseTo(219.79, 2);
+    expect(a.cabinStaticMarginCm).toBeCloseTo(0.23, 2);
+    expect(a.cabinDepthExtentCm).toBeCloseTo(139.77, 2);
+    expect(a.cabinHeightExtentCm).toBeCloseTo(219.77, 2);
     expect(a.thinEdgeTowardsDoorNoteZh).toMatch(/14 cm.*201\.4.*256\.[89].*140.*220/);
     expect(result.ctaAction.kind).toBe('BOOK_WALKUP_ASSESSMENT');
     expect(result.deliveryDecision.triggerPreConfirmTicket).toBe(true);
@@ -160,7 +160,12 @@ describe('连续过门与送装决策', () => {
     expect(solved.minRequiredDoorWidthCm).toBeCloseTo(oracleMinWidth, 5);
   });
 
-  it('电梯门、轿厢放大单调性', () => {
+  it('电梯门、轿厢任意单轴增大严格单调不减（含 cabinHeight 233→234 cm 临界回归）', () => {
+    const baseLift = { ...path, elevatorDoorWidthCm: 85, elevatorDoorHeightCm: 205, cabinWidthCm: 145, cabinDepthCm: 140, cabinHeightCm: 233 };
+    const r233 = evaluateElevatorEntry('A', [248, 86, 14], baseLift);
+    const r234 = evaluateElevatorEntry('A', [248, 86, 14], { ...baseLift, cabinHeightCm: 234 });
+    expect(r234.cabinStaticMarginCm).toBeGreaterThanOrEqual(r233.cabinStaticMarginCm - 1e-6);
+
     fc.assert(fc.property(dim, dim, dim, width, width, width, growth, (a, b, c, w, d, h, delta) => {
       const smallLift = { ...path, cabinWidthCm: w, cabinDepthCm: d, cabinHeightCm: h + 80 };
       const before = evaluateElevatorEntry('A', [a, b, c], smallLift);
@@ -172,6 +177,9 @@ describe('连续过门与送装决策', () => {
         expect(after.status).toBe('PASS');
         expect(after.minRequiredDoorWidthCm).toBeLessThanOrEqual(before.minRequiredDoorWidthCm + 1e-7);
       }
+      // 单轴放大也必须单调不降
+      const taller = evaluateElevatorEntry('A', [a, b, c], { ...smallLift, cabinHeightCm: smallLift.cabinHeightCm + 1 });
+      expect(taller.cabinStaticMarginCm).toBeGreaterThanOrEqual(before.cabinStaticMarginCm - 1e-4);
     }), { numRuns: 200 });
   });
 

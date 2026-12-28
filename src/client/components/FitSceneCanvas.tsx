@@ -232,9 +232,37 @@ export const FitSceneCanvas: React.FC<FitSceneCanvasProps> = ({
             stroke={el.doorWidthMarginCm < 0 ? BLOCK_COLOR : stroke}
             strokeWidth={1.8}
           />
-          <text x={doorX + doorW / 2} y={floorY - itemDoorH / 2} textAnchor="middle" fontSize="10.5" fontWeight="600" fill={INK}>
-            需 {el.minRequiredDoorWidthCm.toFixed(0)} cm
-          </text>
+          {(() => {
+            const doorLabelX = doorX + doorW / 2;
+            const doorLabelY = Math.min(floorY - 12, floorY - itemDoorH / 2);
+            const doorLabelText = `需 ${el.minRequiredDoorWidthCm.toFixed(0)} cm`;
+            const doorLabelW = Math.max(60, doorLabelText.length * 7.6 + 12);
+            return (
+              <g>
+                <rect
+                  x={doorLabelX - doorLabelW / 2}
+                  y={doorLabelY - 10}
+                  width={doorLabelW}
+                  height={19}
+                  rx={4}
+                  fill="#FFFDF7"
+                  fillOpacity={0.92}
+                  stroke="#D6D0C3"
+                  strokeWidth={0.8}
+                />
+                <text
+                  x={doorLabelX}
+                  y={doorLabelY + 3.5}
+                  textAnchor="middle"
+                  fontSize="10.5"
+                  fontWeight="600"
+                  fill={INK}
+                >
+                  {doorLabelText}
+                </text>
+              </g>
+            );
+          })()}
 
           {/* ① Door Width */}
           <line x1={doorX} y1={doorY - 22} x2={doorX + doorW} y2={doorY - 22} stroke={dwActive ? DIM_ACTIVE : DIM_COLOR} strokeWidth={dwActive ? 1.8 : 1.1} />

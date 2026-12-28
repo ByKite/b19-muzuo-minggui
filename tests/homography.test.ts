@@ -920,4 +920,142 @@ describe('全图自动识别、0.6× 广角与无参照粗估', () => {
       expect(autoDetectPassageSpan(px, w, h, det!, 'A4_PAPER', 1.0, 'L_CORRIDOR')).toBeNull();
     }
   });
+
+  it('3D 平面法向与抗误检回归：拒绝立面电梯门/拼缝方砖/棋盘格/斜射阳光斑，同时抗地面聚光反光并锁定卡片朝向', () => {
+    const w = 480;
+    const h = 640;
+    const fx = (26 / 36) * h;
+    const cx = w / 2;
+    const cy = h / 2;
+    const camH = 148;
+    const pitch = (28 * Math.PI) / 180;
+    const cp = Math.cos(pitch);
+    const sp = Math.sin(pitch);
+    const rayDir = (px: number, py: number): [number, number, number] => {
+      const x = (px - cx) / fx;
+      const y = (py - cy) / fx;
+      return [x, -y * cp - sp, -y * sp + cp];
+    };
+
+    // 1. Vertical closed metallic elevator door with no floor reference -> must return null
+    {
+      const px = new Uint8ClampedArray(w * h * 4);
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const [dx, dy, dz] = rayDir(x + 0.5, y + 0.5);
+          let rgb: [number, number, number] = [142, 138, 132];
+          const tFloor = dy < -1e-4 ? -camH / dy : 1e9;
+          const tDoor = dz > 1e-4 ? 190 / dz : 1e9;
+          if (tDoor < tFloor && tDoor > 10) {
+            const wx = dx * tDoor;
+            const wy = camH + dy * tDoor;
+            if (Math.abs(wx) <= 45 && wy >= 0 && wy <= 210) {
+              // Bright rectangular vertical door leaf facing camera
+              rgb = Math.abs(wx) < 0.8 ? [45, 45, 48] : [224, 226, 228];
+            } else if (Math.abs(wx) <= 56 && wy >= 0 && wy <= 220) {
+              rgb = [52, 54, 58];
+            }
+          } else if (tFloor > 10 && tFloor < 1e8) {
+            const wx = dx * tFloor;
+            const wz = dz * tFloor;
+            const tileGrout = Math.abs(((wx % 60) + 60) % 60) < 1.2 || Math.abs(((wz % 60) + 60) % 60) < 1.2;
+            rgb = tileGrout ? [96, 94, 90] : [132, 128, 124];
+          }
+          px.set([...rgb, 255], 4 * (w * y + x));
+        }
+      }
+      expect(autoDetectReferenceQuad(px, w, h, 'A4_PAPER', 1.0)).toBeNull();
+    }
+
+    // 2. Grout-bounded bright tile grid + sheared warm sunlight parallelogram (no paper) -> must return null
+    {
+      const px = new Uint8ClampedArray(w * h * 4);
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const [dx, dy, dz] = rayDir(x + 0.5, y + 0.5);
+          let rgb: [number, number, number] = [188, 184, 176];
+          if (dy < -1e-4) {
+            const t = -camH / dy;
+            const wx = dx * t;
+            const wz = dz * t;
+            if (wz > 30 && wz < 500) {
+              const grout = Math.abs(((wx % 32) + 32) % 32) < 1.4 || Math.abs(((wz % 32) + 32) % 32) < 1.4;
+              // Sheared warm sunlight patch on floor
+              const u = wx - 0.55 * (wz - 170);
+              const inSun = Math.abs(u) <= 16 && Math.abs(wz - 170) <= 13;
+              const base: [number, number, number] = grout ? [112, 108, 102] : [172, 162, 148];
+              rgb = inSun
+                ? [Math.min(255, base[0] + 46), Math.min(255, base[1] + 42), Math.min(255, base[2] + 34)]
+                : base;
+            }
+          }
+          px.set([...rgb, 255], 4 * (w * y + x));
+        }
+      }
+      expect(autoDetectReferenceQuad(px, w, h, 'A4_PAPER', 1.0)).toBeNull();
+    }
+
+    // 3. White A4 paper touching a bright warm circular floor spotlight glare -> recovers crisp A4 quad
+    {
+      const px = new Uint8ClampedArray(w * h * 4);
+      const gtPts: Point2D[] = [];
+      const proj = (wx: number, wz: number): Point2D => {
+        const yCam = -camH;
+        const yp = yCam * cp + wz * sp;
+        const zp = -yCam * sp + wz * cp;
+        return [cx + (wx / zp) * fx, cy - (yp / zp) * fx];
+      };
+      gtPts.push(proj(-14.85, 165.5), proj(14.85, 165.5), proj(14.85, 144.5), proj(-14.85, 144.5));
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const [dx, dy, dz] = rayDir(x + 0.5, y + 0.5);
+          let rgb: [number, number, number] = [170, 162, 148];
+          if (dy < -1e-4) {
+            const t = -camH / dy;
+            const wx = dx * t;
+            const wz = dz * t;
+            if (wz > 20 && wz < 500) {
+              const onA4 = Math.abs(wx) <= 14.85 && Math.abs(wz - 155) <= 10.5;
+              if (onA4) {
+                rgb = [226, 226, 224];
+              } else {
+                // Warm circular spotlight immediately touching the left edge of the A4 paper
+                const r2 = ((wx + 24) ** 2 + (wz - 154) ** 2) / (15 * 15);
+                const boost = Math.exp(-r2);
+                rgb = [
+                  Math.min(255, Math.round(168 + 68 * boost)),
+                  Math.min(255, Math.round(156 + 62 * boost)),
+                  Math.min(255, Math.round(138 + 50 * boost)),
+                ];
+              }
+            }
+          }
+          px.set([...rgb, 255], 4 * (w * y + x));
+        }
+      }
+      const det = autoDetectReferenceQuad(px, w, h, 'A4_PAPER', 1.0);
+      expect(det).not.toBeNull();
+      const dcx = (det![0][0] + det![1][0] + det![2][0] + det![3][0]) / 4;
+      const gcx = (gtPts[0][0] + gtPts[1][0] + gtPts[2][0] + gtPts[3][0]) / 4;
+      expect(Math.abs(dcx - gcx)).toBeLessThan(6);
+    }
+
+    // 4. Tiny horizontal ID-1 card with 1.8px corner noise must remain LANDSCAPE (grazing anti-flip)
+    {
+      const res = calibrateFloorPhoto({
+        sceneType: 'ELEVATOR_FLOOR',
+        refType: 'ID1_ACCESS_CARD',
+        imageWidthPx: 540,
+        imageHeightPx: 720,
+        refCornersPx: [[270.6, 501.0], [303.1, 501.3], [303.5, 515.5], [268.2, 515.4]],
+        primarySegmentPx: [[110, 508], [430, 508]],
+        secondarySegmentPx: null,
+        zoomFactor: 1.0,
+      });
+      expect(res.status).toBe('CALIBRATED');
+      expect(res.detectedOrientation).toBe('LANDSCAPE');
+      expect(res.primarySpanCm!).toBeGreaterThan(75);
+      expect(res.primarySpanCm!).toBeLessThan(90);
+    }
+  });
 });
