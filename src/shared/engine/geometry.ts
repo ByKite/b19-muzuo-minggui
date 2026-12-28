@@ -102,7 +102,7 @@ function minimum(f: (t: number) => number, lo: number, hi: number) {
   return (lo + hi) / 2;
 }
 
-function rectangle(a: number, b: number, t: number): Quad {
+export function rectangle(a: number, b: number, t: number): Quad {
   const s = Math.sin(t), c = Math.cos(t);
   return [[0, a * s], [a * c, 0], [a * c + b * s, b * c], [b * s, a * s + b * c]];
 }
@@ -121,7 +121,7 @@ function clip(poly: readonly Point2D[], axis: 0 | 1, bound: number): Point2D[] {
   return out;
 }
 
-function area(poly: readonly Point2D[]) {
+export function area(poly: readonly Point2D[]) {
   return Math.abs(poly.reduce((sum, p, i) => {
     const q = poly[(i + 1) % poly.length];
     return sum + p[0] * q[1] - p[1] * q[0];
@@ -140,7 +140,7 @@ export function evaluateCorridorTurn(itemLabelZh: string, lengthCm: number, thic
   // 两侧各减去同一净宽，直到某个角度的内侧长边恰好碰到墙角。
   const reserve = (t: number) => gap(t) / (Math.sin(t) + Math.cos(t));
   const tightest = w1 === w2 ? critical : minimum(reserve, 0, halfPi);
-  const margin = w1 === w2 ? w1 - (a + 2 * b) / (2 * Math.SQRT2)
+  const margin = w1 === w2 ? w1 - Math.max(b, (a + 2 * b) / (2 * Math.SQRT2))
     : Math.min(reserve(tightest), w1 - b, w2 - b);
   let firstCollisionAngleDeg: number | null = null;
   if (margin < -eps) {
@@ -218,7 +218,8 @@ function elevatorPoses(dims: Dims, p: BuildingPathParams) {
   return poses;
 }
 
-function solveElevator(itemLabelZh: string, dimsCm: Dims, path: BuildingPathParams) {
+// 两套路线汇总共用穿门解；同一姿态的门高余量不能从最小门宽反推。
+export function solveElevator(itemLabelZh: string, dimsCm: Dims, path: BuildingPathParams) {
   const [l, w, h] = [...dimsCm].sort((a, b) => b - a);
   const poses = elevatorPoses([l, w, h], path);
   const fits = poses.filter(o => o.cabin >= -eps);
@@ -270,7 +271,9 @@ function solveElevator(itemLabelZh: string, dimsCm: Dims, path: BuildingPathPara
     doorWidthMarginCm: dw - minWidth, recommendedPoseZh: fits.length ? `${pose} ${tilt}°` : '请复核搬运路线',
     explanationZh, thinEdgeTowardsDoorNoteZh,
   };
-  return { evaluation, doorClearance };
+  // 无解时仅在能装进轿厢的姿态里选门宽，会把轻微的进深缺口误报为很大的门宽缺口。
+  const jointMargin = margin < -eps ? Math.max(...poses.map(p => p.margin)) : margin;
+  return { evaluation, doorClearance, jointMargin };
 }
 
 export function evaluateElevatorEntry(itemLabelZh: string, dimsCm: Dims, path: BuildingPathParams): ElevatorEntryEvaluation {

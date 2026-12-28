@@ -10,3 +10,4 @@ export {
   computeWallOverlapViaPolygonClipping, computeSweptEnvelopeRings,
 } from './geometry';
 export { solvePlanarHomography, projectHomographyPoint, calibrateFloorPhoto, snapQuadInRoi } from './homography';
+export * from './routeCheck';
