@@ -20,6 +20,8 @@ export {
 } from './homography';
 export * from './routeCheck';
 export {
+  detectConciergeLanguage,
+  inferMarketFromText,
   parseConciergeQuery,
   runConciergeLocal,
   gateConciergeReplyText,

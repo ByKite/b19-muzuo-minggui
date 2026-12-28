@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
   createInitialCatalog,
   gateConciergeReplyText,
+  inferMarketFromText,
   runConciergeLocal,
   type ConciergeQueryContext,
   type ConciergeResponse,
@@ -28,12 +29,7 @@ export function getDefaultConciergeContext(market: Market = 'CN'): ConciergeQuer
 }
 
 export function inferMarketFromQuestion(text: string, fallback: Market = 'CN'): Market {
-  const withoutSkus = text.replace(/\bMY-[A-Z0-9-]+\b/gi, '');
-  if (/新加坡|组屋|singapore|hdb|\bsg\b|邮区\s*a/i.test(withoutSkus)) return 'SG';
-  if (/泰国|清迈|普吉|曼谷|thailand|\bth\b|[\u0E00-\u0E7F]/i.test(withoutSkus)) return 'TH';
-  if (/马来|东马|西马|砂拉越|沙巴|吉隆坡|malaysia|\bpenghantaran\b/i.test(withoutSkus) || /(?<![A-Za-z0-9-])MY(?![A-Za-z0-9-])/.test(withoutSkus)) return 'MY';
-  if (/中国|国内|昆明|重庆|成都|长沙|贵阳|新疆|西藏/i.test(withoutSkus)) return 'CN';
-  return fallback;
+  return inferMarketFromText(text, fallback);
 }
 
 export interface OpenDevConciergeOptions {

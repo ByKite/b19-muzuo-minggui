@@ -20,7 +20,9 @@ import { toast } from 'sonner';
 import { MUYE_SECTION_A_CATALOG, type MuyeCatalogItem } from '../../shared/data/muyeKnowledge';
 import {
   buildImportPayloadForCatalogItem,
+  createInitialCatalog,
   createTicketFromSuggestion,
+  inferMarketFromText,
   runConciergeLocal,
   type ConciergeHandoffRequest,
   type ConciergeRecommendedProduct,
@@ -82,6 +84,7 @@ interface ConciergeDrawerProps {
   readonly onSelectMarket: (market: Market) => void;
   readonly activeMaster: FurnitureMaster;
   readonly activeService: RegionalService;
+  readonly servicesMap: Record<Market, RegionalService>;
   readonly masters: readonly FurnitureMaster[];
   readonly glossary: readonly GlossaryEntry[];
   readonly measurements: RouteMeasurements;
@@ -166,6 +169,7 @@ export const ConciergeDrawer: React.FC<ConciergeDrawerProps> = ({
   onSelectMarket,
   activeMaster,
   activeService,
+  servicesMap,
   masters,
   glossary,
   measurements,
@@ -224,6 +228,17 @@ export const ConciergeDrawer: React.FC<ConciergeDrawerProps> = ({
     setDraft('');
     setBusy(true);
 
+    // Auto-switch market by query language or explicit destination (preserves manually chosen SG/TH/MY when asking in Chinese)
+    const effectiveMarket = inferMarketFromText(question, market, { preserveCurrentForChinese: true });
+    if (effectiveMarket !== market) {
+      onSelectMarket(effectiveMarket);
+    }
+    const effectiveService =
+      servicesMap[effectiveMarket] ??
+      (activeService.market === effectiveMarket
+        ? activeService
+        : createInitialCatalog().services.find((s) => s.market === effectiveMarket) ?? activeService);
+
     const history = turns.slice(-4).flatMap((t) => [
       { role: 'user' as const, text: t.question },
       { role: 'assistant' as const, text: t.response.answerText },
@@ -238,9 +253,9 @@ export const ConciergeDrawer: React.FC<ConciergeDrawerProps> = ({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           question,
-          market,
+          market: effectiveMarket,
           master: activeMaster,
-          service: activeService,
+          service: effectiveService.market === effectiveMarket ? effectiveService : undefined,
           measurements,
           history,
         }),
@@ -251,9 +266,9 @@ export const ConciergeDrawer: React.FC<ConciergeDrawerProps> = ({
         feishuCard = data.feishuCard;
       } else {
         result = runConciergeLocal(question, {
-          market,
+          market: effectiveMarket,
           activeMaster,
-          activeService,
+          activeService: effectiveService,
           masters,
           glossary,
           measurements,
@@ -262,9 +277,9 @@ export const ConciergeDrawer: React.FC<ConciergeDrawerProps> = ({
       }
     } catch {
       result = runConciergeLocal(question, {
-        market,
+        market: effectiveMarket,
         activeMaster,
-        activeService,
+        activeService: effectiveService,
         masters,
         glossary,
         measurements,
@@ -279,7 +294,7 @@ export const ConciergeDrawer: React.FC<ConciergeDrawerProps> = ({
       ...prev,
       {
         id: turnId,
-        market,
+        market: effectiveMarket,
         question,
         response: result,
         feishuCard,
@@ -292,7 +307,7 @@ export const ConciergeDrawer: React.FC<ConciergeDrawerProps> = ({
       const matched = result.products[0];
       onTriggerHumanHandoff({
         triggerQuestion: question,
-        market,
+        market: effectiveMarket,
         sku: matched?.sku ?? activeMaster.sku,
         skuNameZh: matched?.nameZh ?? activeMaster.designNameZh,
         fitSummaryZh: matched?.fitSummaryZh ?? undefined,

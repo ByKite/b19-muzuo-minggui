@@ -210,12 +210,50 @@ const WOOD_PATTERNS: readonly { readonly code: string; readonly label: string; r
 
 const CITY_LIST = ['昆明', '重庆', '成都', '长沙', '贵阳', '武汉'] as const;
 
-function detectLanguage(text: string, fallbackMarket: Market): 'zh' | 'en' | 'th' | 'ms' {
-  if (/[\u0E00-\u0E7F]/.test(text)) return 'th';
-  if (/[\u4E00-\u9FFF]/.test(text)) return 'zh';
-  if (/\b(?:penghantaran|pemasangan|meja|kayu|sabah|sarawak|poskod|percuma)\b/i.test(text)) return 'ms';
-  if (/[a-zA-Z]{3,}/.test(text)) return 'en';
+const MALAY_STRONG_RE =
+  /\b(?:penghantaran|pemasangan|perabot|poskod|percuma|adakah|bolehkah|berapa|bagaimana|semenanjung|kayu\s+(?:padu|pepejal|venir)|meja\s+makan|tidak\s+termasuk|bukan\s+kayu)\b/i;
+const MALAY_COMMON_RE =
+  /\b(?:boleh|pasang|hantar|meja|kayu|tidak|bukan|untuk|bilik|pintu|lif|tangga|saiz|harga|kerusi|katil|almari|kabinet|rumah|seluruh|sabah|sarawak)\b/gi;
+
+export function detectConciergeLanguage(text: string, fallbackMarket: Market = 'CN'): 'zh' | 'en' | 'th' | 'ms' {
+  const withoutSkus = text.replace(/\b(?:MY-DT-\d+|A-[A-Z]{2,3}-\d{3}|B-S\d+-[A-Z0-9-]+|C-S\d+-[A-Z0-9-]+)\b/gi, '');
+  if (/[\u0E00-\u0E7F]/.test(withoutSkus)) return 'th';
+  if (/[\u4E00-\u9FFF]/.test(withoutSkus)) return 'zh';
+  if (MALAY_STRONG_RE.test(withoutSkus)) return 'ms';
+  const malayMatches = withoutSkus.match(MALAY_COMMON_RE);
+  if (malayMatches && new Set(malayMatches.map((w) => w.toLowerCase())).size >= 2) return 'ms';
+  if (/[a-zA-Z]{2,}/.test(withoutSkus)) return 'en';
   return fallbackMarket === 'SG' ? 'en' : fallbackMarket === 'TH' ? 'th' : fallbackMarket === 'MY' ? 'ms' : 'zh';
+}
+
+export function inferMarketFromText(
+  text: string,
+  fallback: Market = 'CN',
+  options?: { readonly preserveCurrentForChinese?: boolean },
+): Market {
+  const withoutSkus = text.replace(/\bMY-[A-Z0-9-]+\b/gi, '');
+  // 1. Explicit country / city / site mention always wins (allows cross-language inquiries)
+  if (/新加坡|组屋|singapore|hdb|\bsg\b|邮区\s*a|postal\s+zone\s*a/i.test(withoutSkus)) return 'SG';
+  if (/泰国|清迈|普吉|曼谷|thailand|chiang\s*mai|phuket|bangkok|\bth\b/i.test(withoutSkus)) return 'TH';
+  if (
+    /马来|东马|西马|砂拉越|沙巴|吉隆坡|malaysia|sarawak|sabah|kuala\s*lumpur|west\s+malaysia|east\s+malaysia/i.test(withoutSkus) ||
+    /(?<![A-Za-z0-9-])MY(?![A-Za-z0-9-])/.test(withoutSkus)
+  ) {
+    return 'MY';
+  }
+  if (/中国|国内|大陆|内地|china|mainland|kunming|昆明|重庆|成都|长沙|贵阳|新疆|西藏/i.test(withoutSkus)) return 'CN';
+
+  // 2. Otherwise route automatically by detected language (th -> TH, ms -> MY, en -> SG, zh -> CN)
+  const lang = detectConciergeLanguage(withoutSkus, fallback);
+  if (lang === 'th') return 'TH';
+  if (lang === 'ms') return 'MY';
+  if (lang === 'en') return 'SG';
+  if (lang === 'zh') return options?.preserveCurrentForChinese ? fallback : 'CN';
+  return fallback;
+}
+
+function detectLanguage(text: string, fallbackMarket: Market): 'zh' | 'en' | 'th' | 'ms' {
+  return detectConciergeLanguage(text, fallbackMarket);
 }
 
 function parseChineseUnitNumber(numStr: string, unit?: string): number | null {
@@ -353,8 +391,18 @@ export function parseConciergeQuery(raw: string, market: Market): ParsedConcierg
     /安装|装好|送货|送至|配送|邮区|楼下|包邮|运费|东马|砂拉越|沙巴|清迈|普吉|新疆|西藏|delivery|install|assembly|shipping|freight|postcode|ส่งฟรี|ติดตั้ง|penghantaran|pemasangan/i.test(
       text,
     );
-  const mentionsCurrentSku = /这款|这张|当前|MY-DT-140|桌腿|this table|this item/i.test(text);
+  const mentionsCurrentSku =
+    /这款|这张|当前|MY-DT-140|桌腿|净[」"'”\s]*(?:橡木|贴面|餐桌|140)|jing["'”\s]*(?:140|oak|veneer|dining|table)|this table|this item/i.test(
+      text,
+    );
   const asksHumanHandoff = HUMAN_HANDOFF_RE.test(text);
+  const asksCatalogRecommendation = /推荐|选一款|有什么款|帮我找|导购|买哪款|看哪款|其他款|替代款|recommend|suggest|catalog|other options/i.test(text);
+  const focusedCurrentSkuOnly =
+    mentionsCurrentSku &&
+    !asksCatalogRecommendation &&
+    explicitSkuOrNameTokens.filter((id) => id !== 'MY-DT-140').length === 0 &&
+    budgetMaxCny === null &&
+    (asksDeliveryOrInstall || asksSolidWood || asksHumanHandoff);
 
   // Assign intents
   if (asksHumanHandoff) {
@@ -379,13 +427,14 @@ export function parseConciergeQuery(raw: string, market: Market): ParsedConcierg
     intents.add('CATALOG_AUDIT');
   }
   if (
-    seriesCodes.length > 0 ||
-    explicitSkuOrNameTokens.length > 0 ||
-    budgetMaxCny !== null ||
-    targetLengthCm !== null ||
-    tierFilter !== null ||
-    featuredOnly ||
-    /推荐|选一款|有什么款|帮我找|导购|买哪款|看哪款|recommend|suggest|catalog/i.test(text)
+    !focusedCurrentSkuOnly &&
+    (seriesCodes.length > 0 ||
+      explicitSkuOrNameTokens.length > 0 ||
+      budgetMaxCny !== null ||
+      targetLengthCm !== null ||
+      tierFilter !== null ||
+      featuredOnly ||
+      asksCatalogRecommendation)
   ) {
     intents.add('PRODUCT_SEARCH');
   }
@@ -621,11 +670,12 @@ function searchCatalogProducts(
   const scored: { item: MuyeCatalogItem; score: number }[] = [];
   const wantsCatalogSearch =
     parsed.intents.includes('PRODUCT_SEARCH') ||
-    parsed.explicitSkuOrNameTokens.length > 0 ||
-    parsed.seriesCodes.length > 0 ||
-    parsed.woodKeywords.length > 0 ||
-    parsed.budgetMaxCny !== null ||
-    parsed.targetLengthCm !== null;
+    (!shouldIncludeActiveMaster &&
+      (parsed.explicitSkuOrNameTokens.length > 0 ||
+        parsed.seriesCodes.length > 0 ||
+        parsed.woodKeywords.length > 0 ||
+        parsed.budgetMaxCny !== null ||
+        parsed.targetLengthCm !== null));
 
   if (wantsCatalogSearch) {
     for (const item of MUYE_SECTION_A_CATALOG) {

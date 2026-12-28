@@ -306,12 +306,32 @@ describe('Feishu Bot Integration & Security Guards', () => {
     expect(calls.some((u) => u.includes('/bot/v2/hook/fallback-test-001'))).toBe(true);
   });
 
-  it('does not misclassify MY-DT-140 SKU or English "my" as Malaysia market', () => {
+  it('routes market automatically by language (zh->CN, en->SG, th->TH, ms->MY) while honoring explicit destinations and ignoring MY SKU/pronoun', () => {
+    // Language-based automatic routing
+    expect(inferMarketFromQuestion('沐野「净」橡木贴面餐桌 140 能上门安装吗')).toBe('CN');
+    expect(inferMarketFromQuestion('Do you offer in-home assembly for the Muye "Jing" 140 cm oak veneer dining table?')).toBe('SG');
+    expect(inferMarketFromQuestion('Is my table MY-DT-140 solid wood?')).toBe('SG');
+    expect(inferMarketFromQuestion('โต๊ะอาหารนี้มีบริการติดตั้งไหม')).toBe('TH');
+    expect(inferMarketFromQuestion('Adakah meja makan ini termasuk pemasangan di rumah?')).toBe('MY');
+    expect(inferMarketFromQuestion('Boleh hantar meja kayu ini ke rumah?')).toBe('MY');
+
+    // Explicit destination overrides language
     expect(inferMarketFromQuestion('昆明展厅在哪？MY-DT-140 是纯实木吗？')).toBe('CN');
-    expect(inferMarketFromQuestion('Is my table MY-DT-140 solid wood?')).toBe('CN');
+    expect(inferMarketFromQuestion('Do you deliver to mainland China?')).toBe('CN');
+    expect(inferMarketFromQuestion('Do you offer free shipping to Chiang Mai?')).toBe('TH');
     expect(inferMarketFromQuestion('Can my table fit in HDB lift?')).toBe('SG');
     expect(inferMarketFromQuestion('马来西亚东马沙巴怎么算运费？')).toBe('MY');
     expect(inferMarketFromQuestion('MY站包邮吗？')).toBe('MY');
+
+    // Focused MY-DT-140 English inquiry routes to SG and only includes MY-DT-140 (no unrelated round/square tables)
+    const sgCtx = getDefaultConciergeContext('SG');
+    const enRes = runConciergeLocal(
+      'Do you offer in-home assembly for the Muye "Jing" 140 cm oak veneer dining table?',
+      sgCtx,
+    );
+    expect(enRes.language).toBe('en');
+    expect(enRes.products.map((p) => p.sku)).toEqual(['MY-DT-140']);
+    expect(enRes.answerText).toContain('新加坡');
   });
 
   it('pushes interactive concierge card to valid Feishu group webhook with signature', async () => {

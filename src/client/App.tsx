@@ -1236,6 +1236,7 @@ export const App: React.FC = () => {
         onSelectMarket={setActiveMarket}
         activeMaster={currentMaster}
         activeService={currentServicesMap[activeMarket]}
+        servicesMap={currentServicesMap}
         masters={masters}
         glossary={glossary}
         measurements={measurements}
