@@ -5,7 +5,7 @@ import type {
 import { area, evaluateCorridorTurn, rectangle, solveElevator } from './geometry';
 import { BUILDING_PRESETS } from './presets';
 
-export type SceneId = 'DOORWAY' | 'ELEVATOR' | 'L_CORRIDOR' | 'T_JUNCTION' | 'STAIR' | 'PLACEMENT';
+export type SceneId = 'DOORWAY' | 'ELEVATOR' | 'L_CORRIDOR' | 'T_JUNCTION' | 'STAIR';
 export type AccessMode = 'ELEVATOR' | 'STAIR' | 'GROUND_FLOOR';
 export type MeasurementSource = 'preset' | 'manual' | 'photo';
 export type StageStatus = 'UNKNOWN' | 'PASS' | 'TIGHT' | 'REVIEW' | 'BLOCKED';
@@ -57,12 +57,6 @@ export interface RouteMeasurements {
     readonly landingDepthCm: FieldMeasurement;
     readonly headroomCm: FieldMeasurement;
     readonly turnType: 'STRAIGHT' | 'QUARTER_90' | 'HALF_180';
-  };
-  readonly placement: {
-    readonly roomLengthCm: FieldMeasurement;
-    readonly roomWidthCm: FieldMeasurement;
-    readonly clearanceSideCm: FieldMeasurement;
-    readonly clearanceEndCm: FieldMeasurement;
   };
 }
 
@@ -126,17 +120,6 @@ export interface StageCheckResult {
     readonly headroomMarginCm: number;
     readonly pivotMarginCm: number;
     readonly turnType: 'STRAIGHT' | 'QUARTER_90' | 'HALF_180';
-  };
-  readonly placementDetail?: {
-    readonly roomLengthCm: number;
-    readonly roomWidthCm: number;
-    readonly tableLengthCm: number;
-    readonly tableWidthCm: number;
-    readonly rotated90: boolean;
-    readonly minChairClearanceCm: number;
-    readonly requiredLengthCm: number;
-    readonly requiredWidthCm: number;
-    readonly bareFits: boolean;
   };
 }
 
@@ -214,14 +197,11 @@ export function createMeasurementsFromTemplate(templateId: string): RouteMeasure
       landingWidthCm: preset(190), landingDepthCm: preset(walkup ? 105 : 160),
       turnType: walkup ? 'HALF_180' : 'QUARTER_90',
     },
-    placement: {
-      roomLengthCm: preset(400), roomWidthCm: preset(300), clearanceSideCm: preset(75), clearanceEndCm: preset(60),
-    },
   };
 }
 
 const valid = (v: number | null | undefined): v is number => v != null && Number.isFinite(v) && v > 0;
-const groups = ['doorway', 'elevator', 'lCorridor', 'tJunction', 'stair', 'placement'] as const;
+const groups = ['doorway', 'elevator', 'lCorridor', 'tJunction', 'stair'] as const;
 
 export function applyTemplateToMeasurements(current: RouteMeasurements, templateId: string,
   mode: 'REPLACE_ALL' | 'FILL_EMPTY'): RouteMeasurements {
@@ -253,7 +233,6 @@ const fieldsZh: Record<string, string> = {
   mainWidthCm: '主走廊净宽', branchWidthCm: '支路净宽', leftRunCm: '左侧长度', rightRunCm: '右侧长度',
   branchDepthCm: '支路进深', lowerWidthCm: '下梯段净宽', upperWidthCm: '上梯段净宽', stepRiseCm: '踏步高度',
   stepRunCm: '踏步进深', landingWidthCm: '平台净宽', landingDepthCm: '平台进深', headroomCm: '梯段垂直净空',
-  roomLengthCm: '房间净长', roomWidthCm: '房间净宽', clearanceSideCm: '桌侧预留', clearanceEndCm: '桌端预留',
 };
 
 function readings<K extends Group>(group: RouteMeasurements[K]) {
@@ -271,8 +250,8 @@ function readings<K extends Group>(group: RouteMeasurements[K]) {
       missing.push(fieldsZh[key]);
       continue;
     }
-    // 踏步升高、抽椅预留增大才是不利方向，其余净尺寸取下界。
-    const increase = key === 'stepRiseCm' || key === 'clearanceSideCm' || key === 'clearanceEndCm';
+    // 踏步升高才是不利方向，其余净尺寸取下界。
+    const increase = key === 'stepRiseCm';
     raw[key] = field.valueCm;
     safe[key] = Math.max(0, field.valueCm + (increase ? error : -error));
     changed ||= error > 0;
@@ -282,7 +261,7 @@ function readings<K extends Group>(group: RouteMeasurements[K]) {
 
 type Item = { label: string; dims: ElevatorEntryEvaluation['dimsCm'] };
 type Solution = Pick<StageCheckResult, 'detailZh' | 'requiredValueZh' | 'observedValueZh' |
-  'doorwayDetail' | 'elevatorDetail' | 'corridorDetail' | 'tJunctionDetail' | 'stairDetail' | 'placementDetail'> & {
+  'doorwayDetail' | 'elevatorDetail' | 'corridorDetail' | 'tJunctionDetail' | 'stairDetail'> & {
   marginCm: number;
   review?: boolean;
 };
@@ -382,29 +361,6 @@ function stair({ dims }: Item, p: Values<'stair'>): Solution {
   };
 }
 
-function placement({ dims: [tableLengthCm, tableWidthCm] }: Item, p: Values<'placement'>): Solution {
-  const { roomLengthCm, roomWidthCm } = p;
-  const options = [false, true].map(rotated90 => {
-    const [l, w] = rotated90 ? [tableWidthCm, tableLengthCm] : [tableLengthCm, tableWidthCm];
-    const requiredLengthCm = l + 2 * (rotated90 ? p.clearanceSideCm : p.clearanceEndCm);
-    const requiredWidthCm = w + 2 * (rotated90 ? p.clearanceEndCm : p.clearanceSideCm);
-    const bare = Math.min(roomLengthCm - l, roomWidthCm - w);
-    const margin = Math.min(roomLengthCm - requiredLengthCm, roomWidthCm - requiredWidthCm);
-    return { margin, bare, detail: { roomLengthCm, roomWidthCm, tableLengthCm, tableWidthCm, rotated90,
-      minChairClearanceCm: bare / 2, requiredLengthCm, requiredWidthCm, bareFits: bare >= 0 } };
-  });
-  const fits = options.filter(o => o.detail.bareFits);
-  const { margin, bare, detail } = fits.length ? fits.reduce((a, b) => a.margin >= b.margin ? a : b)
-    : options.reduce((a, b) => a.bare >= b.bare ? a : b);
-  return {
-    marginCm: detail.bareFits ? margin : bare, placementDetail: detail,
-    detailZh: !detail.bareFits ? '两种摆向均放不下裸桌。' :
-      `${detail.rotated90 ? '旋转 90°' : '正向'}摆放，${margin < 0 ? '抽椅空间偏紧' : '满足抽椅预留'}。`,
-    requiredValueZh: `含预留 ${cm(detail.requiredLengthCm, detail.requiredWidthCm)}`,
-    observedValueZh: cm(roomLengthCm, roomWidthCm),
-  };
-}
-
 function junction({ dims }: Item, p: Values<'tJunction'>): Solution {
   const { mainWidthCm: main, branchWidthCm: branch, leftRunCm: left, rightRunCm: right,
     branchDepthCm: depth, entrySide, ceilingHeightCm: ceiling } = p;
@@ -478,7 +434,7 @@ function junction({ dims }: Item, p: Values<'tJunction'>): Solution {
 
 const labels: Record<SceneId, string> = {
   DOORWAY: '入户门洞', ELEVATOR: '电梯', L_CORRIDOR: '直角楼道', T_JUNCTION: '丁字走廊',
-  STAIR: '步梯与平台', PLACEMENT: '餐厅落位',
+  STAIR: '步梯与平台',
 };
 const verdict: Record<StageStatus, string> = {
   BLOCKED: '受阻', UNKNOWN: '待补测', REVIEW: '需复核', TIGHT: '余量偏紧', PASS: '通过',
@@ -492,11 +448,6 @@ function worst(a: StageCheckResult, b: StageCheckResult) {
 }
 
 function classify(raw: Solution, safe: Solution): StageStatus {
-  if (raw.placementDetail) {
-    if (!raw.placementDetail.bareFits) return 'BLOCKED';
-    if (!safe.placementDetail?.bareFits) return 'REVIEW';
-    return safe.marginCm < 0 ? 'TIGHT' : 'PASS';
-  }
   if (!raw.review && raw.marginCm < -EPS) return 'BLOCKED';
   if (raw.review || safe.review || safe.marginCm < -EPS || (raw.marginCm > EPS && safe.marginCm <= EPS)) return 'REVIEW';
   return Math.min(raw.marginCm, safe.marginCm) < 3 ? 'TIGHT' : 'PASS';
@@ -504,10 +455,10 @@ function classify(raw: Solution, safe: Solution): StageStatus {
 
 type Load = { items: Item[]; missing: string[] };
 
-function evaluateLoad(load: Load, finished: Load, m: RouteMeasurements) {
+function evaluateLoad(load: Load, m: RouteMeasurements) {
   function stage<K extends Group>(sceneId: SceneId, key: K, solve: (item: Item, p: Values<K>) => Solution,
     activeInRoute = true): StageCheckResult {
-    const { items, missing } = sceneId === 'PLACEMENT' ? finished : load;
+    const { items, missing } = load;
     const data = readings<K>(m[key]);
     const labelZh = labels[sceneId];
     const missingFieldsZh = [...missing, ...data.missing];
@@ -536,16 +487,14 @@ function evaluateLoad(load: Load, finished: Load, m: RouteMeasurements) {
     L_CORRIDOR: stage('L_CORRIDOR', 'lCorridor', corridor),
     T_JUNCTION: stage('T_JUNCTION', 'tJunction', junction),
     STAIR: stage('STAIR', 'stair', stair, m.accessMode === 'STAIR'),
-    PLACEMENT: stage('PLACEMENT', 'placement', placement, false),
   };
   const route = Object.values(stages).filter(s => s.activeInRoute);
   const scenes = (status: StageStatus) => route.filter(s => s.status === status).map(s => s.sceneId);
   const bottleneck = route.reduce(worst);
   const overallStatus = bottleneck.status;
-  const placementNote = stages.PLACEMENT.status === 'BLOCKED' ? ' 餐厅放不下成品，请另核落位。' : '';
   return {
     stages, overallStatus, overallHeadlineZh: `搬运路线${verdict[overallStatus]}`,
-    overallSubZh: `${bottleneck.labelZh}：${bottleneck.detailZh}${placementNote}`,
+    overallSubZh: `${bottleneck.labelZh}：${bottleneck.detailZh}`,
     bottleneckScene: bottleneck.sceneId, blockedScenes: scenes('BLOCKED'), reviewScenes: scenes('REVIEW'),
     tightScenes: scenes('TIGHT'), unknownScenes: scenes('UNKNOWN'),
   };
@@ -570,7 +519,6 @@ export function evaluateFullRoute(target: FurnitureMaster | CustomRouteItem, mea
   carryMode: 'WHOLE_TABLE' | 'SPLIT_CARTONS'): FullRouteReport {
   const whole: Load = { items: [], missing: [] };
   const split: Load = { items: [], missing: [] };
-  let finished = whole;
   let basisNoticeZh: string | null = null;
   let useSplit = carryMode === 'SPLIT_CARTONS';
   let hasSplit = false;
@@ -580,15 +528,14 @@ export function evaluateFullRoute(target: FurnitureMaster | CustomRouteItem, mea
     if (!hasSplit || target.cartons.length < 2) split.missing.push('分箱规格');
     else for (const carton of target.cartons) addSpec(split, carton.labelZh, carton.outerDimensions);
   } else {
-    // 自定义项以实际填写的尺寸口径为准，不能从外箱推回成品或从成品推算分箱。
+    // 自定义项以实际填写的尺寸口径为准，不能从成品推算分箱。
     hasSplit = useSplit = target.measurementBasis === 'SPLIT_CARTONS';
     addItem(useSplit ? split : whole, useSplit ? `${target.labelZh}第一箱` : target.labelZh,
       target.lengthCm, target.widthCm, target.heightCm);
     if (target.measurementBasis === 'BARE_FURNITURE') {
       basisNoticeZh = '当前按裸件尺寸测算，尚未包含运输外箱';
     } else {
-      finished = { items: [], missing: ['成品尺寸'] };
-      basisNoticeZh = '按外箱尺寸测算，餐厅落位需另填成品尺寸。';
+      basisNoticeZh = '当前按含外箱单件尺寸测算。';
       if (useSplit) {
         whole.missing.push('整件尺寸');
         addItem(split, `${target.labelZh}第二箱`, target.secondBoxLengthCm, target.secondBoxWidthCm, target.secondBoxHeightCm);
@@ -596,8 +543,8 @@ export function evaluateFullRoute(target: FurnitureMaster | CustomRouteItem, mea
       }
     }
   }
-  const wholeReport = evaluateLoad(whole, finished, measurements);
-  const splitReport = hasSplit || useSplit ? evaluateLoad(split, finished, measurements) : null;
+  const wholeReport = evaluateLoad(whole, measurements);
+  const splitReport = hasSplit || useSplit ? evaluateLoad(split, measurements) : null;
   const l = readings<'lCorridor'>(measurements.lCorridor);
   const pair = whole.items.length && !l.missing.length ? turns(whole.items[0], l.raw) : null;
   return {

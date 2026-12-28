@@ -879,15 +879,6 @@ export const App: React.FC = () => {
                     ...(secondaryField ? { landingWidthCm: secondaryField } : {}),
                   },
                 };
-              case 'PLACEMENT':
-                return {
-                  ...prev,
-                  placement: {
-                    ...prev.placement,
-                    roomLengthCm: primaryField,
-                    ...(secondaryField ? { roomWidthCm: secondaryField } : {}),
-                  },
-                };
               case 'L_CORRIDOR':
               default:
                 return {

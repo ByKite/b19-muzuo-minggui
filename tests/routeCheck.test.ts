@@ -34,9 +34,6 @@ const turn = (fields: Partial<RouteMeasurements['tJunction']>, target = board) =
   report({ ...sg, tJunction: { ...sg.tJunction, ...fields } }, target).stages.T_JUNCTION;
 const stairs = (fields: Partial<RouteMeasurements['stair']>, target = board) =>
   report({ ...sg, accessMode: 'STAIR', stair: { ...sg.stair, ...fields } }, target).stages.STAIR;
-const room = (length: number, width: number) => evaluateFullRoute(small, {
-  ...sg, placement: { ...sg.placement, roomLengthCm: measure(length), roomWidthCm: measure(width) },
-}, 'SPLIT_CARTONS');
 
 describe('模板、来源与测量缺失', () => {
   it('六套示例可直接测算，步梯与一层的路线标志独立', () => {
@@ -77,10 +74,10 @@ describe('模板、来源与测量缺失', () => {
     expect(result.stages.DOORWAY.doorwayDetail).toBeUndefined();
   });
 
-  it('六场景逐字段清空只影响对应阶段，落位与未选路线不进缺失列表', () => {
+  it('五场景逐字段清空只影响对应阶段，未选路线不进缺失列表', () => {
     const scenes = {
       doorway: 'DOORWAY', elevator: 'ELEVATOR', lCorridor: 'L_CORRIDOR',
-      tJunction: 'T_JUNCTION', stair: 'STAIR', placement: 'PLACEMENT',
+      tJunction: 'T_JUNCTION', stair: 'STAIR',
     } as const;
     for (const group of Object.keys(scenes) as (keyof typeof scenes)[]) {
       for (const [key, value] of Object.entries(sg[group])) {
@@ -346,30 +343,6 @@ describe('步梯斜率与转身平台', () => {
   });
 });
 
-describe('餐厅仅作成品落位参考', () => {
-  it('正向预留取桌端和桌侧各两份', () => {
-    const r = room(270, 240).stages.PLACEMENT;
-    expect(r.status).toBe('PASS');
-    expect(r.placementDetail).toMatchObject({ rotated90: false, requiredLengthCm: 260, requiredWidthCm: 230,
-      minChairClearanceCm: 65, tableLengthCm: 140, tableWidthCm: 80 });
-  });
-  it('90° 摆放时桌端和桌侧预留一起旋转', () => {
-    expect(room(230, 260).stages.PLACEMENT).toMatchObject({ status: 'PASS',
-      placementDetail: { rotated90: true, requiredLengthCm: 230, requiredWidthCm: 260 } });
-  });
-  it('能摆裸桌但抽椅空间不足', () => {
-    expect(room(100, 150).stages.PLACEMENT).toMatchObject({ status: 'TIGHT',
-      placementDetail: { rotated90: true, bareFits: true, minChairClearanceCm: 5 } });
-  });
-  it('成品放不下时提示用户，运输通道仍按独立结果汇总', () => {
-    const r = room(139, 139);
-    expect(r.stages.PLACEMENT).toMatchObject({ activeInRoute: false, status: 'BLOCKED', placementDetail: { bareFits: false } });
-    expect(r.overallStatus).toBe('PASS');
-    expect(r.blockedScenes).toEqual([]);
-    expect(r.overallSubZh).toContain('放不下成品');
-  });
-});
-
 describe('自定义实测口径', () => {
   it('裸件不加包装、不凭空拆箱', () => {
     const r = report(sg);
@@ -377,12 +350,11 @@ describe('自定义实测口径', () => {
     expect(r.splitWorstMarginCm).toBeNull();
     expect(r.splitOverallStatus).toBeNull();
     expect(r.stages.ELEVATOR.elevatorDetail?.dimsCm).toEqual([140, 70, 20]);
-    expect(r.stages.PLACEMENT.placementDetail?.tableLengthCm).toBe(140);
   });
-  it('单箱尺寸只用于运输，无法反推成品尺寸', () => {
+  it('单箱尺寸只用于运输，不凭空拆箱', () => {
     const r = report(sg, { ...board, measurementBasis: 'PACKED_SINGLE' });
     expect(r.stages.ELEVATOR.elevatorDetail?.dimsCm).toEqual([140, 70, 20]);
-    expect(r.stages.PLACEMENT.status).toBe('UNKNOWN');
+    expect(r.basisNoticeZh).toContain('含外箱单件');
     expect(r.splitOverallStatus).toBeNull();
   });
   it('缺少第二箱宽高时逐项提示，不用第一箱代替', () => {
@@ -469,12 +441,6 @@ describe('逐字段保守边界与误差隔离', () => {
     expect(r.status).toBe('REVIEW');
     expect(r.safeMarginCm).toBeLessThan(0);
   });
-  it('房间尺寸取下界，桌端预留按两端同时增加', () => {
-    const r = evaluateFullRoute(small, { ...sg, placement: { ...sg.placement, roomLengthCm: measure(270, 4),
-      roomWidthCm: measure(240), clearanceEndCm: measure(60, 4) } }, 'SPLIT_CARTONS');
-    expect(r.stages.PLACEMENT).toMatchObject({ marginCm: 10, safeMarginCm: -2, status: 'TIGHT' });
-    expect(r.overallStatus).toBe('PASS');
-  });
   it('误差超过测量值时不能产生非有限值或通过结论', () => {
     const r = withLift({ cabinDepthCm: measure(140, 200) }).stages.ELEVATOR;
     expect(r.status).toBe('REVIEW');
@@ -485,10 +451,10 @@ describe('逐字段保守边界与误差隔离', () => {
     expect(r.status).toBe('UNKNOWN');
     expect(r.missingFieldsZh).toEqual(['梯门净宽']);
   });
-  it('逐项注入误差时，其他五个场景的余量、状态与图形数据完全不变', () => {
+  it('逐项注入误差时，其他四个场景的余量、状态与图形数据完全不变', () => {
     const scenes = {
       doorway: 'DOORWAY', elevator: 'ELEVATOR', lCorridor: 'L_CORRIDOR',
-      tJunction: 'T_JUNCTION', stair: 'STAIR', placement: 'PLACEMENT',
+      tJunction: 'T_JUNCTION', stair: 'STAIR',
     } as const;
     const before = report(sg);
     for (const group of Object.keys(scenes) as (keyof typeof scenes)[]) {

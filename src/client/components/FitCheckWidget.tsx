@@ -67,7 +67,6 @@ const SCENE_TABS: readonly { readonly id: SceneId; readonly label: string }[] = 
   { id: 'L_CORRIDOR', label: '直角楼道' },
   { id: 'T_JUNCTION', label: '丁字走廊' },
   { id: 'STAIR', label: '步梯与平台' },
-  { id: 'PLACEMENT', label: '餐厅落位' },
 ];
 
 const MARKET_NAME_ZH: Record<Market, string> = {
@@ -90,8 +89,8 @@ function statusTone(status: StageStatus): 'pass' | 'warn' | 'danger' | 'neutral'
   return 'neutral';
 }
 
-function statusDotClass(status: StageStatus, activeInRoute: boolean, sceneId: SceneId) {
-  if (!activeInRoute && sceneId !== 'PLACEMENT') return 'bg-[#C6BFB1]';
+function statusDotClass(status: StageStatus, activeInRoute: boolean) {
+  if (!activeInRoute) return 'bg-[#C6BFB1]';
   if (status === 'PASS') return 'bg-[#23533A]';
   if (status === 'TIGHT' || status === 'REVIEW') return 'bg-[#9A5B13]';
   if (status === 'BLOCKED') return 'bg-[#B8352B]';
@@ -239,16 +238,6 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
     });
   };
 
-  const setPlacementField = (
-    key: 'roomLengthCm' | 'roomWidthCm' | 'clearanceSideCm' | 'clearanceEndCm',
-    valueCm: number | null,
-  ) => {
-    onChangeMeasurements({
-      ...measurements,
-      placement: { ...measurements.placement, [key]: manualField(valueCm) },
-    });
-  };
-
   const handleClearCurrentScene = () => {
     if (activeScene === 'DOORWAY') {
       onChangeMeasurements({
@@ -304,15 +293,6 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
           headroomCm: manualField(null),
           landingWidthCm: manualField(null),
           landingDepthCm: manualField(null),
-        },
-      });
-    } else if (activeScene === 'PLACEMENT') {
-      onChangeMeasurements({
-        ...measurements,
-        placement: {
-          ...measurements.placement,
-          roomLengthCm: manualField(null),
-          roomWidthCm: manualField(null),
         },
       });
     }
@@ -607,20 +587,20 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
           </div>
         )}
 
-        {/* ROW 2: 6 Pure-Chinese Physical Scenario Tabs (Radix Tabs) */}
+        {/* ROW 2: 5 Pure-Chinese Physical Scenario Tabs (Radix Tabs) */}
         <Tabs value={activeScene} onValueChange={(v) => onChangeActiveScene(v as SceneId)}>
           <TabsList
             aria-label="入户物理场景切换"
-            className="grid w-full grid-cols-2 gap-1.5 rounded-[var(--radius-card)] border border-[#D6D0C3] bg-[#EAE5D9]/80 p-1.5 sm:grid-cols-3 lg:grid-cols-6"
+            className="grid w-full grid-cols-2 gap-1.5 rounded-[var(--radius-card)] border border-[#D6D0C3] bg-[#EAE5D9]/80 p-1.5 sm:grid-cols-3 lg:grid-cols-5"
           >
             {SCENE_TABS.map((sc) => {
               const st = report.stages[sc.id];
-              const inactive = !st.activeInRoute && sc.id !== 'PLACEMENT';
+              const inactive = !st.activeInRoute;
               return (
                 <TabsTrigger
                   key={sc.id}
                   value={sc.id}
-                  className={`flex min-h-[38px] items-center justify-between gap-1.5 rounded-[var(--radius-md)] px-3 text-[12.5px] font-medium transition-all data-[state=active]:bg-[#FFFDF7] data-[state=active]:font-semibold data-[state=active]:text-[#1F211C] data-[state=active]:shadow-[var(--shadow-xs)] ${
+                  className={`flex min-h-[38px] items-center justify-between gap-1.5 rounded-[var(--radius-md)] px-3 text-[12.5px] font-medium transition-all last:col-span-2 sm:last:col-span-1 data-[state=active]:bg-[#FFFDF7] data-[state=active]:font-semibold data-[state=active]:text-[#1F211C] data-[state=active]:shadow-[var(--shadow-xs)] ${
                     inactive
                       ? 'text-[#86867E] opacity-75'
                       : 'text-[#4E5047] hover:text-[#1F211C]'
@@ -629,7 +609,7 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
                   <span className="inline-flex min-w-0 items-center gap-1.5 truncate">
                     <span
                       aria-hidden="true"
-                      className={`inline-block size-2 shrink-0 rounded-full ${statusDotClass(st.status, st.activeInRoute, sc.id)}`}
+                      className={`inline-block size-2 shrink-0 rounded-full ${statusDotClass(st.status, st.activeInRoute)}`}
                     />
                     <span className="truncate">{sc.label}</span>
                   </span>
@@ -673,7 +653,7 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
               </button>
             </div>
 
-            {!currentStage.activeInRoute && activeScene !== 'PLACEMENT' && (
+            {!currentStage.activeInRoute && (
               <div className="mb-3 rounded-[var(--radius-md)] border border-[#D6D0C3] bg-[#FAF7F0] px-2.5 py-2 text-[12px] text-[#5C5E55]">
                 当前上楼方式（
                 {ACCESS_MODE_OPTIONS.find((o) => o.value === measurements.accessMode)?.label}
@@ -1009,49 +989,6 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
                       onChangeCm={(v) => setStairField('landingDepthCm', v)}
                     />
                   </div>
-                </>
-              )}
-
-              {activeScene === 'PLACEMENT' && (
-                <>
-                  <DimensionField
-                    compact
-                    indexTag="①"
-                    label="最窄可用长"
-                    valueCm={measurements.placement.roomLengthCm.valueCm}
-                    source={measurements.placement.roomLengthCm.source}
-                    highlighted={highlightedField === 'placement.roomLengthCm'}
-                    onFocusField={() => setHighlightedField('placement.roomLengthCm')}
-                    onBlurField={() => setHighlightedField(null)}
-                    onChangeCm={(v) => setPlacementField('roomLengthCm', v)}
-                  />
-                  <DimensionField
-                    compact
-                    indexTag="②"
-                    label="最窄可用宽"
-                    valueCm={measurements.placement.roomWidthCm.valueCm}
-                    source={measurements.placement.roomWidthCm.source}
-                    highlighted={highlightedField === 'placement.roomWidthCm'}
-                    onFocusField={() => setHighlightedField('placement.roomWidthCm')}
-                    onBlurField={() => setHighlightedField(null)}
-                    onChangeCm={(v) => setPlacementField('roomWidthCm', v)}
-                  />
-                  <DimensionField
-                    compact
-                    indexTag="③"
-                    label="最窄桌侧抽椅预留"
-                    valueCm={measurements.placement.clearanceSideCm.valueCm}
-                    source={measurements.placement.clearanceSideCm.source}
-                    onChangeCm={(v) => setPlacementField('clearanceSideCm', v)}
-                  />
-                  <DimensionField
-                    compact
-                    indexTag="④"
-                    label="最窄桌端通行预留"
-                    valueCm={measurements.placement.clearanceEndCm.valueCm}
-                    source={measurements.placement.clearanceEndCm.source}
-                    onChangeCm={(v) => setPlacementField('clearanceEndCm', v)}
-                  />
                 </>
               )}
             </div>
@@ -1436,7 +1373,7 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
             <div className="divide-y divide-[#EAE5D9] rounded-[var(--radius-lg)] border border-[#D6D0C3] bg-[#FFFDF7]">
               {SCENE_TABS.map((sc) => {
                 const st = report.stages[sc.id];
-                const inactive = !st.activeInRoute && sc.id !== 'PLACEMENT';
+                const inactive = !st.activeInRoute;
                 return (
                   <div key={sc.id} className="flex items-center justify-between gap-2 px-3.5 py-2.5">
                     <div>

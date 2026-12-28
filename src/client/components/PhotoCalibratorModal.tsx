@@ -100,14 +100,6 @@ const SCENE_CALIB_CONFIGS: readonly SceneCalibConfig[] = [
     secondaryLabelZh: '最窄平台宽',
     descriptionZh: '面向楼梯转弯平台地面拍摄',
   },
-  {
-    id: 'PLACEMENT',
-    labelZh: '餐厅落位',
-    floorSceneType: 'CORRIDOR_CORNER',
-    primaryLabelZh: '最窄可用长',
-    secondaryLabelZh: '最窄可用宽',
-    descriptionZh: '拍摄餐厅预留地面区域',
-  },
 ];
 
 const ZOOM_PRESET_OPTIONS = [
