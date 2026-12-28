@@ -25,17 +25,11 @@ import type {
   RegionalService,
   Role,
 } from '../../shared/types';
+import { CatalogPicker } from './CatalogPicker';
 import { SpecSheetPreviewSvg } from './SpecSheetPreviewSvg';
 import { Badge } from './ui/badge';
 import { Button } from './ui/button';
 import { SegmentedControl } from './ui/segmented-control';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from './ui/select';
 import { Sheet, SheetContent } from './ui/sheet';
 
 interface FourMarketMatrixProps {
@@ -102,7 +96,10 @@ export const FourMarketMatrix: React.FC<FourMarketMatrixProps> = ({
   const [inspectMarket, setInspectMarket] = useState<Market | null>(null);
 
   const fmtCm = (mm: number) => Math.round(mm / 10);
-  const masterDimText = `${fmtCm(master.finished.lengthMm)} × ${fmtCm(master.finished.widthMm)} × ${fmtCm(master.finished.heightMm)} cm`;
+  const isRound = master.shape === 'ROUND' || master.shape === 'CYLINDRICAL';
+  const masterDimText = isRound
+    ? `Φ${fmtCm(master.diameterMm ?? master.finished.lengthMm)} × ${fmtCm(master.finished.heightMm)} cm`
+    : `${fmtCm(master.finished.lengthMm)} × ${fmtCm(master.finished.widthMm)} × ${fmtCm(master.finished.heightMm)} cm`;
   const masterMaterialText = master.materials
     .map((m) => {
       const label = m.partLabelZh;
@@ -112,6 +109,31 @@ export const FourMarketMatrix: React.FC<FourMarketMatrixProps> = ({
       return `${label}待补受控词条`;
     })
     .join(' · ');
+
+  const primaryMat =
+    master.materials.find((m) => m.partId === 'TOP' && m.layer !== 'CORE') ??
+    master.materials.find((m) => m.layer !== 'CORE') ??
+    master.materials[0];
+  const titleRuleHint =
+    primaryMat?.construction === 'WOOD_VENEER'
+      ? '木贴面，禁写全实木'
+      : primaryMat?.construction === 'SOLID_WOOD' && primaryMat.species === 'UNKNOWN'
+        ? '原册仅写实木，待主创补录具体木种'
+        : primaryMat?.construction === 'SOLID_WOOD'
+          ? '按主档已核木种译写，禁跨木种错译'
+          : '按主档受控材质与规格译写';
+
+  const isSplitCarton = master.detachableLegs && master.cartons.length > 1;
+  const isPackagingUnverified =
+    master.packagingStatus !== undefined && master.packagingStatus !== 'VERIFIED';
+  const cartonMasterHint = isPackagingUnverified
+    ? `估测 ${master.cartons.length} 箱（原册未标，待物流补测）`
+    : isSplitCarton
+      ? `拆腿 ${master.cartons.length} 箱（主档锁定）`
+      : `整件 ${master.cartons.length} 箱（主档锁定）`;
+  const catalogRiskFlags = (master.catalogAuditFlags ?? []).filter(
+    (f) => f.severity === 'BLOCK' || f.severity === 'WARN',
+  );
 
   const summary = useMemo(() => {
     let blocked = 0;
@@ -131,7 +153,7 @@ export const FourMarketMatrix: React.FC<FourMarketMatrixProps> = ({
       {
         id: 'title',
         label: '商品标题',
-        masterValue: `${master.designNameZh}（桌面贴面，禁写全实木）`,
+        masterValue: `${master.designNameZh}（${titleRuleHint}）`,
         hasAnyIssue: MARKETS.some((m) =>
           evaluations[m].issues.some((i) => i.severity === 'BLOCK' && i.field === 'title'),
         ),
@@ -147,7 +169,7 @@ export const FourMarketMatrix: React.FC<FourMarketMatrixProps> = ({
       {
         id: 'carton',
         label: '分箱与规格图',
-        masterValue: `拆腿 ${master.cartons.length} 箱（主档锁定）`,
+        masterValue: cartonMasterHint,
         hasAnyIssue: MARKETS.some(
           (m) =>
             listings[m].specImage.observedCartonCount !== master.cartons.length ||
@@ -169,7 +191,16 @@ export const FourMarketMatrix: React.FC<FourMarketMatrixProps> = ({
     ] as const;
 
     return onlyIssues ? allRows.filter((r) => r.hasAnyIssue) : allRows;
-  }, [evaluations, listings, master, masterDimText, masterMaterialText, onlyIssues]);
+  }, [
+    cartonMasterHint,
+    evaluations,
+    listings,
+    master,
+    masterDimText,
+    masterMaterialText,
+    onlyIssues,
+    titleRuleHint,
+  ]);
 
   const getMarketStatusBadge = (mkt: Market) => {
     const ev = evaluations[mkt];
@@ -347,33 +378,12 @@ export const FourMarketMatrix: React.FC<FourMarketMatrixProps> = ({
         {/* Top Summary & Filter Strip */}
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-card)] border border-[#D6D0C3] bg-[#FFFDF7] px-4 py-3 shadow-[var(--shadow-xs)]">
           <div className="flex flex-wrap items-center gap-3">
-            {masters.length === 1 ? (
-              <div className="inline-flex h-9 items-center gap-2 rounded-[var(--radius-md)] border border-[#D6D0C3] bg-[#FAF7F0] px-3 text-[13px] font-semibold text-[#1F211C]">
-                <span>{master.designNameZh}</span>
-                <span className="font-mono-tech text-[11.5px] font-normal text-[#6B6B63]">
-                  {master.sku}
-                </span>
-              </div>
-            ) : (
-              <div className="w-[230px]">
-                <Select value={master.sku} onValueChange={onChangeSku}>
-                  <SelectTrigger aria-label="选择对账款式" size="sm">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {masters.map((m) => (
-                      <SelectItem
-                        key={m.sku}
-                        value={m.sku}
-                        description={`成品 ${fmtCm(m.finished.lengthMm)} × ${fmtCm(m.finished.widthMm)} × ${fmtCm(m.finished.heightMm)} cm · ${m.cartons.length} 箱`}
-                      >
-                        {m.designNameZh}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
+            <CatalogPicker
+              masters={masters}
+              activeMaster={master}
+              onSelectSku={onChangeSku}
+              compact
+            />
 
             <Button variant="secondary" size="sm" onClick={onOpenCatalogImport}>
               <FolderUp className="h-3.5 w-3.5 text-[#7C5D43]" aria-hidden="true" />
@@ -414,6 +424,16 @@ export const FourMarketMatrix: React.FC<FourMarketMatrixProps> = ({
             )}
           </div>
         </div>
+
+        {/* Source catalog audit strip when imported item carries catalog intake flags */}
+        {catalogRiskFlags.length > 0 && (
+          <div className="rounded-[var(--radius-card)] border border-[#9A5B13]/40 bg-[#FBF4E6] px-4 py-2.5 text-[12.5px] text-[#3F4139]">
+            <span className="font-semibold text-[#7A480E]">原册体检提示（{master.evidenceDoc}）：</span>
+            {catalogRiskFlags
+              .map((f) => `[${f.code}] ${f.messageZh}（归口：${ROLE_NAME_ZH[f.owner]}）`)
+              .join('；')}
+          </div>
+        )}
 
         {/* MOBILE (<900px): 4-Market Overview Pills + Single Market Inspection Card */}
         <div className="space-y-3 lg:hidden">

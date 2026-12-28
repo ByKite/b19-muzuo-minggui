@@ -1,0 +1,6266 @@
+[
+  {
+    "sku": "MUYE-A-AZ-001",
+    "designNameZh": "四季长桌（绿柄桑｜然）",
+    "designNameEn": "Four Seasons Long Table",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S006（桌系列·绿柄桑·茶棕）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 180,
+    "widthCm": 75,
+    "heightCm": 75,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "IROKO",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "IROKO",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 186,
+        "widthCm": 81,
+        "heightCm": 81,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥2,800",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AZ-002",
+    "designNameZh": "寂影长桌（绿柄桑｜野）",
+    "designNameEn": "Silent Shadow Long Table",
+    "muyeTier": "野",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S006（桌系列·绿柄桑·茶棕）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 240,
+    "widthCm": 80,
+    "heightCm": 75,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "IROKO",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "IROKO",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 246,
+        "widthCm": 86,
+        "heightCm": 81,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥3,880",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AZ-003",
+    "designNameZh": "桥梁长桌（沙比利｜然）",
+    "designNameEn": "Bridge Long Table",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S006（桌系列·沙比利·旧木）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 220,
+    "widthCm": 75,
+    "heightCm": 75,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 226,
+        "widthCm": 81,
+        "heightCm": 81,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥2,980",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AZ-004",
+    "designNameZh": "棕悦条桌（桤木｜然）",
+    "designNameEn": "Walnut Joy Console Table",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S006（桌系列·桤木·旧木 / 茶棕）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 180,
+    "widthCm": 80,
+    "heightCm": 75,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "ALDER",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "ALDER",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 186,
+        "widthCm": 86,
+        "heightCm": 81,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥2,630–3,330",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AZ-005",
+    "designNameZh": "郁金香长桌（绿柄桑｜然）",
+    "designNameEn": "Tulip Long Table",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S006（桌系列·绿柄桑·茶棕）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 215,
+    "widthCm": 80,
+    "heightCm": 75,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "IROKO",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "IROKO",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 221,
+        "widthCm": 86,
+        "heightCm": 81,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥3,280",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AZ-006",
+    "designNameZh": "马蹄长桌（沙比利｜野）",
+    "designNameEn": "Horseshoe Long Table",
+    "muyeTier": "野",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S006（桌系列·沙比利·旧咖）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 200,
+    "widthCm": 88,
+    "heightCm": 75,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 206,
+        "widthCm": 94,
+        "heightCm": 81,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥3,280",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AZ-007",
+    "designNameZh": "悦简长桌（沙比利｜然）",
+    "designNameEn": "Simple Joy Long Table",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S007（桌系列·沙比利·旧木）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 160,
+    "widthCm": 80,
+    "heightCm": 75,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 166,
+        "widthCm": 86,
+        "heightCm": 81,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥2,480",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AZ-008",
+    "designNameZh": "拼花书桌（绿柄桑｜野）",
+    "designNameEn": "Marquetry Desk",
+    "muyeTier": "野",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S007（桌系列·绿柄桑·旧柚）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 140,
+    "widthCm": 70,
+    "heightCm": 75,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "IROKO",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "IROKO",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 146,
+        "widthCm": 76,
+        "heightCm": 81,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥2,680",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AZ-009",
+    "designNameZh": "方矩桌（沙比利｜然）",
+    "designNameEn": "Square Geometry Table",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S007（桌系列·沙比利·旧咖 / 黑棕）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 150,
+    "widthCm": 70,
+    "heightCm": 75,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 156,
+        "widthCm": 76,
+        "heightCm": 81,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥1,980",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AZ-010",
+    "designNameZh": "桥立书桌（沙比利｜然）",
+    "designNameEn": "Bridge Desk",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S007（桌系列·沙比利·旧木）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 125,
+    "widthCm": 60,
+    "heightCm": 75,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 131,
+        "widthCm": 66,
+        "heightCm": 81,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥2,480–3,480",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AZ-011",
+    "designNameZh": "椭圆茶桌（沙比利｜然）",
+    "designNameEn": "Oval Tea Table",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S007（桌系列·沙比利·茶棕）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 180,
+    "widthCm": 70,
+    "heightCm": 75,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 186,
+        "widthCm": 76,
+        "heightCm": 81,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥2,980",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AZ-012",
+    "designNameZh": "梳妆桌（实木｜然）",
+    "designNameEn": "Dressing Table",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S007（桌系列·实木·旧柚）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 100,
+    "widthCm": 42,
+    "heightCm": 95,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "UNKNOWN",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "UNKNOWN",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 106,
+        "widthCm": 48,
+        "heightCm": 101,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥2,980",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AZ-013",
+    "designNameZh": "静日书桌（沙比利｜然）",
+    "designNameEn": "Quiet Day Desk",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S008（桌系列·沙比利·旧木）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 180,
+    "widthCm": 75,
+    "heightCm": 75,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 186,
+        "widthCm": 81,
+        "heightCm": 81,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥2,980",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AZ-014",
+    "designNameZh": "山坊条桌（绿柄桑｜野）",
+    "designNameEn": "Mountain Studio Console Table",
+    "muyeTier": "野",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S008（桌系列·绿柄桑·旧柚）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 240,
+    "widthCm": 75,
+    "heightCm": 75,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "IROKO",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "IROKO",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 246,
+        "widthCm": 81,
+        "heightCm": 81,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥3,200",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AZ-015",
+    "designNameZh": "庄立长桌（菠萝格｜然）",
+    "designNameEn": "Manor Long Table",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S008（桌系列·菠萝格·茶棕）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 220,
+    "widthCm": 80,
+    "heightCm": 75,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "MERBAU",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "MERBAU",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 226,
+        "widthCm": 86,
+        "heightCm": 81,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥3,600",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AZ-016",
+    "designNameZh": "桥雅条桌（绿柄桑｜然）",
+    "designNameEn": "Elegant Bridge Console Table",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S008（桌系列·绿柄桑·旧柚）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 210,
+    "widthCm": 70,
+    "heightCm": 75,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "IROKO",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "IROKO",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 216,
+        "widthCm": 76,
+        "heightCm": 81,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥3,400",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AZ-017",
+    "designNameZh": "重立长桌（沙比利｜然）",
+    "designNameEn": "Monument Long Table",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S008（桌系列·沙比利·旧咖）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 200,
+    "widthCm": 85,
+    "heightCm": 75,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 206,
+        "widthCm": 91,
+        "heightCm": 81,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥3,280",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AZ-018",
+    "designNameZh": "重舟长桌（沙比利｜然）",
+    "designNameEn": "Heavy Boat Long Table",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S008（桌系列·沙比利·旧咖）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 200,
+    "widthCm": 80,
+    "heightCm": 75,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 206,
+        "widthCm": 86,
+        "heightCm": 81,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥3,800",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AZ-019",
+    "designNameZh": "庄立书桌（沙比利｜然）",
+    "designNameEn": "Manor Desk",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S009（桌系列·沙比利·茶棕）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 140,
+    "widthCm": 65,
+    "heightCm": 75,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 146,
+        "widthCm": 71,
+        "heightCm": 81,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥2,980",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AZ-020",
+    "designNameZh": "南洋圆桌（菠萝格｜然）",
+    "designNameEn": "Nanyang Round Table",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S009（桌系列·菠萝格·红棕）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 80,
+    "widthCm": 80,
+    "heightCm": 75,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "MERBAU",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "MERBAU",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 86,
+        "widthCm": 86,
+        "heightCm": 81,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥3,100",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AZ-021",
+    "designNameZh": "三山圆桌（沙比利｜然）",
+    "designNameEn": "Three Peaks Round Table",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S009（桌系列·沙比利·旧咖）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 70,
+    "widthCm": 70,
+    "heightCm": 75,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 76,
+        "widthCm": 76,
+        "heightCm": 81,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥1,500",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AZ-022",
+    "designNameZh": "拙朴圆桌（桤木｜野）",
+    "designNameEn": "Rustic Round Table",
+    "muyeTier": "野",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S009（桌系列·桤木·旧木）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 120,
+    "widthCm": 120,
+    "heightCm": 75,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "ALDER",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "ALDER",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 126,
+        "widthCm": 126,
+        "heightCm": 81,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥5,800–6,800",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AZ-023",
+    "designNameZh": "新版花瓣桌（绿柄桑｜然）",
+    "designNameEn": "Petal Table",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S009（桌系列·绿柄桑·旧柚）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 80,
+    "widthCm": 80,
+    "heightCm": 75,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "IROKO",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "IROKO",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 86,
+        "widthCm": 86,
+        "heightCm": 81,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥1,700",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AZ-024",
+    "designNameZh": "月影圆桌（沙比利｜然）",
+    "designNameEn": "Moon Shadow Round Table",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S009（桌系列·沙比利·旧咖）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 110,
+    "widthCm": 110,
+    "heightCm": 75,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 116,
+        "widthCm": 116,
+        "heightCm": 81,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥3,800",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AZ-025",
+    "designNameZh": "方墩圆桌（沙比利｜野）",
+    "designNameEn": "Block Pedestal Round Table",
+    "muyeTier": "野",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S010（桌系列·沙比利·茶棕）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 60,
+    "widthCm": 60,
+    "heightCm": 75,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 66,
+        "widthCm": 66,
+        "heightCm": 81,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥950",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AZ-026",
+    "designNameZh": "漏影圆桌（桤木｜然）",
+    "designNameEn": "Dappled Light Round Table",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S010（桌系列·桤木·旧木 / 炭黑）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 120,
+    "widthCm": 120,
+    "heightCm": 75,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "ALDER",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "ALDER",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 126,
+        "widthCm": 126,
+        "heightCm": 81,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥4,600",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AZ-027",
+    "designNameZh": "芸兮圆桌（桤木｜然）",
+    "designNameEn": "Yunxi Round Table",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S010（桌系列·桤木·旧木）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 120,
+    "widthCm": 120,
+    "heightCm": 75,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "ALDER",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "ALDER",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 126,
+        "widthCm": 126,
+        "heightCm": 81,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥4,600–5,800",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AZ-028",
+    "designNameZh": "非羽圆桌（沙比利｜然）",
+    "designNameEn": "Featherlight Round Table",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S010（桌系列·沙比利·旧木）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 100,
+    "widthCm": 100,
+    "heightCm": 75,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 106,
+        "widthCm": 106,
+        "heightCm": 81,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥2,280",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AZ-029",
+    "designNameZh": "建古方桌（菠萝格｜然）",
+    "designNameEn": "Heritage Square Table",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S010（桌系列·菠萝格·旧咖色）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 90,
+    "widthCm": 90,
+    "heightCm": 75,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "MERBAU",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "MERBAU",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 96,
+        "widthCm": 96,
+        "heightCm": 81,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥2,610",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AZ-030",
+    "designNameZh": "建立方桌（菠萝格｜然）",
+    "designNameEn": "Frame Square Table",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S010（桌系列·菠萝格·旧柚）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 110,
+    "widthCm": 110,
+    "heightCm": 75,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "MERBAU",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "MERBAU",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 116,
+        "widthCm": 116,
+        "heightCm": 81,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥2,980",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AZ-031",
+    "designNameZh": "八雅边桌（沙比利｜然）",
+    "designNameEn": "Eightfold Elegance Side Table",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S011（桌系列·沙比利·旧咖）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 65,
+    "widthCm": 60,
+    "heightCm": 75,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 71,
+        "widthCm": 66,
+        "heightCm": 81,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥1,260",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AZ-032",
+    "designNameZh": "马蹄方桌（沙比利｜然）",
+    "designNameEn": "Horseshoe Square Table",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S011（桌系列·沙比利·旧木 / 旧咖）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 65,
+    "widthCm": 65,
+    "heightCm": 75,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 71,
+        "widthCm": 71,
+        "heightCm": 81,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥1,150–1,350",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AZ-033",
+    "designNameZh": "花间方桌（沙比利｜野）",
+    "designNameEn": "Among Flowers Square Table",
+    "muyeTier": "野",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S011（桌系列·沙比利·旧咖）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 80,
+    "widthCm": 80,
+    "heightCm": 70,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 86,
+        "widthCm": 86,
+        "heightCm": 76,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥1,350",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AZ-034",
+    "designNameZh": "升降桌（沙比利｜然）",
+    "designNameEn": "Height-Adjustable Desk",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S011（桌系列·沙比利·旧木）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 160,
+    "widthCm": 70,
+    "heightCm": 72,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 166,
+        "widthCm": 76,
+        "heightCm": 78,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥1,980",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AY-001",
+    "designNameZh": "昌迪加尔椅（沙比利｜然）",
+    "designNameEn": "Chandigarh Chair",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S012（椅系列·沙比利·旧柚 / 茶棕）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 57,
+    "widthCm": 52,
+    "heightCm": 75,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 63,
+        "widthCm": 58,
+        "heightCm": 81,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥430",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AY-002",
+    "designNameZh": "无扶手昌迪加尔椅（桤木｜然）",
+    "designNameEn": "Armless Chandigarh Chair",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S012（椅系列·桤木·旧木 / 黑棕）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 52,
+    "widthCm": 52,
+    "heightCm": 80,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "ALDER",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "ALDER",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 58,
+        "widthCm": 58,
+        "heightCm": 86,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥430",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AY-003",
+    "designNameZh": "孔雀蔓莎椅（实木｜然）",
+    "designNameEn": "Peacock Vine Chair",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S012（椅系列·实木·旧木 / 茶棕）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 43,
+    "widthCm": 43,
+    "heightCm": 92,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "UNKNOWN",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "UNKNOWN",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 49,
+        "widthCm": 49,
+        "heightCm": 98,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥550",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AY-004",
+    "designNameZh": "岩画椅（沙比利｜然）",
+    "designNameEn": "Rock Art Chair",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S012（椅系列·沙比利·旧咖 / 黑棕）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 47,
+    "widthCm": 45,
+    "heightCm": 89,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 53,
+        "widthCm": 51,
+        "heightCm": 95,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥650",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AY-005",
+    "designNameZh": "书桌椅（实木｜然）",
+    "designNameEn": "Study Chair",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S012（椅系列·实木·茶棕）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 45,
+    "widthCm": 40,
+    "heightCm": 77,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "UNKNOWN",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "UNKNOWN",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 51,
+        "widthCm": 46,
+        "heightCm": 83,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥350",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AY-006",
+    "designNameZh": "木生椅（沙比利｜野）",
+    "designNameEn": "Living Wood Chair",
+    "muyeTier": "野",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S012（椅系列·沙比利·旧柚 / 茶棕）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 49,
+    "widthCm": 48,
+    "heightCm": 87,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 55,
+        "widthCm": 54,
+        "heightCm": 93,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥650",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AY-007",
+    "designNameZh": "驻影椅（沙比利｜然）",
+    "designNameEn": "Lingering Shadow Chair",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S013（椅系列·沙比利·旧咖）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 46,
+    "widthCm": 44,
+    "heightCm": 95,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 52,
+        "widthCm": 50,
+        "heightCm": 101,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥680",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AY-008",
+    "designNameZh": "法式餐椅（沙比利｜然）",
+    "designNameEn": "French Dining Chair",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S013（椅系列·沙比利·旧咖）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 46,
+    "widthCm": 45,
+    "heightCm": 85,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 52,
+        "widthCm": 51,
+        "heightCm": 91,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥600",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AY-009",
+    "designNameZh": "法式高背椅（实木｜然）",
+    "designNameEn": "French High-Back Chair",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S013（椅系列·实木·旧咖）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 45,
+    "widthCm": 45,
+    "heightCm": 102,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "UNKNOWN",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "UNKNOWN",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 51,
+        "widthCm": 51,
+        "heightCm": 108,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥598",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AY-010",
+    "designNameZh": "曲简椅（实木｜然）",
+    "designNameEn": "Qujian Chair",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S013（椅系列·实木·黑棕）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 58,
+    "widthCm": 46,
+    "heightCm": 86,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "UNKNOWN",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "UNKNOWN",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 64,
+        "widthCm": 52,
+        "heightCm": 92,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥580",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AY-011",
+    "designNameZh": "岁影椅（实木｜然）",
+    "designNameEn": "Year Shadow Chair",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S013（椅系列·实木·黑棕）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 58,
+    "widthCm": 52,
+    "heightCm": 85,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "UNKNOWN",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "UNKNOWN",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 64,
+        "widthCm": 58,
+        "heightCm": 91,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥680",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AY-012",
+    "designNameZh": "栅格椅（菠萝格｜然）",
+    "designNameEn": "Lattice Chair",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S013（椅系列·菠萝格·旧咖）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 68,
+    "widthCm": 50,
+    "heightCm": 89,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "MERBAU",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "MERBAU",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 74,
+        "widthCm": 56,
+        "heightCm": 95,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥880",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AY-013",
+    "designNameZh": "川上椅（实木｜然）",
+    "designNameEn": "Chuanmu Chair",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S014（椅系列·实木·黑棕）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 47,
+    "widthCm": 47,
+    "heightCm": 75,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "UNKNOWN",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "UNKNOWN",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 53,
+        "widthCm": 53,
+        "heightCm": 81,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥780",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AY-014",
+    "designNameZh": "乔治餐椅（实木｜然）",
+    "designNameEn": "Jone Dining Chair",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S014（椅系列·实木·茶棕）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 46,
+    "widthCm": 45,
+    "heightCm": 85,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "UNKNOWN",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "UNKNOWN",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 52,
+        "widthCm": 51,
+        "heightCm": 91,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥600",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AY-015",
+    "designNameZh": "高背椅（实木｜然）",
+    "designNameEn": "High-Back Chair",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S014（椅系列·实木·黑棕）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 68,
+    "widthCm": 60,
+    "heightCm": 120,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "UNKNOWN",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "UNKNOWN",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 74,
+        "widthCm": 66,
+        "heightCm": 126,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥1,180",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AY-016",
+    "designNameZh": "但丁椅/马毛皮但丁椅（沙比利｜然）",
+    "designNameEn": "Dante Chair / Horsehair Dante Chair",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S015（椅系列·沙比利·茶棕）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 60,
+    "widthCm": 48,
+    "heightCm": 77,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 66,
+        "widthCm": 54,
+        "heightCm": 83,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥880–1,180",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AY-017",
+    "designNameZh": "适界椅（实木｜然）",
+    "designNameEn": "Open World Chair",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S015（椅系列·实木·黑棕）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 82,
+    "widthCm": 74,
+    "heightCm": 82,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "UNKNOWN",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "UNKNOWN",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 88,
+        "widthCm": 80,
+        "heightCm": 88,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥1,180",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AY-018",
+    "designNameZh": "廷雅椅（沙比利｜然）",
+    "designNameEn": "Courtly Chair",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S015（椅系列·沙比利·蜜糖）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 58,
+    "widthCm": 52,
+    "heightCm": 82,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 64,
+        "widthCm": 58,
+        "heightCm": 88,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥1,380",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AY-019",
+    "designNameZh": "大童小椅（实木｜然）",
+    "designNameEn": "Little Chair",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S015（椅系列·实木·旧木 / 茶棕）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 30,
+    "widthCm": 30,
+    "heightCm": 27,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "UNKNOWN",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "UNKNOWN",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 36,
+        "widthCm": 36,
+        "heightCm": 33,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥180",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AY-020",
+    "designNameZh": "栖山椅（菠萝格｜然）",
+    "designNameEn": "Mountain Rest Chair",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S016（椅系列·菠萝格·旧咖）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 60,
+    "widthCm": 57,
+    "heightCm": 90,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "MERBAU",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "MERBAU",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 66,
+        "widthCm": 63,
+        "heightCm": 96,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥980",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AY-021",
+    "designNameZh": "日寂椅（实木｜然）",
+    "designNameEn": "Quiet Sun Chair",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S016（椅系列·实木·黑棕）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 45,
+    "widthCm": 45,
+    "heightCm": 65,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "UNKNOWN",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "UNKNOWN",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 51,
+        "widthCm": 51,
+        "heightCm": 71,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥520",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AY-022",
+    "designNameZh": "复刻中古休闲椅（菠萝格｜然）",
+    "designNameEn": "Vintage Reissue Lounge Chair",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S016（椅系列·菠萝格·旧咖）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 65,
+    "widthCm": 62,
+    "heightCm": 82,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "MERBAU",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "MERBAU",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 71,
+        "widthCm": 68,
+        "heightCm": 88,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥880",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AY-023",
+    "designNameZh": "栖风绳椅（藤｜然）",
+    "designNameEn": "Wind Rope Chair",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S016（椅系列·藤·旧咖）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 58,
+    "widthCm": 55,
+    "heightCm": 80,
+    "topConstruction": "UNKNOWN",
+    "topSpecies": "OTHER",
+    "legsConstruction": "UNKNOWN",
+    "legsSpecies": "UNKNOWN",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 64,
+        "widthCm": 61,
+        "heightCm": 86,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥880",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AY-024",
+    "designNameZh": "闲适藤椅（藤｜野）",
+    "designNameEn": "Relaxed Rattan Chair",
+    "muyeTier": "野",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S016（椅系列·藤·旧柚）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 65,
+    "widthCm": 63,
+    "heightCm": 96,
+    "topConstruction": "UNKNOWN",
+    "topSpecies": "OTHER",
+    "legsConstruction": "UNKNOWN",
+    "legsSpecies": "UNKNOWN",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 71,
+        "widthCm": 69,
+        "heightCm": 102,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥1,180",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AY-025",
+    "designNameZh": "东泰休闲椅（菠萝格｜然）",
+    "designNameEn": "Dongtai Lounge Chair",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S017（椅系列·菠萝格·黑棕）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 82,
+    "widthCm": 75,
+    "heightCm": 78,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "MERBAU",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "MERBAU",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 88,
+        "widthCm": 81,
+        "heightCm": 84,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥1,280",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AY-026",
+    "designNameZh": "叠庄休闲椅（绿柄桑｜然）",
+    "designNameEn": "Stacked Manor Lounge Chair",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S017（椅系列·绿柄桑·旧柚）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 75,
+    "widthCm": 70,
+    "heightCm": 72,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "IROKO",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "IROKO",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 81,
+        "widthCm": 76,
+        "heightCm": 78,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥1,280",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AY-027",
+    "designNameZh": "中岛乔治椅（实木｜然）",
+    "designNameEn": "George Nakashima Chair",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S017（椅系列·实木·旧木 / 旧咖）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 75,
+    "widthCm": 65,
+    "heightCm": 80,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "UNKNOWN",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "UNKNOWN",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 81,
+        "widthCm": 71,
+        "heightCm": 86,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥960",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AY-028",
+    "designNameZh": "侘寂布椅（棉麻｜野）",
+    "designNameEn": "Wabi Fabric Chair",
+    "muyeTier": "野",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S017（椅系列·棉麻·白）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 57,
+    "widthCm": 53,
+    "heightCm": 75,
+    "topConstruction": "UNKNOWN",
+    "topSpecies": "OTHER",
+    "legsConstruction": "UNKNOWN",
+    "legsSpecies": "UNKNOWN",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 63,
+        "widthCm": 59,
+        "heightCm": 81,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥880",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AY-029",
+    "designNameZh": "软靠榻榻米沙发（沙比利｜然）",
+    "designNameEn": "Tatami Sofa",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S017（椅系列·沙比利·茶棕）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 60,
+    "widthCm": 46,
+    "heightCm": 48,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 66,
+        "widthCm": 52,
+        "heightCm": 54,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥500",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AY-030",
+    "designNameZh": "榻榻米沙发（沙比利｜然）",
+    "designNameEn": "Tatami Sofa",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S017（椅系列·沙比利·茶棕）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 95,
+    "widthCm": 90,
+    "heightCm": 67,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 101,
+        "widthCm": 96,
+        "heightCm": 73,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥1,980",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AY-031",
+    "designNameZh": "格栅外廊椅（菠萝格｜然）",
+    "designNameEn": "Veranda Lattice Chair",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S018（椅系列·菠萝格·旧咖）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 58,
+    "widthCm": 50,
+    "heightCm": 70,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "MERBAU",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "MERBAU",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 64,
+        "widthCm": 56,
+        "heightCm": 76,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥880",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AY-032",
+    "designNameZh": "野闲休闲椅（菠萝格｜野）",
+    "designNameEn": "Outdoor Ease Lounge Chair",
+    "muyeTier": "野",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S018（椅系列·菠萝格·旧咖）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 78,
+    "widthCm": 70,
+    "heightCm": 78,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "MERBAU",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "MERBAU",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 84,
+        "widthCm": 76,
+        "heightCm": 84,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥1,580",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AY-033",
+    "designNameZh": "袋鼠扶手椅（沙比利｜然）",
+    "designNameEn": "Kangaroo Armchair",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S018（椅系列·沙比利·红棕）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 72,
+    "widthCm": 65,
+    "heightCm": 84,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 78,
+        "widthCm": 71,
+        "heightCm": 90,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥1,160",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AY-034",
+    "designNameZh": "木折叠椅（实木｜然）",
+    "designNameEn": "Wooden Folding Chair",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S018（椅系列·实木·旧咖）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 45,
+    "widthCm": 45,
+    "heightCm": 90,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "UNKNOWN",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "UNKNOWN",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 51,
+        "widthCm": 51,
+        "heightCm": 96,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥480",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AY-035",
+    "designNameZh": "竹折叠椅（竹｜然）",
+    "designNameEn": "Bamboo Folding Chair",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S018（椅系列·竹·旧木）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 45,
+    "widthCm": 45,
+    "heightCm": 87,
+    "topConstruction": "UNKNOWN",
+    "topSpecies": "OTHER",
+    "legsConstruction": "UNKNOWN",
+    "legsSpecies": "UNKNOWN",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 51,
+        "widthCm": 51,
+        "heightCm": 93,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥345",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AD-001",
+    "designNameZh": "古雅吧凳（沙比利｜然）",
+    "designNameEn": "Classic Bar Stool",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S019（凳系列·沙比利·茶棕）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 45,
+    "widthCm": 40,
+    "heightCm": 94,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 51,
+        "widthCm": 46,
+        "heightCm": 100,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥540",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AD-002",
+    "designNameZh": "木拙吧凳（菠萝格｜然）",
+    "designNameEn": "Rustic Wood Bar Stool",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S019（凳系列·菠萝格·旧柚）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 36,
+    "widthCm": 36,
+    "heightCm": 75,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "MERBAU",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "MERBAU",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 42,
+        "widthCm": 42,
+        "heightCm": 81,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥480",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AD-003",
+    "designNameZh": "平合条凳（桤木｜然）",
+    "designNameEn": "Flat Join Bench",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S019（凳系列·桤木·旧木 / 茶棕）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 140,
+    "widthCm": 30,
+    "heightCm": 45,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "ALDER",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "ALDER",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 146,
+        "widthCm": 36,
+        "heightCm": 51,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥700–800",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AD-004",
+    "designNameZh": "桥梁长凳（桤木｜然）",
+    "designNameEn": "Bridge Bench",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S019（凳系列·桤木·旧木）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 200,
+    "widthCm": 28,
+    "heightCm": 45,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "ALDER",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "ALDER",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 206,
+        "widthCm": 34,
+        "heightCm": 51,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥900–1,000",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AD-005",
+    "designNameZh": "藤编昌迪加尔长凳（绿柄桑｜然）",
+    "designNameEn": "Cane Chandigarh Bench",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S020（凳系列·绿柄桑·旧柚）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 150,
+    "widthCm": 35,
+    "heightCm": 45,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "IROKO",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "IROKO",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 156,
+        "widthCm": 41,
+        "heightCm": 51,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥980–1,180",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AD-006",
+    "designNameZh": "郁金香条凳（桤木｜然）",
+    "designNameEn": "Tulip Bench",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S020（凳系列·桤木·旧木）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 200,
+    "widthCm": 30,
+    "heightCm": 45,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "ALDER",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "ALDER",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 206,
+        "widthCm": 36,
+        "heightCm": 51,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥1,300",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AD-007",
+    "designNameZh": "隙影长凳（沙比利｜然）",
+    "designNameEn": "Shadow Gap Bench",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S020（凳系列·沙比利·旧咖）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 170,
+    "widthCm": 38,
+    "heightCm": 45,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 176,
+        "widthCm": 44,
+        "heightCm": 51,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥1,180",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AD-008",
+    "designNameZh": "三坛条凳（菠萝格｜然）",
+    "designNameEn": "Three Pedestal Bench",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S020（凳系列·菠萝格·茶棕）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 120,
+    "widthCm": 39,
+    "heightCm": 45,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "MERBAU",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "MERBAU",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 126,
+        "widthCm": 45,
+        "heightCm": 51,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥1,680",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AD-009",
+    "designNameZh": "秋野长椅（菠萝格｜野）",
+    "designNameEn": "Autumn Field Bench",
+    "muyeTier": "野",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S020（凳系列·菠萝格·旧咖）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 140,
+    "widthCm": 54,
+    "heightCm": 90,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "MERBAU",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "MERBAU",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 146,
+        "widthCm": 60,
+        "heightCm": 96,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥1,800",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AD-010",
+    "designNameZh": "榫寂凳（实木｜然）",
+    "designNameEn": "Quiet Mortise Stool",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S021（凳系列·实木·旧咖）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 50,
+    "widthCm": 30,
+    "heightCm": 45,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "UNKNOWN",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "UNKNOWN",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 56,
+        "widthCm": 36,
+        "heightCm": 51,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥280",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AD-011",
+    "designNameZh": "牛奶凳（实木｜然）",
+    "designNameEn": "Milk Stool",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S021（凳系列·实木·茶棕）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 50,
+    "widthCm": 30,
+    "heightCm": 30,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "UNKNOWN",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "UNKNOWN",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 56,
+        "widthCm": 36,
+        "heightCm": 36,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥360",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AD-012",
+    "designNameZh": "蜂巢叠凳（实木｜然）",
+    "designNameEn": "Honeycomb Stacking Stool",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S021（凳系列·实木·旧木 / 茶棕）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 30,
+    "widthCm": 30,
+    "heightCm": 45,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "UNKNOWN",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "UNKNOWN",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 36,
+        "widthCm": 36,
+        "heightCm": 51,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥380",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AD-013",
+    "designNameZh": "卢克凳（实木｜野）",
+    "designNameEn": "Luke Chair",
+    "muyeTier": "野",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S021（凳系列·实木·黑棕）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 35,
+    "widthCm": 35,
+    "heightCm": 65,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "UNKNOWN",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "UNKNOWN",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 41,
+        "widthCm": 41,
+        "heightCm": 71,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥420",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AD-014",
+    "designNameZh": "随光凳（实木｜然）",
+    "designNameEn": "Follow the Light Stool",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S021（凳系列·实木·旧木）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 50,
+    "widthCm": 30,
+    "heightCm": 30,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "UNKNOWN",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "UNKNOWN",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 56,
+        "widthCm": 36,
+        "heightCm": 36,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥360",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AD-015",
+    "designNameZh": "方凳（实木｜然）",
+    "designNameEn": "Square Stool",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S021（凳系列·实木·旧木 / 旧咖）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 30,
+    "widthCm": 30,
+    "heightCm": 45,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "UNKNOWN",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "UNKNOWN",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 36,
+        "widthCm": 36,
+        "heightCm": 51,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥280",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AD-016",
+    "designNameZh": "昌迪加尔独凳（实木｜然）",
+    "designNameEn": "Chandigarh Stool",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S022（凳系列·实木·旧木）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 45,
+    "widthCm": 30,
+    "heightCm": 45,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "UNKNOWN",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "UNKNOWN",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 51,
+        "widthCm": 36,
+        "heightCm": 51,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥300",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AD-017",
+    "designNameZh": "昌迪加尔独凳（藤编）（实木｜然）",
+    "designNameEn": "Chandigarh Stool",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S022（凳系列·实木·旧木）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 45,
+    "widthCm": 30,
+    "heightCm": 45,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "UNKNOWN",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "UNKNOWN",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 51,
+        "widthCm": 36,
+        "heightCm": 51,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥380",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AJ-001",
+    "designNameZh": "六边箱几（实木｜然）",
+    "designNameEn": "Hexagonal Box Table",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S023（几系列·实木·旧柚）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 46,
+    "widthCm": 40,
+    "heightCm": 45,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "UNKNOWN",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "UNKNOWN",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 52,
+        "widthCm": 46,
+        "heightCm": 51,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥580",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AJ-002",
+    "designNameZh": "几何边几（实木｜然）",
+    "designNameEn": "Geometric Side Table",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S023（几系列·实木·黑棕）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 40,
+    "widthCm": 40,
+    "heightCm": 55,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "UNKNOWN",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "UNKNOWN",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 46,
+        "widthCm": 46,
+        "heightCm": 61,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥489",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AJ-003",
+    "designNameZh": "峰羽几（实木｜然）",
+    "designNameEn": "Peak Feather Table",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S023（几系列·实木·旧木 / 旧咖）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 45,
+    "widthCm": 45,
+    "heightCm": 50,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "UNKNOWN",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "UNKNOWN",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 51,
+        "widthCm": 51,
+        "heightCm": 56,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥780",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AJ-004",
+    "designNameZh": "古罗边几（沙比利｜然）",
+    "designNameEn": "Guro Side Table",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S023（几系列·沙比利·旧咖）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 55,
+    "widthCm": 55,
+    "heightCm": 56,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 61,
+        "widthCm": 61,
+        "heightCm": 62,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥1,680",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AJ-005",
+    "designNameZh": "侘寂圆几（实木｜野）",
+    "designNameEn": "Wabi Round Side Table",
+    "muyeTier": "野",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S023（几系列·实木·旧木）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 70,
+    "widthCm": 70,
+    "heightCm": 65,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "UNKNOWN",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "UNKNOWN",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 76,
+        "widthCm": 76,
+        "heightCm": 71,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥1,980",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AJ-006",
+    "designNameZh": "密条中古长几（沙比利｜然）",
+    "designNameEn": "Vintage Slatted Console Table",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S024（几系列·沙比利·茶棕）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 110,
+    "widthCm": 70,
+    "heightCm": 40,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 116,
+        "widthCm": 76,
+        "heightCm": 46,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥3,000",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AJ-007",
+    "designNameZh": "山房茶几（绿柄桑｜野）",
+    "designNameEn": "Mountain Studio Tea Table",
+    "muyeTier": "野",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S024（几系列·绿柄桑·旧木）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 110,
+    "widthCm": 70,
+    "heightCm": 45,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "IROKO",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "IROKO",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 116,
+        "widthCm": 76,
+        "heightCm": 51,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥1,800",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AJ-008",
+    "designNameZh": "飞碟云几（菠萝格｜然）",
+    "designNameEn": "Saucer Cloud Table",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S024（几系列·菠萝格·旧咖）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 100,
+    "widthCm": 68,
+    "heightCm": 38,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "MERBAU",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "MERBAU",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 106,
+        "widthCm": 74,
+        "heightCm": 44,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥2,800",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AJ-009",
+    "designNameZh": "玄关叠几（沙比利｜然）",
+    "designNameEn": "Entry Nesting Tables",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S024（几系列·沙比利·茶棕）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 80,
+    "widthCm": 80,
+    "heightCm": 40,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 86,
+        "widthCm": 86,
+        "heightCm": 46,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥1,580",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AJ-010",
+    "designNameZh": "冒头四柱几（沙比利｜然）",
+    "designNameEn": "Four-Post Table",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S024（几系列·沙比利·旧咖）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 120,
+    "widthCm": 80,
+    "heightCm": 40,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 126,
+        "widthCm": 86,
+        "heightCm": 46,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥2,200",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AJ-011",
+    "designNameZh": "观澜几（菠萝格｜然）",
+    "designNameEn": "Viewing Tide Table",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S024（几系列·菠萝格·旧咖）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 89,
+    "widthCm": 89,
+    "heightCm": 40,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "MERBAU",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "MERBAU",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 95,
+        "widthCm": 95,
+        "heightCm": 46,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥2,600",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AJ-012",
+    "designNameZh": "孤风几（随形）（实木｜然）",
+    "designNameEn": "Solitary Wind Live-Edge Table",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S025（几系列·实木·旧柚）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 50,
+    "widthCm": 40,
+    "heightCm": 40,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "UNKNOWN",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "UNKNOWN",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 56,
+        "widthCm": 46,
+        "heightCm": 46,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥780–880",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AJ-013",
+    "designNameZh": "归澜圆几（实木｜然）",
+    "designNameEn": "Returning Tide Round Table",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S025（几系列·实木·色号待核）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 90,
+    "widthCm": 90,
+    "heightCm": 40,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "UNKNOWN",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "UNKNOWN",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 96,
+        "widthCm": 96,
+        "heightCm": 46,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥2,680",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AJ-014",
+    "designNameZh": "拙雕木墩（实木｜然）",
+    "designNameEn": "Hand-Carved Wood Block",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S025（几系列·实木·旧木 / 炭黑）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 30,
+    "widthCm": 30,
+    "heightCm": 45,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "UNKNOWN",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "UNKNOWN",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 36,
+        "widthCm": 36,
+        "heightCm": 51,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥960",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AJ-015",
+    "designNameZh": "侘木几（实木｜然）",
+    "designNameEn": "Wabi Wood Side Table",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S025（几系列·实木·黑棕）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 45,
+    "widthCm": 40,
+    "heightCm": 45,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "UNKNOWN",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "UNKNOWN",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 51,
+        "widthCm": 46,
+        "heightCm": 51,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥420",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AJ-016",
+    "designNameZh": "非拙几（菠萝格｜然）",
+    "designNameEn": "Uncarved Side Table",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S025（几系列·菠萝格·黑棕）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 60,
+    "widthCm": 60,
+    "heightCm": 30,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "MERBAU",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "MERBAU",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 66,
+        "widthCm": 66,
+        "heightCm": 36,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥680",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AS-001",
+    "designNameZh": "北欧休闲沙发椅（沙比利｜然）",
+    "designNameEn": "Nordic Lounge Sofa Chair",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S026（沙发系列·沙比利·茶棕）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 70,
+    "widthCm": 68,
+    "heightCm": 76,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 76,
+        "widthCm": 74,
+        "heightCm": 82,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥1,180–1,880",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AS-002",
+    "designNameZh": "影形沙发椅（菠萝格｜野）",
+    "designNameEn": "Shadow Form Sofa Chair",
+    "muyeTier": "野",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S026（沙发系列·菠萝格·旧咖）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 75,
+    "widthCm": 75,
+    "heightCm": 70,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "MERBAU",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "MERBAU",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 81,
+        "widthCm": 81,
+        "heightCm": 76,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥1,680",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AS-003",
+    "designNameZh": "昌迪加尔休闲沙发椅（沙比利｜然）",
+    "designNameEn": "Chandigarh Lounge Chair",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S026（沙发系列·沙比利·茶棕）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 75,
+    "widthCm": 70,
+    "heightCm": 85,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 81,
+        "widthCm": 76,
+        "heightCm": 91,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥880",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AS-004",
+    "designNameZh": "立杆沙发椅（沙比利｜然）",
+    "designNameEn": "Spindle Sofa Chair",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S026（沙发系列·沙比利·旧咖）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 75,
+    "widthCm": 70,
+    "heightCm": 68,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 81,
+        "widthCm": 76,
+        "heightCm": 74,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥1,180",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AS-005",
+    "designNameZh": "等闲沙发椅（沙比利｜然）",
+    "designNameEn": "Leisure Sofa Chair",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S026（沙发系列·沙比利·旧咖）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 80,
+    "widthCm": 77,
+    "heightCm": 90,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 86,
+        "widthCm": 83,
+        "heightCm": 96,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥980",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AS-006",
+    "designNameZh": "弧形沙发椅（沙比利｜然）",
+    "designNameEn": "Curved Sofa Chair",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S026（沙发系列·沙比利·红棕）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 90,
+    "widthCm": 65,
+    "heightCm": 78,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 96,
+        "widthCm": 71,
+        "heightCm": 84,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥1,380",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AS-007",
+    "designNameZh": "木息沙发（桤木｜然）",
+    "designNameEn": "Wood Rest Sofa",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S027（沙发系列·桤木·旧木）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 218,
+    "widthCm": 75,
+    "heightCm": 68,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "ALDER",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "ALDER",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 224,
+        "widthCm": 81,
+        "heightCm": 74,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥4,380",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AS-008",
+    "designNameZh": "罗汉床（实木｜然）",
+    "designNameEn": "Daybed",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S027（沙发系列·实木·旧咖）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 200,
+    "widthCm": 76,
+    "heightCm": 84,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "UNKNOWN",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "UNKNOWN",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 206,
+        "widthCm": 82,
+        "heightCm": 90,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥4,380",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AS-009",
+    "designNameZh": "平板沙发（桤木｜然）",
+    "designNameEn": "Panel Sofa",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S027（沙发系列·桤木·旧木）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 280,
+    "widthCm": 96,
+    "heightCm": 75,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "ALDER",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "ALDER",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 286,
+        "widthCm": 102,
+        "heightCm": 81,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥4,895",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AS-010",
+    "designNameZh": "电动沙发（麻布｜然）",
+    "designNameEn": "Upright Sofa",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S027（沙发系列·麻布·白）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 240,
+    "widthCm": 95,
+    "heightCm": 104,
+    "topConstruction": "UNKNOWN",
+    "topSpecies": "OTHER",
+    "legsConstruction": "UNKNOWN",
+    "legsSpecies": "UNKNOWN",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 246,
+        "widthCm": 101,
+        "heightCm": 110,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥6,280–8,180",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AS-011",
+    "designNameZh": "朴宿三人沙发（绿柄桑｜然）",
+    "designNameEn": "Rustic Three-Seat Sofa",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S027（沙发系列·绿柄桑·旧柚）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 215,
+    "widthCm": 80,
+    "heightCm": 40,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "IROKO",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "IROKO",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 221,
+        "widthCm": 86,
+        "heightCm": 46,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥3,880",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AS-012",
+    "designNameZh": "清野双人沙发（沙比利｜野）",
+    "designNameEn": "Clear Field Two-Seat Sofa",
+    "muyeTier": "野",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S027（沙发系列·沙比利·旧柚）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 140,
+    "widthCm": 80,
+    "heightCm": 80,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 146,
+        "widthCm": 86,
+        "heightCm": 86,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥2,470",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AS-013",
+    "designNameZh": "云朵沙发（麻布｜然）",
+    "designNameEn": "Cloud Sofa",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S028（沙发系列·麻布·白（软包色））；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 285,
+    "widthCm": 103,
+    "heightCm": 83,
+    "topConstruction": "UNKNOWN",
+    "topSpecies": "OTHER",
+    "legsConstruction": "UNKNOWN",
+    "legsSpecies": "UNKNOWN",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 291,
+        "widthCm": 109,
+        "heightCm": 89,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥6,800",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AS-014",
+    "designNameZh": "元素沙发（麻布｜然）",
+    "designNameEn": "Element Sofa",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S028（沙发系列·麻布·白（软包色））；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 200,
+    "widthCm": 103,
+    "heightCm": 83,
+    "topConstruction": "UNKNOWN",
+    "topSpecies": "OTHER",
+    "legsConstruction": "UNKNOWN",
+    "legsSpecies": "UNKNOWN",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 206,
+        "widthCm": 109,
+        "heightCm": 89,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥1,800–3,600",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AS-015",
+    "designNameZh": "一体棉懒人沙发（材质待核｜然）",
+    "designNameEn": "Traveller Sofa",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S028（沙发系列·材质待核·色号待核）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 110,
+    "widthCm": 80,
+    "heightCm": 80,
+    "topConstruction": "UNKNOWN",
+    "topSpecies": "UNKNOWN",
+    "legsConstruction": "UNKNOWN",
+    "legsSpecies": "UNKNOWN",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 116,
+        "widthCm": 86,
+        "heightCm": 86,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥699",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AS-016",
+    "designNameZh": "归途沙发（油蜡皮｜然）",
+    "designNameEn": "Homeward Sofa",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S028（沙发系列·油蜡皮·棕 / 黑）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 260,
+    "widthCm": 95,
+    "heightCm": 85,
+    "topConstruction": "UNKNOWN",
+    "topSpecies": "OTHER",
+    "legsConstruction": "UNKNOWN",
+    "legsSpecies": "UNKNOWN",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 266,
+        "widthCm": 101,
+        "heightCm": 91,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥12,000",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AS-017",
+    "designNameZh": "怀抱沙发（油蜡皮｜然）",
+    "designNameEn": "Embrace Sofa",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S028（沙发系列·油蜡皮·黑 / 绿）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 260,
+    "widthCm": 90,
+    "heightCm": 75,
+    "topConstruction": "UNKNOWN",
+    "topSpecies": "OTHER",
+    "legsConstruction": "UNKNOWN",
+    "legsSpecies": "UNKNOWN",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 266,
+        "widthCm": 96,
+        "heightCm": 81,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥12,000",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AS-018",
+    "designNameZh": "泊野沙发（接触面头层牛皮，其他仿皮｜然）",
+    "designNameEn": "Traveller Sofa",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S028（沙发系列·接触面头层牛皮，其他仿皮·黑）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 280,
+    "widthCm": 90,
+    "heightCm": 80,
+    "topConstruction": "LEATHER_MIX",
+    "topSpecies": "OTHER",
+    "legsConstruction": "UNKNOWN",
+    "legsSpecies": "UNKNOWN",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 286,
+        "widthCm": 96,
+        "heightCm": 86,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥6,999",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AC-001",
+    "designNameZh": "古格床（沙比利｜然）",
+    "designNameEn": "Heritage Grid Bed",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S029（床系列·沙比利·茶棕）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 210,
+    "widthCm": 160,
+    "heightCm": 92,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 216,
+        "widthCm": 166,
+        "heightCm": 98,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥3,680–3,980",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AC-002",
+    "designNameZh": "本木平板床（桤木｜然）",
+    "designNameEn": "Natural Wood Platform Bed",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S029（床系列·桤木·旧木）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 210,
+    "widthCm": 160,
+    "heightCm": 110,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "ALDER",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "ALDER",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 216,
+        "widthCm": 166,
+        "heightCm": 116,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥2,400–2,600",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AC-003",
+    "designNameZh": "棱盾床（绿柄桑｜然）",
+    "designNameEn": "Faceted Shield Bed",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S029（床系列·绿柄桑·旧木）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 210,
+    "widthCm": 120,
+    "heightCm": 110,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "IROKO",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "IROKO",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 216,
+        "widthCm": 126,
+        "heightCm": 116,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥3,360–3,960",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AC-004",
+    "designNameZh": "玄月床（沙比利｜然）",
+    "designNameEn": "Crescent Moon Bed",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S029（床系列·沙比利·黑棕）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 200,
+    "widthCm": 150,
+    "heightCm": 111,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 206,
+        "widthCm": 156,
+        "heightCm": 117,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥3,760–3,960",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AC-005",
+    "designNameZh": "罗曼中古床（沙比利｜然）",
+    "designNameEn": "Roman Vintage Bed",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S029（床系列·沙比利·旧咖）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 210,
+    "widthCm": 160,
+    "heightCm": 92,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 216,
+        "widthCm": 166,
+        "heightCm": 98,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥3,680–3,980",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AC-006",
+    "designNameZh": "雅古床（沙比利｜然）",
+    "designNameEn": "Classic Bed",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S029（床系列·沙比利·黑棕）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 210,
+    "widthCm": 160,
+    "heightCm": 127,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 216,
+        "widthCm": 166,
+        "heightCm": 133,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥3,680–3,980",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AC-007",
+    "designNameZh": "美式床（实木｜然）",
+    "designNameEn": "American-style Bed",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S030（床系列·实木·焦糖）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 215,
+    "widthCm": 165,
+    "heightCm": 127,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "UNKNOWN",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "UNKNOWN",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 221,
+        "widthCm": 171,
+        "heightCm": 133,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥3,680–3,980",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AC-008",
+    "designNameZh": "上下床（实木｜然）",
+    "designNameEn": "Tatami Bed",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S030（床系列·实木·原木）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 200,
+    "widthCm": 135,
+    "heightCm": 27,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "UNKNOWN",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "UNKNOWN",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 206,
+        "widthCm": 141,
+        "heightCm": 33,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥3,980–4,280",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AC-009",
+    "designNameZh": "榻榻米床架（实木｜然）",
+    "designNameEn": "Tatami Bed",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S030（床系列·实木·原木）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 200,
+    "widthCm": 150,
+    "heightCm": 27,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "UNKNOWN",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "UNKNOWN",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 206,
+        "widthCm": 156,
+        "heightCm": 33,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥1,680–1,780",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AC-010",
+    "designNameZh": "梦百合床垫（弹簧、记忆棉｜然）",
+    "designNameEn": "Mlily Mattress",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S030（床系列·弹簧、记忆棉·色号待核）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 200,
+    "widthCm": 120,
+    "heightCm": 23,
+    "topConstruction": "UNKNOWN",
+    "topSpecies": "OTHER",
+    "legsConstruction": "UNKNOWN",
+    "legsSpecies": "UNKNOWN",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 206,
+        "widthCm": 126,
+        "heightCm": 29,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥1,680–2,180",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AG-001",
+    "designNameZh": "藤编翻门床头柜（沙比利｜然）",
+    "designNameEn": "Cane Drop-Front Bedside Cabinet",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S031（柜架系列·沙比利·旧木）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 43,
+    "widthCm": 40,
+    "heightCm": 50,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 49,
+        "widthCm": 46,
+        "heightCm": 56,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥650",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AG-002",
+    "designNameZh": "光刻床头柜（绿柄桑｜然）",
+    "designNameEn": "Light Etch Bedside Cabinet",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S031（柜架系列·绿柄桑·旧柚）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 48,
+    "widthCm": 42,
+    "heightCm": 50,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "IROKO",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "IROKO",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 54,
+        "widthCm": 48,
+        "heightCm": 56,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥960",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AG-003",
+    "designNameZh": "听音床头柜（绿柄桑｜然）",
+    "designNameEn": "Listening Bedside Cabinet",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S031（柜架系列·绿柄桑·旧柚）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 55,
+    "widthCm": 42,
+    "heightCm": 52,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "IROKO",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "IROKO",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 61,
+        "widthCm": 48,
+        "heightCm": 58,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥750",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AG-004",
+    "designNameZh": "方块床头柜（沙比利｜然）",
+    "designNameEn": "Block Bedside Cabinet",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S031（柜架系列·沙比利·旧咖）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 50,
+    "widthCm": 40,
+    "heightCm": 45,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 56,
+        "widthCm": 46,
+        "heightCm": 51,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥650",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AG-005",
+    "designNameZh": "简方床头柜（桤木｜然）",
+    "designNameEn": "Simple Square Bedside Cabinet",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S031（柜架系列·桤木·旧木）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 50,
+    "widthCm": 40,
+    "heightCm": 45,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "ALDER",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "ALDER",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 56,
+        "widthCm": 46,
+        "heightCm": 51,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥550",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AG-006",
+    "designNameZh": "纵匣文件柜（沙比利｜然）",
+    "designNameEn": "Vertical File Cabinet",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S031（柜架系列·沙比利·茶棕）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 55,
+    "widthCm": 35,
+    "heightCm": 59,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 61,
+        "widthCm": 41,
+        "heightCm": 65,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥750",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AG-007",
+    "designNameZh": "觅见床头柜（沙比利｜然）",
+    "designNameEn": "Hidden View Bedside Cabinet",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S032（柜架系列·沙比利·茶棕）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 50,
+    "widthCm": 40,
+    "heightCm": 48,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 56,
+        "widthCm": 46,
+        "heightCm": 54,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥650",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AG-008",
+    "designNameZh": "雅古床头柜（沙比利｜然）",
+    "designNameEn": "Classic Bedside Cabinet",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S032（柜架系列·沙比利·黑棕）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 50,
+    "widthCm": 40,
+    "heightCm": 50,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 56,
+        "widthCm": 46,
+        "heightCm": 56,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥780",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AG-009",
+    "designNameZh": "蜜约床头柜（绿柄桑｜然）",
+    "designNameEn": "Honey Promise Bedside Cabinet",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S032（柜架系列·绿柄桑·旧咖）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 58,
+    "widthCm": 40,
+    "heightCm": 55,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "IROKO",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "IROKO",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 64,
+        "widthCm": 46,
+        "heightCm": 61,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥880",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AG-010",
+    "designNameZh": "三三九斗柜（绿柄桑｜然）",
+    "designNameEn": "339 Chest of Drawers",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S033（柜架系列·绿柄桑·旧柚）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 150,
+    "widthCm": 40,
+    "heightCm": 75,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "IROKO",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "IROKO",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 156,
+        "widthCm": 46,
+        "heightCm": 81,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥3,880",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AG-011",
+    "designNameZh": "六箱边柜（沙比利｜然）",
+    "designNameEn": "Six-Drawer Side Cabinet",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S033（柜架系列·沙比利·黑棕）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 158,
+    "widthCm": 40,
+    "heightCm": 92,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 164,
+        "widthCm": 46,
+        "heightCm": 98,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥3,980",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AG-012",
+    "designNameZh": "分纳十一抽柜（沙比利｜然）",
+    "designNameEn": "Eleven-Drawer Organizer",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S033（柜架系列·沙比利·旧咖）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 100,
+    "widthCm": 30,
+    "heightCm": 90,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 106,
+        "widthCm": 36,
+        "heightCm": 96,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥2,800",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AG-013",
+    "designNameZh": "十二斗抽柜（绿柄桑｜然）",
+    "designNameEn": "Twelve-Drawer Chest",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S033（柜架系列·绿柄桑·旧柚）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 145,
+    "widthCm": 35,
+    "heightCm": 80,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "IROKO",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "IROKO",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 151,
+        "widthCm": 41,
+        "heightCm": 86,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥4,260",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AG-014",
+    "designNameZh": "方块六斗柜（沙比利｜然）",
+    "designNameEn": "Six-Drawer Block Chest",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S033（柜架系列·沙比利·旧木 / 旧咖）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 75,
+    "widthCm": 35,
+    "heightCm": 110,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 81,
+        "widthCm": 41,
+        "heightCm": 116,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥2,430",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AG-015",
+    "designNameZh": "方块矩阵柜（绿柄桑｜然）",
+    "designNameEn": "Block Matrix Cabinet",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S033（柜架系列·绿柄桑·旧柚）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 160,
+    "widthCm": 40,
+    "heightCm": 100,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "IROKO",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "IROKO",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 166,
+        "widthCm": 46,
+        "heightCm": 106,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥4,880",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AG-016",
+    "designNameZh": "茶具边柜（实木｜然）",
+    "designNameEn": "Tea Sideboard",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S034（柜架系列·实木·旧木）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 100,
+    "widthCm": 30,
+    "heightCm": 120,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "UNKNOWN",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "UNKNOWN",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 106,
+        "widthCm": 36,
+        "heightCm": 126,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥2,600",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AG-017",
+    "designNameZh": "键行四斗柜（绿柄桑｜然）",
+    "designNameEn": "Keyline Four-Drawer Cabinet",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S034（柜架系列·绿柄桑·旧柚）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 90,
+    "widthCm": 40,
+    "heightCm": 103,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "IROKO",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "IROKO",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 96,
+        "widthCm": 46,
+        "heightCm": 109,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥2,980",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AG-018",
+    "designNameZh": "三抽二门边柜（沙比利｜然）",
+    "designNameEn": "Three-Drawer Two-Door Sideboard",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S034（柜架系列·沙比利·旧木）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 180,
+    "widthCm": 40,
+    "heightCm": 75,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 186,
+        "widthCm": 46,
+        "heightCm": 81,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥3,320",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AG-019",
+    "designNameZh": "巧立玄关柜（绿柄桑｜然）",
+    "designNameEn": "Revival Four-Drawer Cabinet",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S034（柜架系列·绿柄桑·旧柚）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 120,
+    "widthCm": 38,
+    "heightCm": 90,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "IROKO",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "IROKO",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 126,
+        "widthCm": 44,
+        "heightCm": 96,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥2,980",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AG-020",
+    "designNameZh": "木府滑门边柜（沙比利｜然）",
+    "designNameEn": "Wood House Sliding-Door Sideboard",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S034（柜架系列·沙比利·黑棕）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 145,
+    "widthCm": 36,
+    "heightCm": 70,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 151,
+        "widthCm": 42,
+        "heightCm": 76,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥3,280",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AG-021",
+    "designNameZh": "本木四门边柜（菠萝格｜野）",
+    "designNameEn": "Natural Wood Four-Door Sideboard",
+    "muyeTier": "野",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S034（柜架系列·菠萝格·黑棕）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 115,
+    "widthCm": 40,
+    "heightCm": 85,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "MERBAU",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "MERBAU",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 121,
+        "widthCm": 46,
+        "heightCm": 91,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥2,580–2,980",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AG-022",
+    "designNameZh": "七箱边柜（绿柄桑｜然）",
+    "designNameEn": "Seven-Drawer Side Cabinet",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S035（柜架系列·绿柄桑·旧柚 / 黑棕）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 120,
+    "widthCm": 40,
+    "heightCm": 108,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "IROKO",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "IROKO",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 126,
+        "widthCm": 46,
+        "heightCm": 114,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥3,880",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AG-023",
+    "designNameZh": "沐梵茶叶柜（沙比利｜然）",
+    "designNameEn": "Mufan Tea Cabinet",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S035（柜架系列·沙比利·茶棕）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 185,
+    "widthCm": 35,
+    "heightCm": 90,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 191,
+        "widthCm": 41,
+        "heightCm": 96,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥2,980",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AG-024",
+    "designNameZh": "沐野开门柜（沙比利｜野）",
+    "designNameEn": "Muye Hinged-Door Cabinet",
+    "muyeTier": "野",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S035（柜架系列·沙比利·黑棕）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 160,
+    "widthCm": 40,
+    "heightCm": 85,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 166,
+        "widthCm": 46,
+        "heightCm": 91,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥3,360",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AG-025",
+    "designNameZh": "藤编开门柜（沙比利｜然）",
+    "designNameEn": "Cane Hinged-Door Cabinet",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S035（柜架系列·沙比利·旧咖）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 100,
+    "widthCm": 38,
+    "heightCm": 144,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 106,
+        "widthCm": 44,
+        "heightCm": 150,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥2,180",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AG-026",
+    "designNameZh": "丹麦边柜（绿柄桑｜然）",
+    "designNameEn": "Danish Sideboard",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S035（柜架系列·绿柄桑·旧柚）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 188,
+    "widthCm": 45,
+    "heightCm": 100,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "IROKO",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "IROKO",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 194,
+        "widthCm": 51,
+        "heightCm": 106,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥4,360",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AG-027",
+    "designNameZh": "复观斗柜（沙比利｜然）",
+    "designNameEn": "Revival Chest of Drawers",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S035（柜架系列·沙比利·旧咖）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 160,
+    "widthCm": 35,
+    "heightCm": 80,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 166,
+        "widthCm": 41,
+        "heightCm": 86,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥3,280",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AG-028",
+    "designNameZh": "孪生斗柜（绿柄桑｜然）",
+    "designNameEn": "Twin Chest of Drawers",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S036（柜架系列·绿柄桑·旧柚）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 140,
+    "widthCm": 38,
+    "heightCm": 70,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "IROKO",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "IROKO",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 146,
+        "widthCm": 44,
+        "heightCm": 76,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥4,980",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AG-029",
+    "designNameZh": "巧立边柜（桤木｜然）",
+    "designNameEn": "Qiaoli Edge Cabinet",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S036（柜架系列·桤木·旧木）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 220,
+    "widthCm": 40,
+    "heightCm": 90,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "ALDER",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "ALDER",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 226,
+        "widthCm": 46,
+        "heightCm": 96,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥4,680",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AG-030",
+    "designNameZh": "榫格边柜（绿柄桑｜然）",
+    "designNameEn": "Mortise Grid Sideboard",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S036（柜架系列·绿柄桑·旧柚）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 138,
+    "widthCm": 45,
+    "heightCm": 124,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "IROKO",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "IROKO",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 144,
+        "widthCm": 51,
+        "heightCm": 130,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥3,780",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AG-031",
+    "designNameZh": "问见边柜（绿柄桑｜然）",
+    "designNameEn": "Encounter Sideboard",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S036（柜架系列·绿柄桑·旧柚）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 200,
+    "widthCm": 55,
+    "heightCm": 100,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "IROKO",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "IROKO",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 206,
+        "widthCm": 61,
+        "heightCm": 106,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥4,360",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AG-032",
+    "designNameZh": "食事边柜（沙比利｜然）",
+    "designNameEn": "Dining Sideboard",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S036（柜架系列·沙比利·旧咖）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 140,
+    "widthCm": 45,
+    "heightCm": 85,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 146,
+        "widthCm": 51,
+        "heightCm": 91,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥3,280",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AG-033",
+    "designNameZh": "洛思电视柜（菠萝格｜然）",
+    "designNameEn": "Lossi TV Cabinet",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S037（柜架系列·菠萝格·旧咖）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 216,
+    "widthCm": 36,
+    "heightCm": 55,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "MERBAU",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "MERBAU",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 222,
+        "widthCm": 42,
+        "heightCm": 61,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥4,650",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AG-034",
+    "designNameZh": "古格电视柜（沙比利｜然）",
+    "designNameEn": "Heritage Grid TV Cabinet",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S037（柜架系列·沙比利·茶棕）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 220,
+    "widthCm": 40,
+    "heightCm": 65,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 226,
+        "widthCm": 46,
+        "heightCm": 71,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥3,680",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AG-035",
+    "designNameZh": "复古丹麦高边柜（沙比利｜然）",
+    "designNameEn": "Vintage Danish Tall Sideboard",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S037（柜架系列·沙比利·旧咖）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 225,
+    "widthCm": 35,
+    "heightCm": 75,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 231,
+        "widthCm": 41,
+        "heightCm": 81,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥3,980",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AG-036",
+    "designNameZh": "螃蟹柜（沙比利｜然）",
+    "designNameEn": "Crab Cabinet",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S037（柜架系列·沙比利·茶棕）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 200,
+    "widthCm": 45,
+    "heightCm": 72,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 206,
+        "widthCm": 51,
+        "heightCm": 78,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥3,680",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AG-037",
+    "designNameZh": "木府电视柜（沙比利｜然）",
+    "designNameEn": "Wood House TV Cabinet",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S037（柜架系列·沙比利·黑棕）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 160,
+    "widthCm": 36,
+    "heightCm": 55,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 166,
+        "widthCm": 42,
+        "heightCm": 61,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥2,850",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AG-038",
+    "designNameZh": "栖云长边柜（沙比利｜然）",
+    "designNameEn": "Cloud Rest Long Sideboard",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S038（柜架系列·沙比利·旧咖）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 210,
+    "widthCm": 40,
+    "heightCm": 80,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 216,
+        "widthCm": 46,
+        "heightCm": 86,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥4,280",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AG-039",
+    "designNameZh": "古格三门边柜（沙比利｜然）",
+    "designNameEn": "GUGE Three-Door Sideboard",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S038（柜架系列·沙比利·旧木）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 159,
+    "widthCm": 40,
+    "heightCm": 75,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 165,
+        "widthCm": 46,
+        "heightCm": 81,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥3,980",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AG-040",
+    "designNameZh": "古格四门边柜（沙比利｜然）",
+    "designNameEn": "GUGE Four-Door Sideboard",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S038（柜架系列·沙比利·旧木）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 210,
+    "widthCm": 40,
+    "heightCm": 75,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 216,
+        "widthCm": 46,
+        "heightCm": 81,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥4,680",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AG-041",
+    "designNameZh": "叠木四门柜（绿柄桑｜然）",
+    "designNameEn": "Layered Wood Four-Door Cabinet",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S038（柜架系列·绿柄桑·旧柚）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 105,
+    "widthCm": 42,
+    "heightCm": 115,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "IROKO",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "IROKO",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 111,
+        "widthCm": 48,
+        "heightCm": 121,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥3,280",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AG-042",
+    "designNameZh": "叠木四门长柜（绿柄桑｜然）",
+    "designNameEn": "Layered Wood Four-Door Sideboard",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S038（柜架系列·绿柄桑·旧柚）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 203,
+    "widthCm": 42,
+    "heightCm": 66,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "IROKO",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "IROKO",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 209,
+        "widthCm": 48,
+        "heightCm": 72,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥3,880",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AG-043",
+    "designNameZh": "叠木六门柜（绿柄桑｜然）",
+    "designNameEn": "Layered Wood Six-Door Cabinet",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S038（柜架系列·绿柄桑·旧柚）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 105,
+    "widthCm": 42,
+    "heightCm": 164,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "IROKO",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "IROKO",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 111,
+        "widthCm": 48,
+        "heightCm": 170,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥4,800",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AG-044",
+    "designNameZh": "时光书柜 A（玻璃格上半）（绿柄桑｜然）",
+    "designNameEn": "Time Bookcase, Glass Grid Upper",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S039（柜架系列·绿柄桑·旧柚）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 163,
+    "widthCm": 50,
+    "heightCm": 150,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "IROKO",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "IROKO",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 169,
+        "widthCm": 56,
+        "heightCm": 156,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥4,200",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AG-045",
+    "designNameZh": "时光书柜 C（全透玻上半）（绿柄桑｜然）",
+    "designNameEn": "Time Bookcase, Clear Glass Upper",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S039（柜架系列·绿柄桑·旧柚）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 163,
+    "widthCm": 50,
+    "heightCm": 150,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "IROKO",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "IROKO",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 169,
+        "widthCm": 56,
+        "heightCm": 156,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥4,200",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AG-046",
+    "designNameZh": "时光书柜 B（玻璃格下半）（绿柄桑｜然）",
+    "designNameEn": "Time Bookcase, Glass Grid Lower",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S039（柜架系列·绿柄桑·旧柚）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 163,
+    "widthCm": 50,
+    "heightCm": 90,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "IROKO",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "IROKO",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 169,
+        "widthCm": 56,
+        "heightCm": 96,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥2,700",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AG-047",
+    "designNameZh": "时光书柜 D（木门下半）（绿柄桑｜然）",
+    "designNameEn": "Time Bookcase, Wood Door Lower",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S039（柜架系列·绿柄桑·旧柚）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 163,
+    "widthCm": 50,
+    "heightCm": 90,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "IROKO",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "IROKO",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 169,
+        "widthCm": 56,
+        "heightCm": 96,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥2,700",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AG-048",
+    "designNameZh": "古罗马酒柜（沙比利｜然）",
+    "designNameEn": "Classical Roman Wine Cabinet",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S040（柜架系列·沙比利·旧咖）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 135,
+    "widthCm": 40,
+    "heightCm": 205,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 141,
+        "widthCm": 46,
+        "heightCm": 211,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥5,800",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AG-049",
+    "designNameZh": "古藤衣柜（绿柄桑｜然）",
+    "designNameEn": "Heritage Cane Wardrobe",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S040（柜架系列·绿柄桑·旧柚）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 105,
+    "widthCm": 55,
+    "heightCm": 205,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "IROKO",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "IROKO",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 111,
+        "widthCm": 61,
+        "heightCm": 211,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥4,800",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AG-050",
+    "designNameZh": "立序高柜（菠萝格｜然）",
+    "designNameEn": "Upright Order Tall Cabinet",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S040（柜架系列·菠萝格·旧咖）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 120,
+    "widthCm": 50,
+    "heightCm": 200,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "MERBAU",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "MERBAU",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 126,
+        "widthCm": 56,
+        "heightCm": 206,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥4,980",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AG-051",
+    "designNameZh": "栖饮咖啡柜（绿柄桑｜然）",
+    "designNameEn": "Coffee Nook Cabinet",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S040（柜架系列·绿柄桑·旧柚）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 140,
+    "widthCm": 45,
+    "heightCm": 190,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "IROKO",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "IROKO",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 146,
+        "widthCm": 51,
+        "heightCm": 196,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥6,800",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AG-052",
+    "designNameZh": "森序高柜（沙比利｜然）",
+    "designNameEn": "Forest Order Tall Cabinet",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S040（柜架系列·沙比利·旧咖）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 135,
+    "widthCm": 40,
+    "heightCm": 205,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 141,
+        "widthCm": 46,
+        "heightCm": 211,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥5,800",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AG-053",
+    "designNameZh": "田立书柜（绿柄桑｜然）",
+    "designNameEn": "Field Frame Bookcase",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S040（柜架系列·绿柄桑·旧柚）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 76,
+    "widthCm": 40,
+    "heightCm": 140,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "IROKO",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "IROKO",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 82,
+        "widthCm": 46,
+        "heightCm": 146,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥3,550",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AG-054",
+    "designNameZh": "雅栅玄关柜（沙比利｜然）",
+    "designNameEn": "Elegant Lattice Entry Cabinet",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S041（柜架系列·沙比利·旧咖）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 110,
+    "widthCm": 38,
+    "heightCm": 90,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 116,
+        "widthCm": 44,
+        "heightCm": 96,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥2,180",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AG-055",
+    "designNameZh": "两格矮模块柜（沙比利｜然）",
+    "designNameEn": "Low Two-Bay Modular Cabinet",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S041（柜架系列·沙比利·茶棕）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 70,
+    "widthCm": 30,
+    "heightCm": 35,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 76,
+        "widthCm": 36,
+        "heightCm": 41,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥480",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AG-056",
+    "designNameZh": "端木高边柜（绿柄桑｜然）",
+    "designNameEn": "Endwood Tall Sideboard",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S041（柜架系列·绿柄桑·旧柚）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 90,
+    "widthCm": 40,
+    "heightCm": 130,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "IROKO",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "IROKO",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 96,
+        "widthCm": 46,
+        "heightCm": 136,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥2,980",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AG-057",
+    "designNameZh": "滑门矮模块柜（沙比利｜然）",
+    "designNameEn": "Low Sliding-Door Modular Cabinet",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S041（柜架系列·沙比利·茶棕）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 70,
+    "widthCm": 30,
+    "heightCm": 35,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 76,
+        "widthCm": 36,
+        "heightCm": 41,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥680",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AG-058",
+    "designNameZh": "四格矮模块柜（沙比利｜然）",
+    "designNameEn": "Low Four-Bay Modular Cabinet",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S041（柜架系列·沙比利·茶棕）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 70,
+    "widthCm": 30,
+    "heightCm": 35,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 76,
+        "widthCm": 36,
+        "heightCm": 41,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥480",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AG-059",
+    "designNameZh": "三格矮模块柜（沙比利｜然）",
+    "designNameEn": "Low Three-Bay Modular Cabinet",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S041（柜架系列·沙比利·茶棕）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 70,
+    "widthCm": 30,
+    "heightCm": 35,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 76,
+        "widthCm": 36,
+        "heightCm": 41,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥480",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AG-060",
+    "designNameZh": "七格模块柜（绿柄桑｜然）",
+    "designNameEn": "Seven-Bay Modular Cabinet",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S042（柜架系列·绿柄桑·旧柚）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 100,
+    "widthCm": 30,
+    "heightCm": 80,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "IROKO",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "IROKO",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 106,
+        "widthCm": 36,
+        "heightCm": 86,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥900",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AG-061",
+    "designNameZh": "三格模块柜（绿柄桑｜然）",
+    "designNameEn": "Three-Bay Modular Cabinet",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S042（柜架系列·绿柄桑·旧柚）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 100,
+    "widthCm": 30,
+    "heightCm": 80,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "IROKO",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "IROKO",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 106,
+        "widthCm": 36,
+        "heightCm": 86,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥900",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AG-062",
+    "designNameZh": "九格模块架（绿柄桑｜然）",
+    "designNameEn": "Nine-Bay Modular Shelf",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S042（柜架系列·绿柄桑·旧柚）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 100,
+    "widthCm": 30,
+    "heightCm": 80,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "IROKO",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "IROKO",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 106,
+        "widthCm": 36,
+        "heightCm": 86,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥1,000",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AG-063",
+    "designNameZh": "翻门模块架（绿柄桑｜然）",
+    "designNameEn": "Drop-Front Modular Shelf",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S042（柜架系列·绿柄桑·旧柚）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 100,
+    "widthCm": 30,
+    "heightCm": 80,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "IROKO",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "IROKO",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 106,
+        "widthCm": 36,
+        "heightCm": 86,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥1,300",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AG-064",
+    "designNameZh": "几何模块抽柜（绿柄桑｜然）",
+    "designNameEn": "Drop-Front Modular Shelf",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S042（柜架系列·绿柄桑·旧柚）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 100,
+    "widthCm": 45,
+    "heightCm": 90,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "IROKO",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "IROKO",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 106,
+        "widthCm": 51,
+        "heightCm": 96,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥3,200",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AG-065",
+    "designNameZh": "宫格模块腿（绿柄桑｜然）",
+    "designNameEn": "Lattice Modular Leg",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S042（柜架系列·绿柄桑·旧柚）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 80,
+    "widthCm": 30,
+    "heightCm": 15,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "IROKO",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "IROKO",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 86,
+        "widthCm": 36,
+        "heightCm": 21,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥150",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AG-066",
+    "designNameZh": "转角挂架（菠萝格｜然）",
+    "designNameEn": "Corner Wall Rack",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S043（柜架系列·菠萝格·茶棕）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 50,
+    "widthCm": 50,
+    "heightCm": 180,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "MERBAU",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "MERBAU",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 56,
+        "widthCm": 56,
+        "heightCm": 186,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥2,880",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AG-067",
+    "designNameZh": "素格置物架（菠萝格｜然）",
+    "designNameEn": "Plain Grid Display Shelf",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S043（柜架系列·菠萝格·旧柚）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 150,
+    "widthCm": 30,
+    "heightCm": 180,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "MERBAU",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "MERBAU",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 156,
+        "widthCm": 36,
+        "heightCm": 186,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥3,880",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AG-068",
+    "designNameZh": "立隅置物架（绿柄桑｜然）",
+    "designNameEn": "Liyu Display Shelf",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S043（柜架系列·绿柄桑·旧柚）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 68,
+    "widthCm": 35,
+    "heightCm": 180,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "IROKO",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "IROKO",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 74,
+        "widthCm": 41,
+        "heightCm": 186,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥2,380",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AG-069",
+    "designNameZh": "朴立衣架（桤木｜然）",
+    "designNameEn": "Rustic Standing Coat Rack",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S043（柜架系列·桤木·旧木）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 110,
+    "widthCm": 38,
+    "heightCm": 160,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "ALDER",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "ALDER",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 116,
+        "widthCm": 44,
+        "heightCm": 166,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥750",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AG-070",
+    "designNameZh": "千宿衣架（绿柄桑｜然）",
+    "designNameEn": "Qiansu Clothes Rack",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S043（柜架系列·绿柄桑·茶棕）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 90,
+    "widthCm": 38,
+    "heightCm": 160,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "IROKO",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "IROKO",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 96,
+        "widthCm": 44,
+        "heightCm": 166,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥780",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AG-071",
+    "designNameZh": "小茶水柜（实木｜然）",
+    "designNameEn": "Small Tea Cabinet",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S044（柜架系列·实木·旧咖）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 78,
+    "widthCm": 45,
+    "heightCm": 78,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "UNKNOWN",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "UNKNOWN",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 84,
+        "widthCm": 51,
+        "heightCm": 84,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥1,080",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-AG-072",
+    "designNameZh": "丰立架（菠萝格｜然）",
+    "designNameEn": "Tall Standing Rack",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S044（柜架系列·菠萝格·旧咖）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 66,
+    "widthCm": 40,
+    "heightCm": 55,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "MERBAU",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "MERBAU",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 72,
+        "widthCm": 46,
+        "heightCm": 61,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥1,080",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-APP-001",
+    "designNameZh": "向阳圆镜（实木｜然）",
+    "designNameEn": "Sunward Round Mirror",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S045（软装与陈设（不含安装）·实木·黑棕）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 99,
+    "widthCm": 4,
+    "heightCm": 99,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "UNKNOWN",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "UNKNOWN",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 105,
+        "widthCm": 10,
+        "heightCm": 105,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥1,380",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-APP-002",
+    "designNameZh": "旋风圆镜（实木｜然）",
+    "designNameEn": "Whirlwind Round Mirror",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S045（软装与陈设（不含安装）·实木·旧木）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 88,
+    "widthCm": 4,
+    "heightCm": 88,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "UNKNOWN",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "UNKNOWN",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 94,
+        "widthCm": 10,
+        "heightCm": 94,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥1,280",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-APP-003",
+    "designNameZh": "朴舍挂镜（沙比利｜然）",
+    "designNameEn": "Rustic House Wall Mirror",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S045（软装与陈设（不含安装）·沙比利·旧咖）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 50,
+    "widthCm": 4,
+    "heightCm": 80,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 56,
+        "widthCm": 10,
+        "heightCm": 86,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥380",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-APP-004",
+    "designNameZh": "梯立穿衣镜（绿柄桑｜然）",
+    "designNameEn": "Ladder Floor Mirror",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S045（软装与陈设（不含安装）·绿柄桑·旧柚）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 65,
+    "widthCm": 5,
+    "heightCm": 190,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "IROKO",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "IROKO",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 71,
+        "widthCm": 11,
+        "heightCm": 196,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥580",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-APP-005",
+    "designNameZh": "美式穿衣镜（绿柄桑｜然）",
+    "designNameEn": "American-style Mirror",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S045（软装与陈设（不含安装）·绿柄桑·旧柚）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 65,
+    "widthCm": 5,
+    "heightCm": 190,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "IROKO",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "IROKO",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 71,
+        "widthCm": 11,
+        "heightCm": 196,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥1,880",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-APP-006",
+    "designNameZh": "立相穿衣镜（沙比利｜然）",
+    "designNameEn": "Standing Portrait Mirror",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S045（软装与陈设（不含安装）·沙比利·旧咖）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 90,
+    "widthCm": 5,
+    "heightCm": 190,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 96,
+        "widthCm": 11,
+        "heightCm": 196,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥1,080",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-APP-007",
+    "designNameZh": "素木穿衣镜（沙比利｜然）",
+    "designNameEn": "Plain Wood Floor Mirror",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S046（软装与陈设（不含安装）·沙比利·旧木）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 58,
+    "widthCm": 4,
+    "heightCm": 165,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 64,
+        "widthCm": 10,
+        "heightCm": 171,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥460",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-APP-008",
+    "designNameZh": "立木屏风（桤木｜然）",
+    "designNameEn": "Standing Wood Screen",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S046（软装与陈设（不含安装）·桤木·茶棕 / 黑棕）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 200,
+    "widthCm": 6,
+    "heightCm": 180,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "ALDER",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "ALDER",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 206,
+        "widthCm": 12,
+        "heightCm": 186,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥2,880",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-APP-009",
+    "designNameZh": "千窗屏风（绿柄桑｜然）",
+    "designNameEn": "Thousand Window Screen",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S046（软装与陈设（不含安装）·绿柄桑·旧柚）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 280,
+    "widthCm": 4,
+    "heightCm": 200,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "IROKO",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "IROKO",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 286,
+        "widthCm": 10,
+        "heightCm": 206,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥3,690",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-APP-010",
+    "designNameZh": "堆木台灯（材质待核｜然）",
+    "designNameEn": "Stacked Wood Table Lamp",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S047（软装与陈设（不含安装）·材质待核·炭黑）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 25,
+    "widthCm": 25,
+    "heightCm": 50,
+    "topConstruction": "UNKNOWN",
+    "topSpecies": "UNKNOWN",
+    "legsConstruction": "UNKNOWN",
+    "legsSpecies": "UNKNOWN",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 31,
+        "widthCm": 31,
+        "heightCm": 56,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥650",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-APP-011",
+    "designNameZh": "林立(高)落地灯（实木｜然）",
+    "designNameEn": "Forest Floor Lamp, Tall",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S047（软装与陈设（不含安装）·实木·旧木）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 28,
+    "widthCm": 28,
+    "heightCm": 110,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "UNKNOWN",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "UNKNOWN",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 34,
+        "widthCm": 34,
+        "heightCm": 116,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥1,280",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-APP-012",
+    "designNameZh": "沐野小托盘（沙比利｜然）",
+    "designNameEn": "Muye Wood Tray",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S047（软装与陈设（不含安装）·沙比利·旧咖 / 茶棕 / 红棕 / 黑棕 / 炭黑）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 30,
+    "widthCm": 15,
+    "heightCm": 2,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "SAPELE",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "SAPELE",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 36,
+        "widthCm": 21,
+        "heightCm": 8,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥36",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-APP-013",
+    "designNameZh": "拙眼石板画（菠萝格｜然）",
+    "designNameEn": "Rustic Eye Stone Artwork",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S047（软装与陈设（不含安装）·菠萝格·茶棕）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 30,
+    "widthCm": 5,
+    "heightCm": 30,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "MERBAU",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "MERBAU",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 36,
+        "widthCm": 11,
+        "heightCm": 36,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥880",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  },
+  {
+    "sku": "MUYE-A-APP-015",
+    "designNameZh": "视界石板画（实木｜然）",
+    "designNameEn": "Vision Stone Artwork",
+    "muyeTier": "然",
+    "spaceSceneZh": "源自《沐野产品册2026年11月》S047（软装与陈设（不含安装）·实木·旧咖）；原册无包装箱数与外箱实测数据，当前外箱为整件+6 cm估测值（待补录）。",
+    "lengthCm": 40,
+    "widthCm": 5,
+    "heightCm": 50,
+    "topConstruction": "SOLID_WOOD",
+    "topSpecies": "UNKNOWN",
+    "legsConstruction": "SOLID_WOOD",
+    "legsSpecies": "UNKNOWN",
+    "detachableLegs": false,
+    "cartons": [
+      {
+        "id": "A",
+        "labelZh": "A 箱 · 整件估测外箱（原册未披露，待企业补录）",
+        "lengthCm": 46,
+        "widthCm": 11,
+        "heightCm": 56,
+        "weightKg": null
+      }
+    ],
+    "priceCn": "¥1,500",
+    "priceSg": "S$待核定价",
+    "priceTh": "฿待核定价",
+    "priceMy": "RM 待核定价"
+  }
+]

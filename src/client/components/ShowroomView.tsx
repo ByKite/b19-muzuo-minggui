@@ -11,6 +11,7 @@ import {
   Package,
   RotateCcw,
   Send,
+  Star,
 } from 'lucide-react';
 import {
   glossaryTerm,
@@ -24,10 +25,12 @@ import type {
   Market,
   MarketGateEvaluation,
   MarketListing,
+  ProductCategory,
   RegionalService,
   Role,
   WorkflowTicket,
 } from '../../shared/types';
+import { CatalogPicker } from './CatalogPicker';
 import { SpecSheetPreviewSvg } from './SpecSheetPreviewSvg';
 import { Badge } from './ui/badge';
 import { Button } from './ui/button';
@@ -56,11 +59,13 @@ interface ShowroomViewProps {
   readonly evaluations: Record<Market, MarketGateEvaluation>;
   readonly fitSummary: ShowroomFitSummary;
   readonly onSelectSku: (sku: string) => void;
+  readonly onSelectVariant: (variantId: string) => void;
   readonly onSelectMarket: (market: Market) => void;
   readonly onOpenFitCheck: () => void;
   readonly onOpenCatalogImport: () => void;
   readonly onOpenOpsDelivery: () => void;
   readonly onOpenOpsFlow: () => void;
+  readonly onOpenConcierge?: (presetPrompt?: string) => void;
   readonly onUpdateListingPatch: (
     patch: Partial<Pick<MarketListing, 'title' | 'specText' | 'purchaseHint'>>,
   ) => void;
@@ -142,18 +147,40 @@ const TIER_DESCRIPTION: Record<
   },
 };
 
+const CATEGORY_SURFACE_LABEL: Record<
+  Market,
+  { readonly table: string; readonly general: string }
+> = {
+  CN: { table: '桌面材质', general: '主体材质' },
+  SG: { table: 'Tabletop', general: 'Material' },
+  TH: { table: 'วัสดุหน้าโต๊ะ', general: 'วัสดุหลัก' },
+  MY: { table: 'Permukaan meja', general: 'Bahan utama' },
+};
+
+const CATEGORY_NAME_ZH: Record<ProductCategory, string> = {
+  TABLE: '桌类',
+  SIDE_TABLE: '几类',
+  CHAIR: '椅类',
+  STOOL: '凳类',
+  SOFA: '沙发',
+  BED: '床架',
+  CABINET: '柜架',
+  ACCESSORY: '器物软装',
+  CUSTOM_DOOR: '定制门',
+  CUSTOM_CABINET: '定制柜',
+};
+
 /** Full target-market buyer card copy (Chrome stays 100% pure Chinese; inside product card uses true local language!) */
 const LOCALIZED_CARD_COPY: Record<
   Market,
   {
     readonly qHeader: string;
     readonly qFit: string;
-    readonly qSurface: string;
     readonly qDelivery: string;
     readonly fitCheckCta: string;
     readonly askLabel: string;
     readonly pendingZoneText: string;
-    readonly ctaDirect: (cartons: number) => string;
+    readonly ctaDirect: (cartons: number, split: boolean, unverified: boolean) => string;
     readonly ctaCheckZone: string;
     readonly ctaCheckFit: string;
     readonly ctaBlocked: string;
@@ -162,12 +189,16 @@ const LOCALIZED_CARD_COPY: Record<
   CN: {
     qHeader: '下单前确认',
     qFit: '入户条件',
-    qSurface: '桌面材质',
     qDelivery: '配送承诺',
     fitCheckCta: '去测算',
     askLabel: '咨询客服',
     pendingZoneText: '部分地区需按地址核实运费与配送范围',
-    ctaDirect: (n) => `查看演示下单方案（拆腿 ${n} 箱配送）`,
+    ctaDirect: (n, split, unverified) =>
+      unverified
+        ? `查看演示下单方案（包装待物流实测 · 估测 ${n} 箱）`
+        : split
+          ? `查看演示下单方案（拆腿 ${n} 箱配送）`
+          : `查看演示下单方案（${n} 箱配送）`,
     ctaCheckZone: '先核实配送区域与运费',
     ctaCheckFit: '先核验入户通道再下单',
     ctaBlocked: '文案与主档存在冲突 · 暂不可下单',
@@ -175,12 +206,16 @@ const LOCALIZED_CARD_COPY: Record<
   SG: {
     qHeader: 'Before you order',
     qFit: 'Access check',
-    qSurface: 'Tabletop',
     qDelivery: 'Delivery',
     fitCheckCta: 'Measure',
     askLabel: 'Ask',
     pendingZoneText: 'Delivery zone pending confirmation — check postal code before ordering',
-    ctaDirect: (n) => `Preview delivery plan (${n}-carton split)`,
+    ctaDirect: (n, split, unverified) =>
+      unverified
+        ? `Preview delivery plan (${n} ${n === 1 ? 'carton' : 'cartons'} est.)`
+        : split
+          ? `Preview delivery plan (${n}-carton split)`
+          : `Preview delivery plan (${n} ${n === 1 ? 'carton' : 'cartons'})`,
     ctaCheckZone: 'Confirm delivery zone first',
     ctaCheckFit: 'Review lift & corridor fit first',
     ctaBlocked: 'Listing blocked by spec mismatch',
@@ -188,12 +223,16 @@ const LOCALIZED_CARD_COPY: Record<
   TH: {
     qHeader: 'ตรวจสอบก่อนสั่งซื้อ',
     qFit: 'การขนย้ายเข้าห้อง',
-    qSurface: 'วัสดุหน้าโต๊ะ',
     qDelivery: 'การจัดส่ง',
     fitCheckCta: 'คำนวณทางเข้า',
     askLabel: 'สอบถาม',
     pendingZoneText: 'พื้นที่จัดส่งรอตรวจสอบ กรุณายืนยันเขตพื้นที่และค่าขนส่งก่อนสั่งซื้อ',
-    ctaDirect: (n) => `ดูแผนการจัดส่ง (${n} กล่องแยกขา)`,
+    ctaDirect: (n, split, unverified) =>
+      unverified
+        ? `ดูแผนการจัดส่ง (ประมาณ ${n} กล่อง รอยืนยัน)`
+        : split
+          ? `ดูแผนการจัดส่ง (${n} กล่องแยกขา)`
+          : `ดูแผนการจัดส่ง (${n} กล่อง)`,
     ctaCheckZone: 'ตรวจสอบเขตพื้นที่จัดส่งก่อนสั่งซื้อ',
     ctaCheckFit: 'ตรวจสอบลิฟต์และทางเดินก่อนสั่งซื้อ',
     ctaBlocked: 'ระงับการขายชั่วคราว (ข้อมูลไม่ตรงมาตรฐาน)',
@@ -201,12 +240,16 @@ const LOCALIZED_CARD_COPY: Record<
   MY: {
     qHeader: 'Semakan sebelum tempahan',
     qFit: 'Laluan masuk',
-    qSurface: 'Permukaan meja',
     qDelivery: 'Penghantaran',
     fitCheckCta: 'Ukur laluan',
     askLabel: 'Tanya',
     pendingZoneText: 'Zon penghantaran belum disahkan — semak poskod dan caj terlebih dahulu',
-    ctaDirect: (n) => `Lihat pelan penghantaran (${n} kotak)`,
+    ctaDirect: (n, split, unverified) =>
+      unverified
+        ? `Lihat pelan penghantaran (anggaran ${n} kotak)`
+        : split
+          ? `Lihat pelan penghantaran (${n} kotak berasingan)`
+          : `Lihat pelan penghantaran (${n} kotak)`,
     ctaCheckZone: 'Semak zon penghantaran dahulu',
     ctaCheckFit: 'Semak saiz lif & koridor dahulu',
     ctaBlocked: 'Penyenaraian disekat (percanggahan spesifikasi)',
@@ -224,11 +267,13 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
   evaluations,
   fitSummary,
   onSelectSku,
+  onSelectVariant,
   onSelectMarket,
   onOpenFitCheck,
   onOpenCatalogImport,
   onOpenOpsDelivery,
   onOpenOpsFlow,
+  onOpenConcierge,
   onUpdateListingPatch,
   onRestoreMarket,
   onApproveCleanEdit,
@@ -244,6 +289,16 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
   const [inquiryHistory, setInquiryHistory] = useState<readonly InquiryRecord[]>([]);
 
   const openInquiryDrawer = (category: InquiryCategory) => {
+    if (onOpenConcierge) {
+      const preset =
+        category === 'MATERIAL'
+          ? '这是实木吗，桌面和桌腿具体是什么材质？'
+          : category === 'DELIVERY'
+            ? '当前站点怎么配送，能帮我装好吗？'
+            : '我家电梯门 85 cm，这款能搬进去吗？';
+      onOpenConcierge(preset);
+      return;
+    }
     setInquiryCategory(category);
     setInquiryDraft('');
     setInquiryOpen(true);
@@ -286,6 +341,25 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
   const lCm = fmtCm(master.finished.lengthMm);
   const wCm = fmtCm(master.finished.widthMm);
   const hCm = fmtCm(master.finished.heightMm);
+  const isRound = master.shape === 'ROUND' || master.shape === 'CYLINDRICAL';
+  const diamCm = isRound ? fmtCm(master.diameterMm ?? master.finished.lengthMm) : null;
+  const dimSummaryText = diamCm ? `Φ${diamCm} × ${hCm} cm` : `${lCm} × ${wCm} × ${hCm} cm`;
+
+  const category: ProductCategory = master.category ?? 'TABLE';
+  const isTableCategory = category === 'TABLE' || category === 'SIDE_TABLE';
+  const isSplitCarton = master.detachableLegs && master.cartons.length > 1;
+  const isPackagingUnverified =
+    master.packagingStatus !== undefined && master.packagingStatus !== 'VERIFIED';
+  const isTierMissing = Boolean(master.catalogAuditFlags?.some((f) => f.code === 'TIER-MISSING'));
+  const hasDedicatedPhoto =
+    master.sourceSlide == null &&
+    !isPackagingUnverified &&
+    (master.sku === 'MY-DT-140' ||
+      master.sku.startsWith('MY-CUST') ||
+      (Boolean(master.heroImage) && master.heroImage !== '/assets/table-140.webp'));
+
+  const catalogBlockFlags = (master.catalogAuditFlags ?? []).filter((f) => f.severity === 'BLOCK');
+  const catalogWarnFlags = (master.catalogAuditFlags ?? []).filter((f) => f.severity === 'WARN');
 
   const blockIssues = evaluation.issues.filter((i) => i.severity === 'BLOCK');
   const warnIssues = evaluation.issues.filter((i) => i.severity === 'WARN');
@@ -297,36 +371,62 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
   );
 
   const localCopy = LOCALIZED_CARD_COPY[market];
+  const surfaceRowLabel = isTableCategory
+    ? CATEGORY_SURFACE_LABEL[market].table
+    : CATEGORY_SURFACE_LABEL[market].general;
   const tierInfo = TIER_DESCRIPTION[master.muyeTier];
-  const topMaterial = master.materials.find((m) => m.partId === 'TOP');
-  const topTerm = topMaterial ? glossaryTerm(topMaterial, glossary) : undefined;
+  const primaryMaterial =
+    master.materials.find((m) => m.partId === 'TOP' && m.layer !== 'CORE') ??
+    master.materials.find((m) => m.layer !== 'CORE') ??
+    master.materials[0];
+  const topTerm = primaryMaterial ? glossaryTerm(primaryMaterial, glossary) : undefined;
   const dynamicSurfaceAnswer = (() => {
     const langKey = ({ CN: 'zh', SG: 'en', TH: 'th', MY: 'ms' } as const)[market];
     const termLabel = topTerm?.[langKey];
-    if (!topMaterial || topMaterial.construction === 'WOOD_VENEER') {
-      const label = termLabel ?? ({ CN: '木贴面', SG: 'Wood Veneer', TH: 'ไม้วีเนียร์', MY: 'Venir Kayu' }[market]);
-      return market === 'CN'
-        ? `${label}桌面（非整板实木）`
-        : market === 'SG'
-          ? `${label} tabletop (not full solid wood)`
-          : market === 'TH'
-            ? `หน้าโต๊ะ${label} (ไม่ใช่ไม้จริงทั้งแผ่น)`
-            : `Permukaan ${label} (bukan kayu padu penuh)`;
+    if (!primaryMaterial || primaryMaterial.construction === 'UNKNOWN') {
+      if (master.rawMaterialText) {
+        return market === 'CN'
+          ? `原册记「${master.rawMaterialText}」（待主创补录受控材质）`
+          : `Catalog note "${master.rawMaterialText}" (pending verification)`;
+      }
+      return market === 'CN' ? '原册缺失材质记录（待主创补录）' : 'Material missing in source catalog';
     }
-    if (topMaterial.construction === 'SOLID_WOOD') {
-      const label = termLabel ?? ({ CN: '实木', SG: 'Solid Wood', TH: 'ไม้จริง', MY: 'Kayu Padu' }[market]);
+    if (primaryMaterial.construction === 'WOOD_VENEER') {
+      const label =
+        termLabel ?? ({ CN: '木贴面', SG: 'Wood Veneer', TH: 'ไม้วีเนียร์', MY: 'Venir Kayu' }[market]);
       return market === 'CN'
-        ? `${label}桌面（已核对主档用料证明）`
+        ? `${label}（非整板实木）`
         : market === 'SG'
-          ? `${label} tabletop (verified in master spec)`
+          ? `${label} (not full solid wood)`
           : market === 'TH'
-            ? `หน้าโต๊ะ${label} (ยืนยันตามข้อมูลหลัก)`
-            : `Permukaan ${label} (disahkan dalam spesifikasi induk)`;
+            ? `${label} (ไม่ใช่ไม้จริงทั้งแผ่น)`
+            : `${label} (bukan kayu padu penuh)`;
+    }
+    if (primaryMaterial.construction === 'SOLID_WOOD') {
+      if (primaryMaterial.species === 'UNKNOWN') {
+        return market === 'CN'
+          ? '实木（原册未标明具体木种，待主创补录）'
+          : market === 'SG'
+            ? 'Solid wood (exact timber species pending confirmation)'
+            : market === 'TH'
+              ? 'ไม้จริง (รอยืนยันชนิดไม้จากฝ่ายออกแบบ)'
+              : 'Kayu padu (spesies kayu belum disahkan)';
+      }
+      const label =
+        termLabel ?? ({ CN: '实木', SG: 'Solid Wood', TH: 'ไม้จริง', MY: 'Kayu Padu' }[market]);
+      return market === 'CN'
+        ? `${label}（已核对主档用料）`
+        : market === 'SG'
+          ? `${label} (verified in master spec)`
+          : market === 'TH'
+            ? `${label} (ยืนยันตามข้อมูลหลัก)`
+            : `${label} (disahkan dalam spesifikasi induk)`;
     }
     if (termLabel) return termLabel;
+    if (master.rawMaterialText && market === 'CN') return `${master.rawMaterialText}（以主档为准）`;
     return market === 'CN'
-      ? '人造板/复合结构桌面（以主档为准）'
-      : 'Engineered composite tabletop (per master spec)';
+      ? '复合/非木质结构（以主档为准）'
+      : 'Composite / non-timber construction (per master spec)';
   })();
 
   const isComplianceBlocked = !evaluation.publishAllowed;
@@ -358,25 +458,38 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
           ? `+${fitSummary.marginCm.toFixed(1)} cm`
           : `−${Math.abs(fitSummary.marginCm).toFixed(1)} cm`;
 
+    const cartonUnitEn = master.cartons.length === 1 ? 'carton' : 'cartons';
     if (market === 'SG') {
       if (fitSummary.status === 'BLOCKED') return `Blocked (${mStr}) — verify corridor or lift dimensions`;
       if (fitSummary.status === 'REVIEW') return 'Needs manual confirmation on narrow turning/lift clearances';
       if (fitSummary.status === 'TIGHT') return `Tight clearance (${mStr}) — double-check narrowest door & lift`;
-      if (fitSummary.status === 'PASS') return `Fits (${mStr}) in ${master.cartons.length} split cartons`;
+      if (fitSummary.status === 'PASS') {
+        return isSplitCarton
+          ? `Fits (${mStr}) in ${master.cartons.length} split cartons`
+          : `Fits (${mStr}) in ${master.cartons.length} ${cartonUnitEn}${isPackagingUnverified ? ' (est.)' : ''}`;
+      }
       return 'Enter your door & lift measurements to verify';
     }
     if (market === 'TH') {
       if (fitSummary.status === 'BLOCKED') return `ติดขัด (${mStr}) — ควรตรวจขนาดลิฟต์หรือทางเดินก่อนสั่งซื้อ`;
       if (fitSummary.status === 'REVIEW') return 'ควรตรวจสอบระยะหมุนและลิฟต์หน้างานเพิ่มเติม';
       if (fitSummary.status === 'TIGHT') return `ระยะผ่านค่อนข้างแคบ (${mStr}) — แนะนำวัดซ้ำก่อนส่ง`;
-      if (fitSummary.status === 'PASS') return `เข้าพื้นที่ได้ (${mStr}) แบบแยกขา ${master.cartons.length} กล่อง`;
+      if (fitSummary.status === 'PASS') {
+        return isSplitCarton
+          ? `เข้าพื้นที่ได้ (${mStr}) แบบแยกขา ${master.cartons.length} กล่อง`
+          : `เข้าพื้นที่ได้ (${mStr}) ${master.cartons.length} กล่อง${isPackagingUnverified ? ' (ประมาณการ)' : ''}`;
+      }
       return 'กรุณากรอกขนาดประตูและลิฟต์เพื่อตรวจสอบ';
     }
     if (market === 'MY') {
       if (fitSummary.status === 'BLOCKED') return `Sekatan laluan (${mStr}) — semak saiz lif atau koridor dahulu`;
       if (fitSummary.status === 'REVIEW') return 'Perlu semakan tapak bagi ruang pusingan & lif';
       if (fitSummary.status === 'TIGHT') return `Ruang agak sempit (${mStr}) — sahkan ukuran paling sempit`;
-      if (fitSummary.status === 'PASS') return `Boleh masuk (${mStr}) dalam ${master.cartons.length} kotak`;
+      if (fitSummary.status === 'PASS') {
+        return isSplitCarton
+          ? `Boleh masuk (${mStr}) dalam ${master.cartons.length} kotak berasingan`
+          : `Boleh masuk (${mStr}) dalam ${master.cartons.length} kotak${isPackagingUnverified ? ' (anggaran)' : ''}`;
+      }
       return 'Masukkan ukuran pintu & lif anda untuk semakan';
     }
     // CN
@@ -390,7 +503,11 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
       return `余量偏紧（${mStr}），发货前建议二次复核`;
     }
     if (fitSummary.status === 'PASS') {
-      return `拆腿 ${master.cartons.length} 箱可入户（余量 ${mStr}）`;
+      return isSplitCarton
+        ? `拆腿 ${master.cartons.length} 箱可入户（余量 ${mStr}）`
+        : isPackagingUnverified
+          ? `按估测外箱可入户（余量 ${mStr}，待物流实测外箱）`
+          : `${master.cartons.length} 箱可入户（余量 ${mStr}）`;
     }
     return '填写门洞与通道最窄尺寸即可实时测算';
   })();
@@ -406,7 +523,7 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
       ? localCopy.ctaCheckZone
       : isRouteBlocked
         ? localCopy.ctaCheckFit
-        : localCopy.ctaDirect(master.cartons.length);
+        : localCopy.ctaDirect(master.cartons.length, isSplitCarton, isPackagingUnverified);
 
   const handlePrimaryCtaClick = () => {
     if (isComplianceBlocked) return;
@@ -431,32 +548,11 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
         {/* Top Clean Switcher Row: Product Selection / Client Import + 4-Market Switcher */}
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-[#D6D0C3] pb-3.5">
           <div className="flex flex-wrap items-center gap-2" role="group" aria-label="商品主档切换">
-            {masters.length === 1 ? (
-              <div className="inline-flex min-h-[36px] items-center gap-2 rounded-[var(--radius-md)] border border-[#1F2A22] bg-[#1F2A22] px-3 text-[13px] font-semibold text-[#FFFDF7]">
-                <span className="font-serif-muye">{master.designNameZh}</span>
-                <span className="font-mono-tech text-[11.5px] font-normal text-[#DFDDD4]">
-                  {master.sku}
-                </span>
-              </div>
-            ) : (
-              masters.map((m) => {
-                const selected = m.sku === master.sku;
-                return (
-                  <button
-                    key={m.sku}
-                    type="button"
-                    onClick={() => onSelectSku(m.sku)}
-                    className={`btn-press inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-[var(--radius-md)] border px-3 text-[13px] transition-colors ${
-                      selected
-                        ? 'border-[#1F2A22] bg-[#1F2A22] font-semibold text-[#FFFDF7]'
-                        : 'border-[#D6D0C3] bg-[#FFFDF7] font-medium text-[#3F4139] hover:border-[#9A9282]'
-                    }`}
-                  >
-                    <span className="font-serif-muye">{m.designNameZh}</span>
-                  </button>
-                );
-              })
-            )}
+            <CatalogPicker
+              masters={masters}
+              activeMaster={master}
+              onSelectSku={onSelectSku}
+            />
 
             <Button variant="secondary" size="sm" onClick={onOpenCatalogImport}>
               <FolderUp className="h-3.5 w-3.5 text-[#7C5D43]" aria-hidden="true" />
@@ -539,28 +635,150 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
           </div>
         )}
 
-        {/* MUYE Full-Width Editorial Gallery Split (Clean Unobstructed Photo + Honest Localized Buy Box) */}
+        {/* Source Catalog Intake Audit Notice (Shown for imported client catalog items with source issues) */}
+        {(catalogBlockFlags.length > 0 || catalogWarnFlags.length > 0) && (
+          <div
+            className={`mb-5 rounded-[var(--radius-card)] border px-4 py-3 text-[12.5px] ${
+              catalogBlockFlags.length > 0
+                ? 'border-[#B8352B]/45 bg-[#FDF5F3]'
+                : 'border-[#9A5B13]/40 bg-[#FBF4E6]'
+            }`}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5 font-semibold text-[#1F211C]">
+                <AlertTriangle
+                  className={`h-4 w-4 shrink-0 ${
+                    catalogBlockFlags.length > 0 ? 'text-[#B8352B]' : 'text-[#9A5B13]'
+                  }`}
+                  aria-hidden="true"
+                />
+                <span>
+                  原册入库体检（{master.evidenceDoc}）：检出{' '}
+                  {catalogBlockFlags.length > 0 ? `${catalogBlockFlags.length} 项阻断错漏` : ''}
+                  {catalogBlockFlags.length > 0 && catalogWarnFlags.length > 0 ? '、' : ''}
+                  {catalogWarnFlags.length > 0 ? `${catalogWarnFlags.length} 项待补核` : ''}
+                </span>
+              </div>
+              {master.rawMaterialText && (
+                <span className="text-[11.5px] text-[#5C5E55]">
+                  原册标注：{master.rawMaterialText}
+                </span>
+              )}
+            </div>
+            <ul className="mt-1.5 mb-0 space-y-1 pl-5 text-[12px] text-[#3F4139]">
+              {[...catalogBlockFlags, ...catalogWarnFlags].map((flag, idx) => (
+                <li key={`${flag.code}-${idx}`}>
+                  <span
+                    className={`font-mono-tech mr-1.5 font-semibold ${
+                      flag.severity === 'BLOCK' ? 'text-[#B8352B]' : 'text-[#9A5B13]'
+                    }`}
+                  >
+                    [{flag.code}]
+                  </span>
+                  <span>{flag.messageZh}</span>
+                  <span className="ml-1 text-[#6B6B63]">（归口：{ROLE_NAME_ZH[flag.owner]}）</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {/* MUYE Full-Width Editorial Gallery Split (Photo for verified showcase; Blueprint Plate for imported catalog SKUs) */}
         <div className="grid grid-cols-1 gap-7 lg:grid-cols-12 lg:gap-10">
-          {/* Left: Unobstructed Natural-Light Timber Photograph */}
+          {/* Left: Natural-Light Photograph or True-Scale Engineering Blueprint Plate */}
           <div className="lg:col-span-7">
             <figure className="m-0">
-              <div className="overflow-hidden rounded-[var(--radius-card)] border border-[#D6D0C3] bg-[#E8E3D8] shadow-[var(--shadow-xs)]">
-                <img
-                  src={master.heroImage}
-                  alt={listing.title}
-                  className="block h-[250px] w-full object-cover sm:h-[360px] lg:h-[430px]"
-                />
-              </div>
+              {hasDedicatedPhoto ? (
+                <div className="overflow-hidden rounded-[var(--radius-card)] border border-[#D6D0C3] bg-[#E8E3D8] shadow-[var(--shadow-xs)]">
+                  <img
+                    src={master.heroImage}
+                    alt={listing.title}
+                    className="block h-[250px] w-full object-cover sm:h-[360px] lg:h-[430px]"
+                  />
+                </div>
+              ) : (
+                <div className="overflow-hidden rounded-[var(--radius-card)] border border-[#D6D0C3] bg-[#FFFDF7] shadow-[var(--shadow-xs)]">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5DFD2] bg-[#FAF7F0] px-4 py-2.5 text-[12px]">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-semibold text-[#1F211C]">
+                        {master.seriesNameZh ?? CATEGORY_NAME_ZH[category]}
+                      </span>
+                      <span className="font-mono-tech text-[#7C5D43]">{master.sku}</span>
+                      {master.sourceSlide && (
+                        <span className="font-mono-tech rounded bg-[#EFEAE0] px-1.5 py-0.5 text-[11px] text-[#5C5E55]">
+                          S{String(master.sourceSlide).padStart(3, '0')}
+                          {master.sourcePrintedPage ? ` · ${master.sourcePrintedPage}` : ''}
+                        </span>
+                      )}
+                      {master.isFeatured && (
+                        <Badge tone="warn" className="text-[11px]">
+                          <Star className="h-3 w-3 fill-[#9A5B13]" aria-hidden="true" />
+                          <span>主推</span>
+                        </Badge>
+                      )}
+                    </div>
+                    <Badge tone={isPackagingUnverified ? 'warn' : 'neutral'}>
+                      {isPackagingUnverified ? '工程图签 · 包装待实测' : '工程图签 · 按实比例绘制'}
+                    </Badge>
+                  </div>
+
+                  <div className="px-4 py-5 sm:px-6">
+                    <SpecSheetPreviewSvg
+                      master={master}
+                      specImage={listing.specImage}
+                      heroMode
+                    />
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E5DFD2] bg-[#FAF7F0] px-4 py-2.5 text-[12px] text-[#5C5E55]">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {master.colorsZh && master.colorsZh.length > 0 ? (
+                        master.colorsZh.map((color) => (
+                          <span
+                            key={color}
+                            className="rounded border border-[#DFD9CC] bg-[#FFFDF7] px-2 py-0.5 text-[11.5px] text-[#3F4139]"
+                          >
+                            {color}
+                          </span>
+                        ))
+                      ) : (
+                        <span>原册未附色板</span>
+                      )}
+                      {master.seatHeightMm && (
+                        <span className="font-mono-tech rounded border border-[#DFD9CC] bg-[#FFFDF7] px-2 py-0.5 text-[11.5px] text-[#7C5D43]">
+                          座高 {fmtCm(master.seatHeightMm)} cm
+                        </span>
+                      )}
+                    </div>
+                    {master.rawDimensionsText && (
+                      <span className="font-mono-tech text-[11.5px] text-[#6B6B63]">
+                        原册尺寸：{master.rawDimensionsText}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              )}
               <figcaption className="mt-2.5 flex flex-wrap items-baseline justify-between gap-2 text-[12.5px] text-[#5C5E55]">
                 <span>
-                  沐野「
-                  <strong className="font-serif-muye font-semibold text-[#1F211C]">
-                    {master.muyeTier}
-                  </strong>
-                  」· {master.spaceSceneZh}
+                  {isTierMissing ? (
+                    <span>原册未标注分级 · {master.spaceSceneZh}</span>
+                  ) : (
+                    <>
+                      沐野「
+                      <strong className="font-serif-muye font-semibold text-[#1F211C]">
+                        {master.muyeTier}
+                      </strong>
+                      」· {master.spaceSceneZh}
+                    </>
+                  )}
                 </span>
                 <span className="font-mono-tech text-[#7C5D43]">
-                  成品 {lCm} × {wCm} × {hCm} cm · 拆腿 {master.cartons.length} 箱
+                  成品 {dimSummaryText} ·{' '}
+                  {isSplitCarton
+                    ? `拆腿 ${master.cartons.length} 箱`
+                    : isPackagingUnverified
+                      ? `估测 ${master.cartons.length} 箱（待实测）`
+                      : `共 ${master.cartons.length} 箱`}
                 </span>
               </figcaption>
             </figure>
@@ -613,6 +831,43 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
               <div className="font-mono-tech mt-2.5 text-[24px] font-semibold text-[#1F211C]">
                 {service.priceDisplay}
               </div>
+
+              {/* Multi-Variant Selector (Shown when imported SKU has multiple sizes/materials) */}
+              {master.variants && master.variants.length > 1 && (
+                <div className="mt-3 space-y-1.5">
+                  <div className="text-[12px] font-medium text-[#5C5E55]">
+                    可选规格（{master.variants.length} 档 · 切换同步重算尺寸图与入户）
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {master.variants.map((v) => {
+                      const active = v.id === master.activeVariantId;
+                      return (
+                        <button
+                          key={v.id}
+                          type="button"
+                          onClick={() => onSelectVariant(v.id)}
+                          className={`btn-press cursor-pointer rounded-[var(--radius-md)] border px-2.5 py-1 text-left text-[12px] transition-colors ${
+                            active
+                              ? 'border-[#1F2A22] bg-[#1F2A22] font-semibold text-[#FFFDF7]'
+                              : 'border-[#D6D0C3] bg-[#FFFDF7] text-[#3F4139] hover:border-[#7C5D43]'
+                          }`}
+                        >
+                          <span className="font-mono-tech">{v.labelZh}</span>
+                          {v.priceDisplayCn && (
+                            <span
+                              className={`ml-1.5 text-[11px] ${
+                                active ? 'text-[#DFDDD4]' : 'text-[#7C5D43]'
+                              }`}
+                            >
+                              {v.priceDisplayCn}
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
 
               {/* Spec Text (Full wrap, no truncation) */}
               <div
@@ -677,7 +932,7 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
                   {/* Surface material row */}
                   <div className="flex items-start justify-between gap-3 py-2.5">
                     <span className="w-[82px] shrink-0 pt-0.5 font-medium text-[#1F211C]">
-                      {localCopy.qSurface}
+                      {surfaceRowLabel}
                     </span>
                     <span className="min-w-0 flex-1 leading-snug text-[#5C5E55]">
                       {dynamicSurfaceAnswer}
@@ -820,35 +1075,78 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
           className="mt-9 grid grid-cols-1 gap-5 border-t border-[#D6D0C3] pt-6 sm:grid-cols-3 sm:gap-0 sm:divide-x sm:divide-[#D6D0C3]"
         >
           <div className="sm:pr-6">
-            <div className="flex items-baseline gap-2.5">
-              <span className="font-serif-muye text-[28px] leading-none font-medium text-[#1F211C]">
-                {master.muyeTier}
-              </span>
-              <span className="text-[13px] font-semibold tracking-[0.04em] text-[#7C5D43]">
-                {tierInfo.title}
-              </span>
-            </div>
-            <p className="mt-2 mb-0 text-[13px] leading-relaxed text-[#5C5E55]">
-              {tierInfo.note}
-            </p>
+            {isTierMissing ? (
+              <>
+                <div className="flex items-baseline gap-2.5">
+                  <span className="font-serif-muye text-[20px] leading-none font-medium text-[#5C5E55]">
+                    未标注分级
+                  </span>
+                  <span className="text-[12.5px] font-medium text-[#7C5D43]">
+                    {CATEGORY_NAME_ZH[category]}
+                  </span>
+                </div>
+                <p className="mt-2 mb-0 text-[13px] leading-relaxed text-[#5C5E55]">
+                  原册未写明该款「净 / 然 / 野」归属，系统保持克制不虚构分级，待商品主创补充确认。
+                </p>
+              </>
+            ) : (
+              <>
+                <div className="flex items-baseline gap-2.5">
+                  <span className="font-serif-muye text-[28px] leading-none font-medium text-[#1F211C]">
+                    {master.muyeTier}
+                  </span>
+                  <span className="text-[13px] font-semibold tracking-[0.04em] text-[#7C5D43]">
+                    {tierInfo.title}
+                  </span>
+                </div>
+                <p className="mt-2 mb-0 text-[13px] leading-relaxed text-[#5C5E55]">
+                  {tierInfo.note}
+                  {master.naturalDisclosureRequired
+                    ? ' 下单前须告知买家天然色差、木纹与结疤属正常现象。'
+                    : ''}
+                </p>
+              </>
+            )}
           </div>
 
           <div className="sm:px-6">
-            <h2 className="font-serif-muye m-0 text-[15px] font-semibold text-[#1F211C]">
-              餐厅建议落位空间
-            </h2>
-            <div className="font-mono-tech mt-1.5 text-[18px] font-semibold text-[#1F211C]">
-              ≥ {lCm + 160} × {wCm + 160} cm
-            </div>
-            <p className="mt-1 mb-0 text-[13px] leading-relaxed text-[#5C5E55]">
-              四周各预留 80 cm 抽椅与通行净距。{master.careNotesZh}
-            </p>
+            {category === 'TABLE' ? (
+              <>
+                <h2 className="font-serif-muye m-0 text-[15px] font-semibold text-[#1F211C]">
+                  餐厅建议落位空间
+                </h2>
+                <div className="font-mono-tech mt-1.5 text-[18px] font-semibold text-[#1F211C]">
+                  {diamCm
+                    ? `≥ Φ${diamCm + 160} cm`
+                    : `≥ ${lCm + 160} × ${wCm + 160} cm`}
+                </div>
+                <p className="mt-1 mb-0 text-[13px] leading-relaxed text-[#5C5E55]">
+                  四周各预留 80 cm 抽椅与通行净距。{master.careNotesZh}
+                </p>
+              </>
+            ) : (
+              <>
+                <h2 className="font-serif-muye m-0 text-[15px] font-semibold text-[#1F211C]">
+                  成品尺度与养护说明
+                </h2>
+                <div className="font-mono-tech mt-1.5 text-[18px] font-semibold text-[#1F211C]">
+                  {dimSummaryText}
+                  {master.seatHeightMm ? ` · 座高 ${fmtCm(master.seatHeightMm)} cm` : ''}
+                </div>
+                <p className="mt-1 mb-0 text-[13px] leading-relaxed text-[#5C5E55]">
+                  {master.careNotesZh}
+                </p>
+              </>
+            )}
           </div>
 
           <div className="sm:pl-6">
-            <h2 className="font-serif-muye m-0 text-[15px] font-semibold text-[#1F211C]">
-              分箱与拆腿规格
-            </h2>
+            <div className="flex flex-wrap items-center justify-between gap-1.5">
+              <h2 className="font-serif-muye m-0 text-[15px] font-semibold text-[#1F211C]">
+                {isSplitCarton ? '分箱与拆腿规格' : '运输包装规格'}
+              </h2>
+              {isPackagingUnverified && <Badge tone="warn">原册未标 · 估测</Badge>}
+            </div>
             <p className="mt-1.5 mb-0 text-[13px] text-[#5C5E55]">{master.detachablePartsZh}</p>
             <div className="font-mono-tech mt-1.5 flex flex-col gap-0.5 text-[12.5px] text-[#1F211C]">
               {master.cartons.map((c) => (
@@ -901,7 +1199,12 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
             </div>
 
             <div className="space-y-2 rounded-[var(--radius-lg)] border border-[#E2DCCF] bg-[#FFFDF7] p-3.5">
-              <div className="font-semibold text-[#1F211C]">运输包装实测尺寸</div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-semibold text-[#1F211C]">运输包装尺寸</span>
+                <Badge tone={isPackagingUnverified ? 'warn' : 'pass'}>
+                  {isPackagingUnverified ? '按裸尺估测 · 待物流补测' : '实测已核'}
+                </Badge>
+              </div>
               {master.cartons.map((c) => (
                 <div key={c.id} className="flex items-center justify-between text-[12.5px]">
                   <span className="text-[#5C5E55]">{c.labelZh}</span>
@@ -913,6 +1216,15 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
                 </div>
               ))}
             </div>
+
+            {(master.rawDimensionsText || master.rawMaterialText || master.rawPriceText) && (
+              <div className="space-y-1.5 rounded-[var(--radius-lg)] border border-[#E2DCCF] bg-[#FAF7F0] p-3.5 text-[12px] text-[#5C5E55]">
+                <div className="font-semibold text-[#1F211C]">原册原始字段留痕</div>
+                {master.rawDimensionsText && <div>原册尺寸：{master.rawDimensionsText}</div>}
+                {master.rawMaterialText && <div>原册材质：{master.rawMaterialText}</div>}
+                {master.rawPriceText && <div>原册标价：{master.rawPriceText}</div>}
+              </div>
+            )}
           </div>
         </SheetContent>
       </Sheet>
@@ -954,7 +1266,13 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
               </div>
               <div className="flex justify-between text-[12.5px]">
                 <span className="text-[#5C5E55]">包装方案</span>
-                <span className="font-medium text-[#1F211C]">拆腿分 {master.cartons.length} 箱发货</span>
+                <span className="font-medium text-[#1F211C]">
+                  {isSplitCarton
+                    ? `拆腿分 ${master.cartons.length} 箱发货`
+                    : isPackagingUnverified
+                      ? `估测 ${master.cartons.length} 箱（发货前物流补测）`
+                      : `共 ${master.cartons.length} 箱发货`}
+                </span>
               </div>
               <div className="border-t border-[#E5DFD2] pt-2 text-[12px] text-[#5C5E55]">
                 <div>配送条款：{service.coverageSummaryZh}</div>

@@ -8,9 +8,9 @@ import {
 } from '../src/shared/engine';
 import type { CatalogImportResult, FurnitureMaster, PartId } from '../src/shared/types';
 
-const read = (file: string) => readFileSync(new URL(`../../materials/catalog_2026_11/${file}`, import.meta.url), 'utf8');
-const json = read('muye_catalog_2026_11.json');
-const csv = read('section_a_finished_furniture.csv');
+const read = (file: string) => readFileSync(new URL(`../public/data/${file}`, import.meta.url), 'utf8');
+const json = read('muye-catalog-2026-11.json');
+const csv = read('muye-section-a-2026-11.csv');
 const full = importClientCatalog(json);
 const section = importClientCatalog(csv);
 const template = JSON.parse(CLIENT_CATALOG_TEMPLATE_JSON)[0];

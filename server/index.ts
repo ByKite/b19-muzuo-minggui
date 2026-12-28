@@ -5,11 +5,30 @@ import { serveStatic } from '@hono/node-server/serve-static';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { z } from 'zod';
-import { draftControlledCopyLocal, evaluateMarketListing, MARKET_META } from '../src/shared/engine';
+import {
+  draftControlledCopyLocal,
+  evaluateMarketListing,
+  MARKET_META,
+  type RouteMeasurements,
+} from '../src/shared/engine';
 import { CARTON_REGION, cleanListing } from '../src/shared/engine/presets';
 import { parseSpecText } from '../src/shared/engine/validator';
 import { id, masterSchema as master, revision, role, text } from '../src/shared/catalogSchema';
-import type { SpecImageAsset } from '../src/shared/types';
+import type { SpecImageAsset, WorkflowTicket } from '../src/shared/types';
+import {
+  answerConciergeWithOpenDev,
+  getDefaultConciergeContext,
+  inferMarketFromQuestion,
+} from './conciergeService';
+import {
+  buildFeishuConciergeCard,
+  buildFeishuTicketCard,
+  getFeishuActivityLog,
+  getFeishuConfigStatus,
+  handleFeishuEventWebhook,
+  pushCardToFeishuWebhook,
+  recordFeishuActivity,
+} from './feishu';
 
 const market = z.enum(['CN', 'SG', 'TH', 'MY']);
 const verification = z.enum(['PENDING', 'VERIFIED', 'EXPIRED', 'REJECTED']);
@@ -52,6 +71,43 @@ const vision = z.object({
   observedCartonCount: z.number().int().positive().max(999), observedRawText: text.min(1),
   observedDimensionText: text.nullish(), conflictRegion: box.nullish(),
 });
+const conciergeInput = z.object({
+  question: z.string().trim().min(1).max(1200),
+  market: market.optional(),
+  master: master.optional(),
+  service: service.optional(),
+  measurements: z.record(z.unknown()).optional(),
+  history: z.array(z.object({
+    role: z.enum(['user', 'assistant']),
+    text: z.string().max(1200),
+  })).max(12).optional(),
+});
+const feishuPushInput = z.object({
+  kind: z.enum(['TEST', 'CONCIERGE', 'TICKET']),
+  webhookUrl: z.string().max(512).optional(),
+  webhookSecret: z.string().max(256).optional(),
+  market: market.optional(),
+  question: z.string().max(1200).optional(),
+  card: z.record(z.unknown()).optional(),
+  ticket: z.object({
+    ticketId: id,
+    sku: id,
+    market,
+    createdAt: text,
+    fromRole: role,
+    toRole: role,
+    ruleTag: id,
+    summaryZh: text,
+    status: z.enum(['OPEN', 'RESOLVED']),
+  }).optional(),
+});
+const feishuSimulateInput = z.object({
+  question: z.string().trim().min(1).max(1200),
+  market: market.optional(),
+  pushToWebhook: z.boolean().optional(),
+  webhookUrl: z.string().max(512).optional(),
+  webhookSecret: z.string().max(256).optional(),
+});
 
 const key = () => process.env.OPENDEV_API_KEY?.trim();
 const source = (live: boolean) => live ? 'opendev-live' : 'deterministic-fallback';
@@ -81,7 +137,9 @@ async function requestJson<T>(schema: z.ZodType<T>, prompt: string, image?: stri
 export const app = new Hono();
 export default app;
 app.use('/api/ai/*', bodyLimit({ maxSize: 7_000_000 }));
+app.use('/api/feishu/*', bodyLimit({ maxSize: 1_000_000 }));
 app.get('/api/health', c => c.json({ ok: true, service: 'b19-muzuo-minggui', aiMode: source(!!key()),
+  feishu: getFeishuConfigStatus(),
   timestamp: new Date().toISOString() }));
 
 app.post('/api/ai/draft-copy', async c => {
@@ -122,6 +180,103 @@ app.post('/api/ai/inspect-spec', async c => {
   };
   const evaluation = evaluateMarketListing(master, service, { ...listing, specImage });
   return c.json({ specImage, evaluation, source: source(!!live), latencyMs: Math.round(performance.now() - start) });
+});
+
+app.post('/api/ai/concierge', async c => {
+  const parsed = conciergeInput.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) return c.json({ error: '导购咨询请求参数无效' }, 400);
+  const { question, market: reqMarket, master: reqMaster, service: reqService, measurements, history } = parsed.data;
+  const resolvedMarket = reqMarket ?? inferMarketFromQuestion(question, 'CN');
+  const fallbackCtx = getDefaultConciergeContext(resolvedMarket);
+  const activeMaster = reqMaster ?? fallbackCtx.activeMaster;
+  const activeService = reqService && reqService.market === resolvedMarket ? reqService : fallbackCtx.activeService;
+  const result = await answerConciergeWithOpenDev(question, {
+    market: resolvedMarket,
+    activeMaster,
+    activeService,
+    masters: [activeMaster],
+    measurements: measurements as RouteMeasurements | undefined,
+    history,
+  });
+  const feishuCard = buildFeishuConciergeCard(question, resolvedMarket, result);
+  return c.json({ ...result, feishuCard });
+});
+
+app.get('/api/feishu/status', c => {
+  return c.json({
+    ...getFeishuConfigStatus(),
+    recentActivity: getFeishuActivityLog(),
+  });
+});
+
+app.post('/api/feishu/events', async c => {
+  const body = await c.req.json().catch(() => null);
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return c.json({ error: '无效的飞书事件 JSON 载荷' }, 400);
+  }
+  const result = handleFeishuEventWebhook(body as Record<string, unknown>);
+  return c.json(result.body, result.status as 200 | 400 | 403);
+});
+
+app.post('/api/feishu/push', async c => {
+  const parsed = feishuPushInput.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) return c.json({ error: '飞书推送参数无效' }, 400);
+  const { kind, webhookUrl, webhookSecret, market: reqMarket, question, card, ticket } = parsed.data;
+  const resolvedMarket = reqMarket ?? 'SG';
+  let targetCard: Record<string, unknown>;
+
+  if (kind === 'TICKET' && ticket) {
+    targetCard = buildFeishuTicketCard(ticket as WorkflowTicket);
+  } else if (kind === 'CONCIERGE' && card) {
+    targetCard = card;
+  } else {
+    const sampleQuestion = question?.trim() || '预算 3000 想买 2 米绿柄桑长桌，顺便确认新加坡是否含安装？';
+    const ctx = getDefaultConciergeContext(resolvedMarket);
+    const answer = await answerConciergeWithOpenDev(sampleQuestion, ctx);
+    targetCard = buildFeishuConciergeCard(sampleQuestion, resolvedMarket, answer);
+  }
+
+  const pushRes = await pushCardToFeishuWebhook(targetCard, { webhookUrl, webhookSecret });
+  recordFeishuActivity({
+    id: `PUSH-${Date.now()}`,
+    timestamp: new Date().toISOString().slice(11, 19),
+    direction: 'OUTBOUND_WEBHOOK',
+    market: resolvedMarket,
+    question: kind === 'TICKET' && ticket ? `[工单 ${ticket.ticketId}] ${ticket.summaryZh}` : (question?.trim() || '飞书群机器人连通性测试卡片'),
+    answerPreview: pushRes.message,
+    gatePassed: true,
+    source: 'deterministic-local',
+    delivered: pushRes.ok,
+    noteZh: pushRes.message,
+  });
+  return c.json({ ...pushRes, card: targetCard }, pushRes.ok ? 200 : (pushRes.status as 400 | 502));
+});
+
+app.post('/api/feishu/simulate', async c => {
+  const parsed = feishuSimulateInput.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) return c.json({ error: '飞书模拟参数无效' }, 400);
+  const { question, market: reqMarket, pushToWebhook, webhookUrl, webhookSecret } = parsed.data;
+  const resolvedMarket = reqMarket ?? inferMarketFromQuestion(question, 'CN');
+  const ctx = getDefaultConciergeContext(resolvedMarket);
+  const answer = await answerConciergeWithOpenDev(question, ctx);
+  const card = buildFeishuConciergeCard(question, resolvedMarket, answer);
+  let pushResult: { ok: boolean; status: number; message: string } | null = null;
+  if (pushToWebhook) {
+    pushResult = await pushCardToFeishuWebhook(card, { webhookUrl, webhookSecret });
+  }
+  recordFeishuActivity({
+    id: `SIM-${Date.now()}`,
+    timestamp: new Date().toISOString().slice(11, 19),
+    direction: 'SIMULATION',
+    market: resolvedMarket,
+    question,
+    answerPreview: answer.answerText.slice(0, 140),
+    gatePassed: answer.gateCheck.passed,
+    source: answer.source,
+    delivered: Boolean(pushResult?.ok),
+    noteZh: pushResult ? pushResult.message : '已在本地生成飞书互动卡片预览',
+  });
+  return c.json({ answer, card, pushResult });
 });
 
 if (existsSync('./dist')) {

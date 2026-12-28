@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import { Compass, LayoutGrid, SlidersHorizontal, Store } from 'lucide-react';
+import { Compass, LayoutGrid, MessageSquare, SlidersHorizontal, Store } from 'lucide-react';
 import { toast } from 'sonner';
 import {
+  applyMasterVariant,
   applyRedTeamAttack,
   applyTemplateToMeasurements,
   buildSingaporeServiceStagePatch,
@@ -13,8 +14,8 @@ import {
   evaluateAllMarkets,
   evaluateFullRoute,
   evaluateMarketListing,
+  importClientCatalog,
   MARKETS,
-  parseImportedCatalogJson,
   restoreListingFromMaster,
   trialCustomerServiceReply,
   verifyDesignerSolidWoodLegs,
@@ -24,6 +25,7 @@ import {
 } from '../shared/engine';
 import type {
   BuyerFaqStats,
+  CatalogImportSummary,
   FurnitureMaster,
   GlossaryEntry,
   Market,
@@ -32,6 +34,7 @@ import type {
   RegionalService,
   WorkflowTicket,
 } from '../shared/types';
+import { ConciergeDrawer } from './components/ConciergeDrawer';
 import { FitCheckWidget } from './components/FitCheckWidget';
 import { FourMarketMatrix } from './components/FourMarketMatrix';
 import { OpsToolsSheet, type OpsSheetTab } from './components/OpsToolsSheet';
@@ -99,6 +102,11 @@ export const App: React.FC = () => {
 
   const [opsOpen, setOpsOpen] = useState<boolean>(false);
   const [opsTab, setOpsTab] = useState<OpsSheetTab>('DEMO');
+  const [conciergeOpen, setConciergeOpen] = useState<boolean>(false);
+  const [conciergePrompt, setConciergePrompt] = useState<string | null>(null);
+  const [feishuWebhookUrl, setFeishuWebhookUrl] = useState<string>('');
+  const [feishuWebhookSecret, setFeishuWebhookSecret] = useState<string>('');
+  const [importSummary, setImportSummary] = useState<CatalogImportSummary | null>(null);
   const [calibratorOpen, setCalibratorOpen] = useState<boolean>(false);
   const [calibratorScene, setCalibratorScene] = useState<SceneId>('L_CORRIDOR');
   const [aiBusy, setAiBusy] = useState<boolean>(false);
@@ -475,24 +483,137 @@ export const App: React.FC = () => {
     toast(`已将当前款号（${activeSku}）四地站点与配送规则恢复为核准基线`);
   };
 
-  const handleImportCatalogJson = (
+  const handleImportCatalogText = (
     rawText: string,
-  ): { readonly ok: true; readonly count: number } | { readonly ok: false; readonly error: string } => {
+    fileName?: string,
+    opts?: { readonly replaceCatalog?: boolean; readonly seriesCode?: string },
+  ):
+    | { readonly ok: true; readonly summary: CatalogImportSummary }
+    | { readonly ok: false; readonly error: string } => {
     try {
-      const imported = parseImportedCatalogJson(rawText);
-      const importedSkus = new Set(imported.masters.map((m) => m.sku));
-      setMasters((prev) => [...prev.filter((m) => !importedSkus.has(m.sku)), ...imported.masters]);
-      setServices((prev) => [...prev.filter((s) => !importedSkus.has(s.sku)), ...imported.services]);
-      setListings((prev) => [...prev.filter((l) => !importedSkus.has(l.sku)), ...imported.listings]);
-      const firstSku = imported.masters[0]?.sku;
+      const imported = importClientCatalog(rawText, fileName);
+      const targetSeries = opts?.seriesCode;
+      const filteredMasters = targetSeries
+        ? imported.masters.filter((m) => m.seriesCode === targetSeries)
+        : imported.masters;
+      const allowedSkus = new Set(filteredMasters.map((m) => m.sku));
+      const filteredServices = targetSeries
+        ? imported.services.filter((s) => allowedSkus.has(s.sku))
+        : imported.services;
+      const filteredListings = targetSeries
+        ? imported.listings.filter((l) => allowedSkus.has(l.sku))
+        : imported.listings;
+
+      const summary: CatalogImportSummary = targetSeries
+        ? (() => {
+            const findings = imported.summary.criticalFindings.filter((item) =>
+              allowedSkus.has(item.sku),
+            );
+            return {
+              ...imported.summary,
+              sourceLabelZh: `${imported.summary.sourceLabelZh}（已筛 ${targetSeries} 系列）`,
+              importedCount: filteredMasters.length,
+              skippedCount: 0,
+              skippedReasons: [],
+              seriesCounts: { [targetSeries]: filteredMasters.length },
+              blockFlagCount: findings.filter((f) => f.flag.severity === 'BLOCK').length,
+              warnFlagCount: findings.filter((f) => f.flag.severity === 'WARN').length,
+              ambiguousSpeciesCount: filteredMasters.filter((m) =>
+                m.catalogAuditFlags?.some((f) => f.code === 'MAT-02'),
+              ).length,
+              missingPackagingCount: filteredMasters.filter(
+                (m) => m.packagingStatus !== 'VERIFIED',
+              ).length,
+              naturalDisclosureCount: filteredMasters.filter((m) => m.naturalDisclosureRequired)
+                .length,
+              criticalFindings: findings,
+            };
+          })()
+        : imported.summary;
+
+      if (opts?.replaceCatalog) {
+        setMasters(filteredMasters);
+        setServices(filteredServices);
+        setListings(filteredListings);
+      } else {
+        setMasters((prev) => [
+          ...prev.filter((m) => !allowedSkus.has(m.sku)),
+          ...filteredMasters,
+        ]);
+        setServices((prev) => [
+          ...prev.filter((s) => !allowedSkus.has(s.sku)),
+          ...filteredServices,
+        ]);
+        setListings((prev) => [
+          ...prev.filter((l) => !allowedSkus.has(l.sku)),
+          ...filteredListings,
+        ]);
+      }
+
+      setImportSummary(summary);
+      const firstSku = filteredMasters[0]?.sku;
       if (firstSku) setActiveSku(firstSku);
-      toast(`已导入 ${imported.masters.length} 款客户产品主档，并同步生成四地页面与入户测算`);
-      return { ok: true, count: imported.masters.length };
+      toast(
+        `已导入 ${summary.importedCount} 款客户产品主档${
+          summary.blockFlagCount > 0 ? `，自动检出 ${summary.blockFlagCount} 项原册阻断错漏` : ''
+        }`,
+      );
+      return { ok: true, summary };
     } catch (err) {
-      const message = err instanceof Error ? err.message : '导入 JSON 格式有误，请参照标准模板检查字段。';
+      const message =
+        err instanceof Error ? err.message : '导入文件格式有误，请检查 JSON / CSV 字段结构。';
       toast(message);
       return { ok: false, error: message };
     }
+  };
+
+  const handleResetToOfficialTestSku = () => {
+    setMasters(initial.masters);
+    setServices(initial.services);
+    setListings(initial.listings);
+    setActiveSku('MY-DT-140');
+    setImportSummary(null);
+    toast('已恢复默认大赛 B19 测试数据（MY-DT-140）');
+  };
+
+  const handleSelectVariant = (variantId: string) => {
+    const variant = currentMaster.variants?.find((v) => v.id === variantId);
+    if (!variant || variant.id === currentMaster.activeVariantId) return;
+    const updatedMaster = applyMasterVariant(currentMaster, variantId);
+    const updatedServicesMap = { ...currentServicesMap };
+    if (variant.priceDisplayCn) {
+      updatedServicesMap.CN = {
+        ...currentServicesMap.CN,
+        priceDisplay: variant.priceDisplayCn,
+        revision: currentServicesMap.CN.revision + 1,
+      };
+    }
+
+    setMasters((prev) => prev.map((m) => (m.sku === currentMaster.sku ? updatedMaster : m)));
+    if (variant.priceDisplayCn) {
+      setServices((prev) =>
+        prev.map((s) =>
+          s.sku === currentMaster.sku && s.market === 'CN' ? updatedServicesMap.CN : s,
+        ),
+      );
+    }
+    setListings((prev) =>
+      prev.map((item) => {
+        if (item.sku !== currentMaster.sku) return item;
+        const srv = updatedServicesMap[item.market];
+        return cleanListing(updatedMaster, srv, item.revision + 1, item.specImage.revision + 1);
+      }),
+    );
+    toast(`已切换规格：${variant.labelZh}`);
+  };
+
+  const handleJumpToSku = (sku: string, market?: Market, mode?: WorkspaceTabMode) => {
+    if (masters.some((m) => m.sku === sku)) {
+      setActiveSku(sku);
+    }
+    if (market) setActiveMarket(market);
+    if (mode) setViewMode(mode);
+    setOpsOpen(false);
   };
 
   const openCatalogImportDrawer = () => {
@@ -681,8 +802,19 @@ export const App: React.FC = () => {
             })}
           </div>
 
-          {/* Right: Quiet Ops & QA Drawer Trigger (Replaces both RedTeamMenu & Bottom Sticky Bar!) */}
-          <div className="flex shrink-0 items-center gap-2">
+          {/* Right: Quiet Concierge + Ops & QA Drawer Triggers */}
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setConciergeOpen(true)}
+              className="gap-1.5"
+              aria-label="打开明规导购客服"
+            >
+              <MessageSquare className="h-3.5 w-3.5 text-[#23533A]" aria-hidden="true" />
+              <span className="hidden sm:inline">导购客服</span>
+              <span className="sm:hidden">导购</span>
+            </Button>
             <Button
               variant={anyMarketBlocked ? 'danger' : 'secondary'}
               size="sm"
@@ -693,7 +825,8 @@ export const App: React.FC = () => {
               className="gap-1.5"
             >
               <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>运营工具</span>
+              <span className="hidden sm:inline">运营工具</span>
+              <span className="sm:hidden">工具</span>
               {anyMarketBlocked && (
                 <span className="inline-block size-1.5 rounded-full bg-[#B8352B]" aria-hidden="true" />
               )}
@@ -751,6 +884,7 @@ export const App: React.FC = () => {
             evaluations={evaluations}
             fitSummary={showroomFitSummary}
             onSelectSku={(sku) => setActiveSku(sku)}
+            onSelectVariant={handleSelectVariant}
             onSelectMarket={setActiveMarket}
             onOpenFitCheck={() => setViewMode('FIT_CHECK')}
             onOpenCatalogImport={openCatalogImportDrawer}
@@ -761,6 +895,10 @@ export const App: React.FC = () => {
             onOpenOpsFlow={() => {
               setOpsTab('FLOW');
               setOpsOpen(true);
+            }}
+            onOpenConcierge={(presetPrompt) => {
+              if (presetPrompt) setConciergePrompt(presetPrompt);
+              setConciergeOpen(true);
             }}
             onUpdateListingPatch={(patch) =>
               updateMarketListing(activeSku, activeMarket, (prev) => ({
@@ -886,8 +1024,56 @@ export const App: React.FC = () => {
           );
           toast(`工单 ${ticketId} 已标记办结`);
         }}
-        onImportCatalogJson={handleImportCatalogJson}
+        importSummary={importSummary}
+        onImportCatalogText={handleImportCatalogText}
+        onResetToOfficialTestSku={handleResetToOfficialTestSku}
+        onJumpToSku={handleJumpToSku}
         onAddGlossaryEntry={handleAddGlossaryEntry}
+        feishuWebhookUrl={feishuWebhookUrl}
+        feishuWebhookSecret={feishuWebhookSecret}
+        onChangeFeishuWebhookUrl={setFeishuWebhookUrl}
+        onChangeFeishuWebhookSecret={setFeishuWebhookSecret}
+      />
+
+      {/* Global Controlled Concierge & Feishu Bot Drawer */}
+      <ConciergeDrawer
+        open={conciergeOpen}
+        onOpenChange={setConciergeOpen}
+        initialPrompt={conciergePrompt}
+        onClearInitialPrompt={() => setConciergePrompt(null)}
+        market={activeMarket}
+        onSelectMarket={setActiveMarket}
+        activeMaster={currentMaster}
+        activeService={currentServicesMap[activeMarket]}
+        masters={masters}
+        glossary={glossary}
+        measurements={measurements}
+        feishuWebhookUrl={feishuWebhookUrl}
+        feishuWebhookSecret={feishuWebhookSecret}
+        onChangeFeishuWebhookUrl={setFeishuWebhookUrl}
+        onChangeFeishuWebhookSecret={setFeishuWebhookSecret}
+        onLoadCatalogProduct={(sku, rawJsonPayload, goToFit) => {
+          if (rawJsonPayload) {
+            const res = handleImportCatalogText(rawJsonPayload, `${sku}.json`, {
+              replaceCatalog: false,
+            });
+            if (!res.ok) return;
+          } else {
+            setActiveSku(sku);
+          }
+          setViewMode(goToFit ? 'FIT_CHECK' : 'SHOWROOM');
+        }}
+        onCreateTicket={(ticket) => {
+          setTickets((prev) => [ticket, ...prev]);
+        }}
+        onOpenOpsFeishu={() => {
+          setOpsTab('FEISHU');
+          setOpsOpen(true);
+        }}
+        onOpenOpsFlow={() => {
+          setOpsTab('FLOW');
+          setOpsOpen(true);
+        }}
       />
 
       {/* Photo Calibration Modal: Auto-detects reference + writes back ONLY the measured scene fields! */}

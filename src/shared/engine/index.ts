@@ -18,3 +18,21 @@ export {
   snapQuadInRoi, autoDetectReferenceQuad, autoDetectPassageSpan,
 } from './homography';
 export * from './routeCheck';
+export {
+  parseConciergeQuery,
+  runConciergeLocal,
+  gateConciergeReplyText,
+  catalogItemToLightweightMaster,
+  buildImportPayloadForCatalogItem,
+  createTicketFromSuggestion,
+} from './concierge';
+export type {
+  ConciergeIntent,
+  ConciergeRecommendedProduct,
+  ConciergeQuoteCard,
+  ConciergeGateCheck,
+  ConciergeTicketSuggestion,
+  ConciergeQueryContext,
+  ConciergeResponse,
+  ParsedConciergeQuery,
+} from './concierge';

@@ -1,0 +1,218 @@
+﻿catalog_id,slide_number,printed_page,series_code,series_name_zh,name_zh,name_en,is_featured,dimensions_raw,shape,widths_cm,depths_cm,heights_cm,diameters_cm,seat_height_cm,material_raw,primary_material_zh,primary_species_code,primary_construction_code,tiers,colors_zh,price_raw,price_min_cny,price_max_cny,quality_flags
+A-AZ-001,6,P010,AZ,桌系列,四季长桌,Four Seasons Long Table,,180W × 75D × 75H,rectangular,180,75,75,,,绿柄桑｜然｜茶棕,绿柄桑,IROKO,SOLID_WOOD,然,茶棕,"¥2,800",2800,2800,
+A-AZ-002,6,P010,AZ,桌系列,寂影长桌,Silent Shadow Long Table,,240W × 80D × 75H,rectangular,240,80,75,,,绿柄桑｜野｜茶棕,绿柄桑,IROKO,SOLID_WOOD,野,茶棕,"¥3,880",3880,3880,
+A-AZ-003,6,P010,AZ,桌系列,桥梁长桌,Bridge Long Table,★,220W × 75D × 75H,rectangular,220,75,75,,,沙比利｜然｜旧木；,沙比利,SAPELE,SOLID_WOOD,然,旧木,"¥2,980",2980,2980,MATERIAL_TRAILING_SEMICOLON
+A-AZ-004,6,P010,AZ,桌系列,棕悦条桌,Walnut Joy Console Table,★,180 / 200 / 220W × 80 / 85D × 75H,rectangular,180/200/220,80/85,75,,,桤木｜然｜旧木；沙比利｜然｜茶棕,桤木,ALDER,SOLID_WOOD,然,旧木/茶棕,"¥2,630/2930/3330",2630,3330,EN_MAT03_SPECIES_MISMATCH:Walnut_in_EN_name
+A-AZ-005,6,P010,AZ,桌系列,郁金香长桌,Tulip Long Table,★,215W × 80D × 75H,rectangular,215,80,75,,,绿柄桑｜然｜茶棕,绿柄桑,IROKO,SOLID_WOOD,然,茶棕,"¥3,280",3280,3280,
+A-AZ-006,6,P010,AZ,桌系列,马蹄长桌,Horseshoe Long Table,,200W × 88D × 75H,rectangular,200,88,75,,,沙比利｜野｜旧咖,沙比利,SAPELE,SOLID_WOOD,野,旧咖,"¥3,280",3280,3280,
+A-AZ-007,7,P011,AZ,桌系列,悦简长桌,Simple Joy Long Table,,160W × 80D × 75H,rectangular,160,80,75,,,沙比利｜然｜旧木,沙比利,SAPELE,SOLID_WOOD,然,旧木,"¥2,480",2480,2480,
+A-AZ-008,7,P011,AZ,桌系列,拼花书桌,Marquetry Desk,,140W × 70D × 75H,rectangular,140,70,75,,,绿柄桑｜野｜旧柚,绿柄桑,IROKO,SOLID_WOOD,野,旧柚,¥2680,2680,2680,
+A-AZ-009,7,P011,AZ,桌系列,方矩桌,Square Geometry Table,,150W × 70D × 75H,rectangular,150,70,75,,,沙比利｜然｜旧咖/黑棕,沙比利,SAPELE,SOLID_WOOD,然,旧咖/黑棕,"¥1,980",1980,1980,
+A-AZ-010,7,P011,AZ,桌系列,桥立书桌,Bridge Desk,,125 / 180W × 60D × 75H,rectangular,125/180,60,75,,,沙比利｜然｜旧木,沙比利,SAPELE,SOLID_WOOD,然,旧木,"¥2,480/3480",2480,3480,
+A-AZ-011,7,P011,AZ,桌系列,椭圆茶桌,Oval Tea Table,,180W × 70D × 75H,rectangular,180,70,75,,,沙比利｜然｜茶棕,沙比利,SAPELE,SOLID_WOOD,然,茶棕,"¥2,980",2980,2980,
+A-AZ-012,7,P011,AZ,桌系列,梳妆桌,Dressing Table,,100W × 42D × 95H,rectangular,100,42,95,,,实木｜然｜旧柚,实木,UNKNOWN,SOLID_WOOD,然,旧柚,"¥2,980",2980,2980,AMBIGUOUS_SOLID_WOOD_NO_SPECIES; EN_DOUBLE_SPACE
+A-AZ-013,8,P012,AZ,桌系列,静日书桌,Quiet Day Desk,,180W × 75D × 75H,rectangular,180,75,75,,,沙比利｜然｜旧木,沙比利,SAPELE,SOLID_WOOD,然,旧木,"¥2,980",2980,2980,
+A-AZ-014,8,P012,AZ,桌系列,山坊条桌,Mountain Studio Console Table,,240W × 75D × 75H,rectangular,240,75,75,,,绿柄桑｜野｜旧柚,绿柄桑,IROKO,SOLID_WOOD,野,旧柚,"¥3,200",3200,3200,
+A-AZ-015,8,P012,AZ,桌系列,庄立长桌,Manor Long Table,,220W × 80D × 75H,rectangular,220,80,75,,,菠萝格｜然｜茶棕,菠萝格,MERBAU,SOLID_WOOD,然,茶棕,"¥3,600",3600,3600,
+A-AZ-016,8,P012,AZ,桌系列,桥雅条桌,Elegant Bridge Console Table,,210W × 70D × 75H,rectangular,210,70,75,,,绿柄桑｜然｜旧柚,绿柄桑,IROKO,SOLID_WOOD,然,旧柚,"¥3,400",3400,3400,
+A-AZ-017,8,P012,AZ,桌系列,重立长桌,Monument Long Table,,200W × 85D × 75H,rectangular,200,85,75,,,沙比利｜然｜旧咖,沙比利,SAPELE,SOLID_WOOD,然,旧咖,"¥3,280",3280,3280,
+A-AZ-018,8,P012,AZ,桌系列,重舟长桌,Heavy Boat Long Table,,200W × 80D × 75H,rectangular,200,80,75,,,沙比利｜然｜旧咖,沙比利,SAPELE,SOLID_WOOD,然,旧咖,"¥3,800",3800,3800,
+A-AZ-019,9,P013,AZ,桌系列,庄立书桌,Manor Desk,,140W × 65D × 75H,rectangular,140,65,75,,,沙比利｜然｜茶棕,沙比利,SAPELE,SOLID_WOOD,然,茶棕,"¥2,980",2980,2980,
+A-AZ-020,9,P013,AZ,桌系列,南洋圆桌,Nanyang Round Table,,80Φ × 75H,round,,,75,80,,菠萝格｜然｜红棕,菠萝格,MERBAU,SOLID_WOOD,然,红棕,"¥3,100",3100,3100,
+A-AZ-021,9,P013,AZ,桌系列,三山圆桌,Three Peaks Round Table,★,70Φ × 75H,round,,,75,70,,沙比利｜然｜旧咖,沙比利,SAPELE,SOLID_WOOD,然,旧咖,"¥1,500",1500,1500,
+A-AZ-022,9,P013,AZ,桌系列,拙朴圆桌,Rustic Round Table,,120Φ/135Φ × 75H,round,,,75,120/135,,桤木｜野｜旧木,桤木,ALDER,SOLID_WOOD,野,旧木,"¥5,800/6,800",5800,6800,
+A-AZ-023,9,P013,AZ,桌系列,新版花瓣桌,Petal Table,,80Φ × 75H,round,,,75,80,,l绿柄桑｜然｜旧柚,绿柄桑,IROKO,SOLID_WOOD,然,旧柚,"¥1,700",1700,1700,MATERIAL_TYPO_PREFIX:l绿柄桑
+A-AZ-024,9,P013,AZ,桌系列,月影圆桌,Moon Shadow Round Table,,110Φ × 75H,round,,,75,110,,沙比利｜然｜旧咖,沙比利,SAPELE,SOLID_WOOD,然,旧咖,"¥3,800",3800,3800,
+A-AZ-025,10,P014,AZ,桌系列,方墩圆桌,Block Pedestal Round Table,★,60Φ × 75H,round,,,75,60,,沙比利｜野｜茶棕,沙比利,SAPELE,SOLID_WOOD,野,茶棕,¥950,950,950,
+A-AZ-026,10,P014,AZ,桌系列,漏影圆桌,Dappled Light Round Table,★,120Φ × 75H,round,,,75,120,,桤木｜然｜旧木/炭黑,桤木,ALDER,SOLID_WOOD,然,旧木/炭黑,"¥4,600",4600,4600,
+A-AZ-027,10,P014,AZ,桌系列,芸兮圆桌,Yunxi Round Table,,120 / 135Φ × 75H,round,,,75,120/135,,桤木｜然｜旧木,桤木,ALDER,SOLID_WOOD,然,旧木,"¥4,600/5800",4600,5800,
+A-AZ-028,10,P014,AZ,桌系列,非羽圆桌,Featherlight Round Table,,100Φ × 75H,round,,,75,100,,沙比利｜然｜旧木,沙比利,SAPELE,SOLID_WOOD,然,旧木,"¥2,280",2280,2280,
+A-AZ-029,10,P014,AZ,桌系列,建古方桌,Heritage Square Table,,90W × 90D × 75H,rectangular,90,90,75,,,菠萝格｜然｜旧咖色,菠萝格,MERBAU,SOLID_WOOD,然,旧咖色,"¥2,610",2610,2610,
+A-AZ-030,10,P014,AZ,桌系列,建立方桌,Frame Square Table,,110W × 110D × 75H,rectangular,110,110,75,,,菠萝格｜然｜旧柚,菠萝格,MERBAU,SOLID_WOOD,然,旧柚,"¥2,980",2980,2980,
+A-AZ-031,11,P015,AZ,桌系列,八雅边桌,Eightfold Elegance Side Table,,60W × 65D × 75H,rectangular,60,65,75,,,沙比利｜然｜旧咖,沙比利,SAPELE,SOLID_WOOD,然,旧咖,"¥1,260",1260,1260,
+A-AZ-032,11,P015,AZ,桌系列,马蹄方桌,Horseshoe Square Table,★,65 / 80W × 65 / 80D × 75H,rectangular,65/80,65/80,75,,,沙比利｜然｜旧木/旧咖,沙比利,SAPELE,SOLID_WOOD,然,旧木/旧咖,"¥1,150/1350",1150,1350,
+A-AZ-033,11,P015,AZ,桌系列,花间方桌,Among Flowers Square Table,,80W × 80D × 70H,rectangular,80,80,70,,,沙比利｜野｜旧咖,沙比利,SAPELE,SOLID_WOOD,野,旧咖,"¥1,350",1350,1350,
+A-AZ-034,11,P015,AZ,桌系列,升降桌,Height-Adjustable Desk,,160W × 70D × 72-122H,rectangular,160,70,72-122,,,沙比利｜然｜旧木,沙比利,SAPELE,SOLID_WOOD,然,旧木,"¥1,980",1980,1980,EN_DOUBLE_SPACE
+A-AY-001,12,P016,AY,椅系列,昌迪加尔椅,Chandigarh Chair,★,52W × 57D × 75(42)H,rectangular,52,57,75,,42,沙比利｜然｜旧柚/茶棕,沙比利,SAPELE,SOLID_WOOD,然,旧柚/茶棕,¥430,430,430,
+A-AY-002,12,P016,AY,椅系列,无扶手昌迪加尔椅,Armless Chandigarh Chair,★,52W × 52D × 80(41)H,rectangular,52,52,80,,41,桤木｜然｜旧木/黑棕,桤木,ALDER,SOLID_WOOD,然,旧木/黑棕,¥430,430,430,
+A-AY-003,12,P016,AY,椅系列,孔雀蔓莎椅,Peacock Vine Chair,★,43W × 43D × 92(45)H,rectangular,43,43,92,,45,实木｜然｜旧木/茶棕,实木,UNKNOWN,SOLID_WOOD,然,旧木/茶棕,¥550,550,550,AMBIGUOUS_SOLID_WOOD_NO_SPECIES
+A-AY-004,12,P016,AY,椅系列,岩画椅,Rock Art Chair,,45W × 47D × 89(43)H,rectangular,45,47,89,,43,沙比利｜然｜旧咖/黑棕,沙比利,SAPELE,SOLID_WOOD,然,旧咖/黑棕,¥650,650,650,
+A-AY-005,12,P016,AY,椅系列,书桌椅,Study Chair,★,40W × 45D × 77(45)H,rectangular,40,45,77,,45,实木｜然｜茶棕,实木,UNKNOWN,SOLID_WOOD,然,茶棕,¥350,350,350,AMBIGUOUS_SOLID_WOOD_NO_SPECIES
+A-AY-006,12,P016,AY,椅系列,木生椅,Living Wood Chair,★,48W × 49D × 87(42)H,rectangular,48,49,87,,42,沙比利｜野｜旧柚/茶棕,沙比利,SAPELE,SOLID_WOOD,野,旧柚/茶棕,¥650,650,650,
+A-AY-007,13,P017,AY,椅系列,驻影椅,Lingering Shadow Chair,★,46W × 44D × 95(45)H,rectangular,46,44,95,,45,沙比利｜然｜旧咖,沙比利,SAPELE,SOLID_WOOD,然,旧咖,¥680,680,680,
+A-AY-008,13,P017,AY,椅系列,法式餐椅,French Dining Chair,,46W × 45D × 85(45)H,rectangular,46,45,85,,45,沙比利｜然｜旧咖,沙比利,SAPELE,SOLID_WOOD,然,旧咖,¥600,600,600,
+A-AY-009,13,P017,AY,椅系列,法式高背椅,French High-Back Chair,,45W × 45D × 102(46)H,rectangular,45,45,102,,46,实木｜然｜旧咖,实木,UNKNOWN,SOLID_WOOD,然,旧咖,¥598,598,598,AMBIGUOUS_SOLID_WOOD_NO_SPECIES
+A-AY-010,13,P017,AY,椅系列,曲简椅,Qujian Chair,,46W × 58D × 86(45)H,rectangular,46,58,86,,45,实木｜然｜黑棕,实木,UNKNOWN,SOLID_WOOD,然,黑棕,¥580,580,580,AMBIGUOUS_SOLID_WOOD_NO_SPECIES
+A-AY-011,13,P017,AY,椅系列,岁影椅,Year Shadow Chair,,58W × 52D × 85(45)H,rectangular,58,52,85,,45,实木｜然｜黑棕,实木,UNKNOWN,SOLID_WOOD,然,黑棕,¥680,680,680,AMBIGUOUS_SOLID_WOOD_NO_SPECIES
+A-AY-012,13,P017,AY,椅系列,栅格椅,Lattice Chair,,68W × 50D × 89(45)H,rectangular,68,50,89,,45,菠萝格｜然｜旧咖,菠萝格,MERBAU,SOLID_WOOD,然,旧咖,¥880,880,880,
+A-AY-013,14,P017,AY,椅系列,川上椅,Chuanmu Chair,,47W × 47D × 75(45)H,rectangular,47,47,75,,45,实木｜然｜黑棕,实木,UNKNOWN,SOLID_WOOD,然,黑棕,¥780,780,780,AMBIGUOUS_SOLID_WOOD_NO_SPECIES; EN_PINYIN_TYPO:Chuanmu
+A-AY-014,14,P017,AY,椅系列,乔治餐椅,Jone Dining Chair,,46W × 45D × 85(45)H,rectangular,46,45,85,,45,实木｜然｜茶棕,实木,UNKNOWN,SOLID_WOOD,然,茶棕,¥600,600,600,AMBIGUOUS_SOLID_WOOD_NO_SPECIES; EN_SPELLING_TYPO:Jone; EN_DOUBLE_SPACE
+A-AY-015,14,P017,AY,椅系列,高背椅,High-Back Chair,,68W × 60D × 120(46)H,rectangular,68,60,120,,46,实木｜然｜黑棕,实木,UNKNOWN,SOLID_WOOD,然,黑棕,¥1180,1180,1180,AMBIGUOUS_SOLID_WOOD_NO_SPECIES
+A-AY-016,15,P018,AY,椅系列,但丁椅/马毛皮但丁椅,Dante Chair / Horsehair Dante Chair,★,60W × 48D × 77H,rectangular,60,48,77,,,沙比利｜然｜茶棕,沙比利,SAPELE,SOLID_WOOD,然,茶棕,¥880/1180,880,1180,
+A-AY-017,15,P018,AY,椅系列,适界椅,Open World Chair,,74W × 82D × 82H,rectangular,74,82,82,,,实木｜然｜黑棕,实木,UNKNOWN,SOLID_WOOD,然,黑棕,"¥1,180",1180,1180,AMBIGUOUS_SOLID_WOOD_NO_SPECIES
+A-AY-018,15,P018,AY,椅系列,廷雅椅,Courtly Chair,,52W × 58D × 82H,rectangular,52,58,82,,,沙比利｜然｜蜜糖,沙比利,SAPELE,SOLID_WOOD,然,蜜糖,"¥1,380",1380,1380,
+A-AY-019,15,P018,AY,椅系列,大童小椅,Little Chair,★,30W × 30D × 27H,rectangular,30,30,27,,,实木｜然｜旧木/茶棕,实木,UNKNOWN,SOLID_WOOD,然,旧木/茶棕,¥180,180,180,AMBIGUOUS_SOLID_WOOD_NO_SPECIES
+A-AY-020,16,P020,AY,椅系列,栖山椅,Mountain Rest Chair,,60W × 57D × 90H,rectangular,60,57,90,,,菠萝格｜然｜旧咖,菠萝格,MERBAU,SOLID_WOOD,然,旧咖,¥980,980,980,
+A-AY-021,16,P020,AY,椅系列,日寂椅,Quiet Sun Chair,,45W × 45D × 65H,rectangular,45,45,65,,,实木｜然｜黑棕,实木,UNKNOWN,SOLID_WOOD,然,黑棕,¥520,520,520,AMBIGUOUS_SOLID_WOOD_NO_SPECIES
+A-AY-022,16,P020,AY,椅系列,复刻中古休闲椅,Vintage Reissue Lounge Chair,,62W × 65D × 82(37)H,rectangular,62,65,82,,37,菠萝格｜然｜旧咖,菠萝格,MERBAU,SOLID_WOOD,然,旧咖,¥880,880,880,
+A-AY-023,16,P020,AY,椅系列,栖风绳椅,Wind Rope Chair,,55W × 58D × 80H,rectangular,55,58,80,,,t藤｜然｜旧咖,藤,OTHER,UNKNOWN,然,旧咖,¥880,880,880,MATERIAL_TYPO_PREFIX:t藤
+A-AY-024,16,P020,AY,椅系列,闲适藤椅,Relaxed Rattan Chair,,63W × 65D × 96H,rectangular,63,65,96,,,藤｜野｜旧柚,藤,OTHER,UNKNOWN,野,旧柚,"¥1,180",1180,1180,
+A-AY-025,17,P019,AY,椅系列,东泰休闲椅,Dongtai Lounge Chair,,75W × 82D × 78H,rectangular,75,82,78,,,菠萝格｜然｜黑棕,菠萝格,MERBAU,SOLID_WOOD,然,黑棕,"¥1,280",1280,1280,
+A-AY-026,17,P019,AY,椅系列,叠庄休闲椅,Stacked Manor Lounge Chair,,70W × 75D × 72(43)H,rectangular,70,75,72,,43,绿柄桑｜然｜旧柚,绿柄桑,IROKO,SOLID_WOOD,然,旧柚,¥1280,1280,1280,
+A-AY-027,17,P019,AY,椅系列,中岛乔治椅,George Nakashima Chair,★,65W × 75D × 80(40)H,rectangular,65,75,80,,40,实木｜然｜旧木/旧咖,实木,UNKNOWN,SOLID_WOOD,然,旧木/旧咖,¥960,960,960,AMBIGUOUS_SOLID_WOOD_NO_SPECIES
+A-AY-028,17,P019,AY,椅系列,侘寂布椅,Wabi Fabric Chair,,53W × 57D × 75(47)H,rectangular,53,57,75,,47,棉麻｜野｜白,棉麻,OTHER,UNKNOWN,野,白,¥880,880,880,
+A-AY-029,17,P019,AY,椅系列,软靠榻榻米沙发,Tatami Sofa,,46W × 60D × 48H,rectangular,46,60,48,,,沙比利｜然｜茶棕,沙比利,SAPELE,SOLID_WOOD,然,茶棕,¥500,500,500,EN_DUPLICATE_NAME_ACROSS_SKUS
+A-AY-030,17,P019,AY,椅系列,榻榻米沙发,Tatami Sofa,,90W × 95D × 67H,rectangular,90,95,67,,,沙比利｜然｜茶棕,沙比利,SAPELE,SOLID_WOOD,然,茶棕,"¥1,980",1980,1980,EN_DUPLICATE_NAME_ACROSS_SKUS
+A-AY-031,18,P021,AY,椅系列,格栅外廊椅,Veranda Lattice Chair,,58W × 50D × 70H,rectangular,58,50,70,,,菠萝格｜然｜旧咖,菠萝格,MERBAU,SOLID_WOOD,然,旧咖,¥880,880,880,
+A-AY-032,18,P021,AY,椅系列,野闲休闲椅,Outdoor Ease Lounge Chair,,70W × 78D × 78H,rectangular,70,78,78,,,菠萝格｜野｜旧咖,菠萝格,MERBAU,SOLID_WOOD,野,旧咖,"¥1,580",1580,1580,
+A-AY-033,18,P021,AY,椅系列,袋鼠扶手椅,Kangaroo Armchair,,65W × 72D × 84(31)H,rectangular,65,72,84,,31,沙比利｜然｜红棕,沙比利,SAPELE,SOLID_WOOD,然,红棕,"¥1,160",1160,1160,
+A-AY-034,18,P021,AY,椅系列,木折叠椅,Wooden Folding Chair,,45W × 45D × 90(45)H,rectangular,45,45,90,,45,实木｜然｜旧咖,实木,UNKNOWN,SOLID_WOOD,然,旧咖,¥480,480,480,AMBIGUOUS_SOLID_WOOD_NO_SPECIES
+A-AY-035,18,P021,AY,椅系列,竹折叠椅,Bamboo Folding Chair,,45W × 45D × 87(45)H,rectangular,45,45,87,,45,竹｜然｜旧木,竹,OTHER,UNKNOWN,然,旧木,¥345,345,345,
+A-AD-001,19,P022,AD,凳系列,古雅吧凳,Classic Bar Stool,,40W × 45D × 94(75)H,rectangular,40,45,94,,75,沙比利｜然｜茶棕,沙比利,SAPELE,SOLID_WOOD,然,茶棕,¥540,540,540,
+A-AD-002,19,P022,AD,凳系列,木拙吧凳,Rustic Wood Bar Stool,,36Φ × 75H,round,,,75,36,,菠萝格｜然｜旧柚,菠萝格,MERBAU,SOLID_WOOD,然,旧柚,¥480,480,480,
+A-AD-003,19,P022,AD,凳系列,平合条凳,Flat Join Bench,★,140 / 160W × 30D × 45H,rectangular,140/160,30,45,,,桤木｜然｜旧木；沙比利｜然｜茶棕,桤木,ALDER,SOLID_WOOD,然,旧木/茶棕,¥700/800,700,800,
+A-AD-004,19,P022,AD,凳系列,桥梁长凳,Bridge Bench,,200 / 220W × 28D × 45H,rectangular,200/220,28,45,,,桤木｜然｜旧木,桤木,ALDER,SOLID_WOOD,然,旧木,¥900/1000,900,1000,
+A-AD-005,20,P023,AD,凳系列,藤编昌迪加尔长凳,Cane Chandigarh Bench,,150 / 180W × 35D × 45H,rectangular,150/180,35,45,,,绿柄桑｜然｜旧柚,绿柄桑,IROKO,SOLID_WOOD,然,旧柚,¥980/1180,980,1180,
+A-AD-006,20,P023,AD,凳系列,郁金香条凳,Tulip Bench,★,200W × 30D × 45H,rectangular,200,30,45,,,桤木｜然｜旧木,桤木,ALDER,SOLID_WOOD,然,旧木,"¥1,300",1300,1300,
+A-AD-007,20,P023,AD,凳系列,隙影长凳,Shadow Gap Bench,,170W × 38D × 45H,rectangular,170,38,45,,,沙比利｜然｜旧咖,沙比利,SAPELE,SOLID_WOOD,然,旧咖,"¥1,180",1180,1180,
+A-AD-008,20,P023,AD,凳系列,三坛条凳,Three Pedestal Bench,,120W × 39D × 45H,rectangular,120,39,45,,,菠萝格｜然｜茶棕,菠萝格,MERBAU,SOLID_WOOD,然,茶棕,"¥1,680",1680,1680,
+A-AD-009,20,P023,AD,凳系列,秋野长椅,Autumn Field Bench,,140W × 54D × 90H,rectangular,140,54,90,,,菠萝格｜野｜旧咖,菠萝格,MERBAU,SOLID_WOOD,野,旧咖,"¥1,800",1800,1800,
+A-AD-010,21,P024,AD,凳系列,榫寂凳,Quiet Mortise Stool,,50W × 30D × 45H,rectangular,50,30,45,,,实木｜然｜旧咖,实木,UNKNOWN,SOLID_WOOD,然,旧咖,¥280,280,280,AMBIGUOUS_SOLID_WOOD_NO_SPECIES
+A-AD-011,21,P024,AD,凳系列,牛奶凳,Milk Stool,★,50W × 30D × 30H,rectangular,50,30,30,,,实木｜然｜茶棕,实木,UNKNOWN,SOLID_WOOD,然,茶棕,¥360,360,360,AMBIGUOUS_SOLID_WOOD_NO_SPECIES
+A-AD-012,21,P024,AD,凳系列,蜂巢叠凳,Honeycomb Stacking Stool,★,30W × 30D × 45H,rectangular,30,30,45,,,实木｜然｜旧木/茶棕,实木,UNKNOWN,SOLID_WOOD,然,旧木/茶棕,¥380,380,380,AMBIGUOUS_SOLID_WOOD_NO_SPECIES
+A-AD-013,21,P024,AD,凳系列,卢克凳,Luke Chair,,35W × 35D × 65H,rectangular,35,35,65,,,实木｜野｜黑棕,实木,UNKNOWN,SOLID_WOOD,野,黑棕,¥420,420,420,AMBIGUOUS_SOLID_WOOD_NO_SPECIES
+A-AD-014,21,P024,AD,凳系列,随光凳,Follow the Light Stool,,50W × 30D × 30H,rectangular,50,30,30,,,实木｜然｜旧木,实木,UNKNOWN,SOLID_WOOD,然,旧木,¥360,360,360,AMBIGUOUS_SOLID_WOOD_NO_SPECIES
+A-AD-015,21,P024,AD,凳系列,方凳,Square Stool,★,30W × 30D × 45H,rectangular,30,30,45,,,实木｜然｜旧木/旧咖,实木,UNKNOWN,SOLID_WOOD,然,旧木/旧咖,¥280,280,280,AMBIGUOUS_SOLID_WOOD_NO_SPECIES
+A-AD-016,22,P025,AD,凳系列,昌迪加尔独凳,Chandigarh Stool,★,45W × 30D × 45H,rectangular,45,30,45,,,实木｜然｜旧木,实木,UNKNOWN,SOLID_WOOD,然,旧木,¥300,300,300,AMBIGUOUS_SOLID_WOOD_NO_SPECIES; EN_DUPLICATE_NAME_ACROSS_SKUS
+A-AD-017,22,P025,AD,凳系列,昌迪加尔独凳（藤编）,Chandigarh Stool,,45W × 30D × 45H,rectangular,45,30,45,,,实木｜然｜旧木,实木,UNKNOWN,SOLID_WOOD,然,旧木,¥380,380,380,AMBIGUOUS_SOLID_WOOD_NO_SPECIES; EN_DUPLICATE_NAME_ACROSS_SKUS
+A-AJ-001,23,P027,AJ,几系列,六边箱几,Hexagonal Box Table,★,40W × 46D × 45H,rectangular,40,46,45,,,实木｜然｜旧柚,实木,UNKNOWN,SOLID_WOOD,然,旧柚,¥580,580,580,AMBIGUOUS_SOLID_WOOD_NO_SPECIES
+A-AJ-002,23,P027,AJ,几系列,几何边几,Geometric Side Table,★,40W × 40D × 55H,rectangular,40,40,55,,,实木｜然｜黑棕,实木,UNKNOWN,SOLID_WOOD,然,黑棕,¥489,489,489,AMBIGUOUS_SOLID_WOOD_NO_SPECIES
+A-AJ-003,23,P027,AJ,几系列,峰羽几,Peak Feather Table,★,45W × 45D × 50H,rectangular,45,45,50,,,实木｜然｜旧木/旧咖,实木,UNKNOWN,SOLID_WOOD,然,旧木/旧咖,¥780,780,780,AMBIGUOUS_SOLID_WOOD_NO_SPECIES
+A-AJ-004,23,P027,AJ,几系列,古罗边几,Guro Side Table,,55Φ × 56H,round,,,56,55,,沙比利｜然｜旧咖,沙比利,SAPELE,SOLID_WOOD,然,旧咖,"¥1,680",1680,1680,
+A-AJ-005,23,P027,AJ,几系列,侘寂圆几,Wabi Round Side Table,★,70Φ × 65H,round,,,65,70,,实木｜野｜旧木,实木,UNKNOWN,SOLID_WOOD,野,旧木,"¥1,980",1980,1980,AMBIGUOUS_SOLID_WOOD_NO_SPECIES
+A-AJ-006,24,P029,AJ,几系列,密条中古长几,Vintage Slatted Console Table,,110W × 70D × 40H,rectangular,110,70,40,,,沙比利｜然｜茶棕,沙比利,SAPELE,SOLID_WOOD,然,茶棕,"¥3,000",3000,3000,
+A-AJ-007,24,P029,AJ,几系列,山房茶几,Mountain Studio Tea Table,★,110W × 70D × 45H,rectangular,110,70,45,,,绿柄桑｜野｜旧木,绿柄桑,IROKO,SOLID_WOOD,野,旧木,"¥1,800",1800,1800,
+A-AJ-008,24,P029,AJ,几系列,飞碟云几,Saucer Cloud Table,,100W × 68D × 38H,rectangular,100,68,38,,,菠萝格｜然｜旧咖,菠萝格,MERBAU,SOLID_WOOD,然,旧咖,"¥2,800",2800,2800,
+A-AJ-009,24,P029,AJ,几系列,玄关叠几,Entry Nesting Tables,★,80W × 80D × 40H,rectangular,80,80,40,,,沙比利｜然｜茶棕,沙比利,SAPELE,SOLID_WOOD,然,茶棕,¥1580,1580,1580,
+A-AJ-010,24,P029,AJ,几系列,冒头四柱几,Four-Post Table,,120W × 80D × 40H,rectangular,120,80,40,,,沙比利｜然｜旧咖,沙比利,SAPELE,SOLID_WOOD,然,旧咖,"¥2,200",2200,2200,
+A-AJ-011,24,P029,AJ,几系列,观澜几,Viewing Tide Table,,89W × 89D × 40H,rectangular,89,89,40,,,菠萝格｜然｜旧咖,菠萝格,MERBAU,SOLID_WOOD,然,旧咖,"¥2,600",2600,2600,
+A-AJ-012,25,P028,AJ,几系列,孤风几（随形）,Solitary Wind Live-Edge Table,,50W × 40D × 40 / 48H,rectangular,50,40,40/48,,,实木｜然｜旧柚,实木,UNKNOWN,SOLID_WOOD,然,旧柚,¥780/880,780,880,AMBIGUOUS_SOLID_WOOD_NO_SPECIES
+A-AJ-013,25,P028,AJ,几系列,归澜圆几,Returning Tide Round Table,,90W × 90D × 40H,rectangular,90,90,40,,,实木｜然｜,实木,UNKNOWN,SOLID_WOOD,然,,"¥2,680",2680,2680,COLOR_MISSING; AMBIGUOUS_SOLID_WOOD_NO_SPECIES
+A-AJ-014,25,P028,AJ,几系列,拙雕木墩,Hand-Carved Wood Block,,30D × 45H,cylindrical,,,45,30,,实木｜然｜旧木；实木｜然｜炭黑,实木,UNKNOWN,SOLID_WOOD,然,旧木/炭黑,¥960,960,960,AMBIGUOUS_SOLID_WOOD_NO_SPECIES
+A-AJ-015,25,P028,AJ,几系列,侘木几,Wabi Wood Side Table,,45W × 40D × 45H,rectangular,45,40,45,,,实木｜然｜黑棕,实木,UNKNOWN,SOLID_WOOD,然,黑棕,¥420,420,420,AMBIGUOUS_SOLID_WOOD_NO_SPECIES
+A-AJ-016,25,P028,AJ,几系列,非拙几,Uncarved Side Table,,60Φ × 30H,round,,,30,60,,菠萝格｜然｜黑棕,菠萝格,MERBAU,SOLID_WOOD,然,黑棕,¥680,680,680,
+A-AS-001,26,P031,AS,沙发系列,北欧休闲沙发椅,Nordic Lounge Sofa Chair,,68 / 110W × 70D × 76H,rectangular,68/110,70,76,,,沙比利｜然｜茶棕,沙比利,SAPELE,SOLID_WOOD,然,茶棕,"¥1,180/1880",1180,1880,
+A-AS-002,26,P031,AS,沙发系列,影形沙发椅,Shadow Form Sofa Chair,,75W × 75D × 70(43)H,rectangular,75,75,70,,43,菠萝格｜野｜旧咖,菠萝格,MERBAU,SOLID_WOOD,野,旧咖,"¥1,680",1680,1680,
+A-AS-003,26,P031,AS,沙发系列,昌迪加尔休闲沙发椅,Chandigarh Lounge Chair,,75W × 70D × 85(43)H,rectangular,75,70,85,,43,沙比利｜然｜茶棕,沙比利,SAPELE,SOLID_WOOD,然,茶棕,¥880,880,880,
+A-AS-004,26,P031,AS,沙发系列,立杆沙发椅,Spindle Sofa Chair,,70W × 75D × 68(38),rectangular,70,75,68,,38,沙比利｜然｜旧咖,沙比利,SAPELE,SOLID_WOOD,然,旧咖,"¥1,180",1180,1180,DIM_MISSING_H_SUFFIX
+A-AS-005,26,P031,AS,沙发系列,等闲沙发椅,Leisure Sofa Chair,★,77W × 80D × 90(44)H,rectangular,77,80,90,,44,沙比利｜然｜旧咖,沙比利,SAPELE,SOLID_WOOD,然,旧咖,¥980,980,980,
+A-AS-006,26,P031,AS,沙发系列,弧形沙发椅,Curved Sofa Chair,★,65W × 90D × 78(45)H,rectangular,65,90,78,,45,沙比利｜然｜红棕,沙比利,SAPELE,SOLID_WOOD,然,红棕,"¥1,380",1380,1380,
+A-AS-007,27,P032,AS,沙发系列,木息沙发,Wood Rest Sofa,★,218W × 75D × 68H,rectangular,218,75,68,,,桤木｜然｜旧木,桤木,ALDER,SOLID_WOOD,然,旧木,"¥4,380",4380,4380,
+A-AS-008,27,P032,AS,沙发系列,罗汉床,Daybed,,200W × 76D × 84H,rectangular,200,76,84,,,实木｜然｜旧咖,实木,UNKNOWN,SOLID_WOOD,然,旧咖,¥4380,4380,4380,AMBIGUOUS_SOLID_WOOD_NO_SPECIES
+A-AS-009,27,P032,AS,沙发系列,平板沙发,Panel Sofa,★,280W × 96D × 75H,rectangular,280,96,75,,,桤木｜然｜旧木,桤木,ALDER,SOLID_WOOD,然,旧木,"¥4,895",4895,4895,
+A-AS-010,27,P032,AS,沙发系列,电动沙发,Upright Sofa,,240/280/310W × 95D × 104H,rectangular,240/280/310,95,104,,,麻布｜然｜白,麻布,OTHER,UNKNOWN,然,白,¥6280/7380/8180,6280,8180,
+A-AS-011,27,P032,AS,沙发系列,朴宿三人沙发,Rustic Three-Seat Sofa,★,215W × 80D × 40H,rectangular,215,80,40,,,绿柄桑｜然｜旧柚,绿柄桑,IROKO,SOLID_WOOD,然,旧柚,"¥3,880",3880,3880,
+A-AS-012,27,P032,AS,沙发系列,清野双人沙发,Clear Field Two-Seat Sofa,,140W × 80D × 80H,rectangular,140,80,80,,,沙比利｜野｜旧柚,沙比利,SAPELE,SOLID_WOOD,野,旧柚,"¥2,470",2470,2470,
+A-AS-013,28,P033,AS,沙发系列,云朵沙发,Cloud Sofa,★,285W × 103D × 83H,rectangular,285,103,83,,,麻布｜然｜白（软包色）,麻布,OTHER,UNKNOWN,然,白（软包色）,"¥6,800",6800,6800,
+A-AS-014,28,P033,AS,沙发系列,元素沙发,Element Sofa,,900 / 200W × 103D × 83H,rectangular,900/200,103,83,,,麻布｜然｜白（软包色）,麻布,OTHER,UNKNOWN,然,白（软包色）,"¥1,800/3600",1800,3600,DIM_SUSPECTED_10X_UNIT_ERROR
+A-AS-015,28,P033,AS,沙发系列,一体棉懒人沙发,Traveller Sofa,,80W × 110D × 80H,rectangular,80,110,80,,,,,UNKNOWN,UNKNOWN,,,¥699,699,699,MATERIAL_LINE_MISSING; EN_COPYPASTE_ERROR:LazySofa_labeled_TravellerSofa; EN_DUPLICATE_NAME_ACROSS_SKUS
+A-AS-016,28,P033,AS,沙发系列,归途沙发,Homeward Sofa,,260W × 95D × 85H,rectangular,260,95,85,,,油蜡皮｜棕/黑,油蜡皮,OTHER,UNKNOWN,,棕/黑,"¥12,000",12000,12000,
+A-AS-017,28,P033,AS,沙发系列,怀抱沙发,Embrace Sofa,★,260W × 90D × 75H,rectangular,260,90,75,,,油蜡皮｜黑/绿,油蜡皮,OTHER,UNKNOWN,,黑/绿,"¥12,000",12000,12000,
+A-AS-018,28,P033,AS,沙发系列,泊野沙发,Traveller Sofa,,280W × 90D × 80H,rectangular,280,90,80,,,接触面头层牛皮，其他仿皮｜黑,接触面头层牛皮，其他仿皮,OTHER,LEATHER_MIX,,黑,¥6999,6999,6999,MIXED_LEATHER_DISCLOSURE_REQUIRED; EN_DUPLICATE_NAME_ACROSS_SKUS
+A-AC-001,29,P034,AC,床系列,古格床,Heritage Grid Bed,★,160 / 190W × 210D × 92H,rectangular,160/190,210,92,,,沙比利｜然｜茶棕,沙比利,SAPELE,SOLID_WOOD,然,茶棕,"¥3,680/3980",3680,3980,
+A-AC-002,29,P034,AC,床系列,本木平板床,Natural Wood Platform Bed,★,160 / 190W × 210D × 110H,rectangular,160/190,210,110,,,桤木｜然｜旧木,桤木,ALDER,SOLID_WOOD,然,旧木,"¥2,400/2600",2400,2600,
+A-AC-003,29,P034,AC,床系列,棱盾床,Faceted Shield Bed,,120 / 150 / 190W × 210D × 110H,rectangular,120/150/190,210,110,,,绿柄桑｜然｜旧木,绿柄桑,IROKO,SOLID_WOOD,然,旧木,"¥3,360/3760/3960",3360,3960,
+A-AC-004,29,P034,AC,床系列,玄月床,Crescent Moon Bed,,150 / 180W × 200D × 111H,rectangular,150/180,200,111,,,沙比利｜然｜黑棕,沙比利,SAPELE,SOLID_WOOD,然,黑棕,"¥3,760/3960",3760,3960,
+A-AC-005,29,P034,AC,床系列,罗曼中古床,Roman Vintage Bed,★,160 / 190W × 210D × 92H,rectangular,160/190,210,92,,,沙比利｜然｜旧咖,沙比利,SAPELE,SOLID_WOOD,然,旧咖,"¥3,680/3980",3680,3980,
+A-AC-006,29,P034,AC,床系列,雅古床,Classic Bed,,160 / 190W × 210D × 127H,rectangular,160/190,210,127,,,沙比利｜然｜黑棕,沙比利,SAPELE,SOLID_WOOD,然,黑棕,"¥3,680/3980",3680,3980,
+A-AC-007,30,P035,AC,床系列,美式床,American-style Bed,,165/195W × 215D × 127H,rectangular,165/195,215,127,,,实木｜然｜焦糖,实木,UNKNOWN,SOLID_WOOD,然,焦糖,¥3680/3980,3680,3980,AMBIGUOUS_SOLID_WOOD_NO_SPECIES
+A-AC-008,30,P035,AC,床系列,上下床,Tatami Bed,,135 （105）/ 150（120）W × 200D × 27H,rectangular,135/150,200,27,,,实木｜然｜原木,实木,UNKNOWN,SOLID_WOOD,然,原木,¥3980/4280,3980,4280,AMBIGUOUS_SOLID_WOOD_NO_SPECIES; EN_COPYPASTE_ERROR:BunkBed_labeled_TatamiBed; DIM_COPYPASTE_SUSPECTED:BunkBed_height_27cm; EN_DUPLICATE_NAME_ACROSS_SKUS
+A-AC-009,30,P035,AC,床系列,榻榻米床架,Tatami Bed,,150 / 180W × 200D × 27H,rectangular,150/180,200,27,,,实木｜然｜原木,实木,UNKNOWN,SOLID_WOOD,然,原木,"¥1,680/1780",1680,1780,AMBIGUOUS_SOLID_WOOD_NO_SPECIES; EN_DUPLICATE_NAME_ACROSS_SKUS
+A-AC-010,30,P035,AC,床系列,梦百合床垫,Mlily Mattress,★,120 / 135 / 150 / 180W × 200D × 23H,rectangular,120/135/150/180,200,23,,,弹簧、记忆棉,弹簧、记忆棉,OTHER,UNKNOWN,,,"¥1,680/1880/1980/2180",1680,2180,
+A-AG-001,31,P036,AG,柜架系列,藤编翻门床头柜,Cane Drop-Front Bedside Cabinet,★,43W × 40D × 50H,rectangular,43,40,50,,,沙比利｜然｜旧木,沙比利,SAPELE,SOLID_WOOD,然,旧木,¥650,650,650,
+A-AG-002,31,P036,AG,柜架系列,光刻床头柜,Light Etch Bedside Cabinet,,48W × 42D × 50H,rectangular,48,42,50,,,绿柄桑｜然｜旧柚,绿柄桑,IROKO,SOLID_WOOD,然,旧柚,¥960,960,960,
+A-AG-003,31,P036,AG,柜架系列,听音床头柜,Listening Bedside Cabinet,,55W × 42D × 52H,rectangular,55,42,52,,,绿柄桑｜然｜旧柚,绿柄桑,IROKO,SOLID_WOOD,然,旧柚,¥750,750,750,
+A-AG-004,31,P036,AG,柜架系列,方块床头柜,Block Bedside Cabinet,★,50W × 40D × 45H,rectangular,50,40,45,,,沙比利｜然｜旧咖,沙比利,SAPELE,SOLID_WOOD,然,旧咖,¥650,650,650,
+A-AG-005,31,P036,AG,柜架系列,简方床头柜,Simple Square Bedside Cabinet,★,50W × 40D × 45H,rectangular,50,40,45,,,桤木｜然｜旧木,桤木,ALDER,SOLID_WOOD,然,旧木,¥550,550,550,
+A-AG-006,31,P036,AG,柜架系列,纵匣文件柜,Vertical File Cabinet,,35W × 55D × 59H,rectangular,35,55,59,,,沙比利｜然｜茶棕,沙比利,SAPELE,SOLID_WOOD,然,茶棕,¥750,750,750,
+A-AG-007,32,P037,AG,柜架系列,觅见床头柜,Hidden View Bedside Cabinet,,50W × 40D × 48H,rectangular,50,40,48,,,沙比利｜然｜茶棕,沙比利,SAPELE,SOLID_WOOD,然,茶棕,¥650,650,650,
+A-AG-008,32,P037,AG,柜架系列,雅古床头柜,Classic Bedside Cabinet,,50W × 40D × 50H,rectangular,50,40,50,,,沙比利｜然｜黑棕,沙比利,SAPELE,SOLID_WOOD,然,黑棕,¥780,780,780,
+A-AG-009,32,P037,AG,柜架系列,蜜约床头柜,Honey Promise Bedside Cabinet,,58W × 40D × 55H,rectangular,58,40,55,,,绿柄桑｜然｜旧咖,绿柄桑,IROKO,SOLID_WOOD,然,旧咖,¥880,880,880,
+A-AG-010,33,P038,AG,柜架系列,三三九斗柜,339 Chest of Drawers,,150W × 40D × 75H,rectangular,150,40,75,,,绿柄桑｜然｜旧柚；,绿柄桑,IROKO,SOLID_WOOD,然,旧柚,"¥3,880",3880,3880,MATERIAL_TRAILING_SEMICOLON
+A-AG-011,33,P038,AG,柜架系列,六箱边柜,Six-Drawer Side Cabinet,★,158W × 40D × 92H,rectangular,158,40,92,,,沙比利｜然｜黑棕,沙比利,SAPELE,SOLID_WOOD,然,黑棕,"¥3,980",3980,3980,
+A-AG-012,33,P038,AG,柜架系列,分纳十一抽柜,Eleven-Drawer Organizer,,100W × 30D × 90H,rectangular,100,30,90,,,沙比利｜然｜旧咖,沙比利,SAPELE,SOLID_WOOD,然,旧咖,"¥2,800",2800,2800,
+A-AG-013,33,P038,AG,柜架系列,十二斗抽柜,Twelve-Drawer Chest,,145W × 35D × 80H,rectangular,145,35,80,,,绿柄桑｜然｜旧柚,绿柄桑,IROKO,SOLID_WOOD,然,旧柚,"¥4,260",4260,4260,
+A-AG-014,33,P038,AG,柜架系列,方块六斗柜,Six-Drawer Block Chest,★,75W × 35D × 110H,rectangular,75,35,110,,,沙比利｜然｜旧木/旧咖,沙比利,SAPELE,SOLID_WOOD,然,旧木/旧咖,"¥2,430",2430,2430,
+A-AG-015,33,P038,AG,柜架系列,方块矩阵柜,Block Matrix Cabinet,★,160W × 40D × 100H,rectangular,160,40,100,,,绿柄桑｜然｜旧柚,绿柄桑,IROKO,SOLID_WOOD,然,旧柚,"¥4,880",4880,4880,
+A-AG-016,34,P039,AG,柜架系列,茶具边柜,Tea Sideboard,,100W × 30D × 120H,rectangular,100,30,120,,,实木｜然｜旧木,实木,UNKNOWN,SOLID_WOOD,然,旧木,"¥2,600",2600,2600,AMBIGUOUS_SOLID_WOOD_NO_SPECIES
+A-AG-017,34,P039,AG,柜架系列,键行四斗柜,Keyline Four-Drawer Cabinet,★,90W × 40D × 103H,rectangular,90,40,103,,,绿柄桑｜然｜旧柚,绿柄桑,IROKO,SOLID_WOOD,然,旧柚,"¥2,980",2980,2980,
+A-AG-018,34,P039,AG,柜架系列,三抽二门边柜,Three-Drawer Two-Door Sideboard,,180W × 40D × 75H,rectangular,180,40,75,,,沙比利｜然｜旧木,沙比利,SAPELE,SOLID_WOOD,然,旧木,"¥3,320",3320,3320,
+A-AG-019,34,P039,AG,柜架系列,巧立玄关柜,Revival Four-Drawer Cabinet,,120W × 38D × 90H,rectangular,120,38,90,,,绿柄桑｜然｜旧柚,绿柄桑,IROKO,SOLID_WOOD,然,旧柚,¥2980,2980,2980,EN_COPYPASTE_ERROR:EntryCabinet_labeled_RevivalFourDrawer
+A-AG-020,34,P039,AG,柜架系列,木府滑门边柜,Wood House Sliding-Door Sideboard,,145W × 36D × 70H,rectangular,145,36,70,,,沙比利｜然｜黑棕,沙比利,SAPELE,SOLID_WOOD,然,黑棕,"¥3,280",3280,3280,
+A-AG-021,34,P039,AG,柜架系列,本木四门边柜,Natural Wood Four-Door Sideboard,,115 / 160W × 40D × 85H,rectangular,115/160,40,85,,,菠萝格｜野｜黑棕,菠萝格,MERBAU,SOLID_WOOD,野,黑棕,"¥2,580/2980",2580,2980,
+A-AG-022,35,P040,AG,柜架系列,七箱边柜,Seven-Drawer Side Cabinet,,120W × 40D × 108H,rectangular,120,40,108,,,绿柄桑｜然｜旧柚/黑棕,绿柄桑,IROKO,SOLID_WOOD,然,旧柚/黑棕,"¥3,880",3880,3880,
+A-AG-023,35,P040,AG,柜架系列,沐梵茶叶柜,Mufan Tea Cabinet,,185W × 35D × 90H,rectangular,185,35,90,,,沙比利｜然｜茶棕,沙比利,SAPELE,SOLID_WOOD,然,茶棕,"¥2,980",2980,2980,
+A-AG-024,35,P040,AG,柜架系列,沐野开门柜,Muye Hinged-Door Cabinet,,160W × 40D × 85H,rectangular,160,40,85,,,沙比利｜野｜黑棕,沙比利,SAPELE,SOLID_WOOD,野,黑棕,"¥3,360",3360,3360,
+A-AG-025,35,P040,AG,柜架系列,藤编开门柜,Cane Hinged-Door Cabinet,,100W × 38D × 144H,rectangular,100,38,144,,,沙比利｜然｜旧咖,沙比利,SAPELE,SOLID_WOOD,然,旧咖,"¥2,180",2180,2180,
+A-AG-026,35,P040,AG,柜架系列,丹麦边柜,Danish Sideboard,,188W × 45D × 100H,rectangular,188,45,100,,,绿柄桑｜然｜旧柚,绿柄桑,IROKO,SOLID_WOOD,然,旧柚,"¥4,360",4360,4360,
+A-AG-027,35,P040,AG,柜架系列,复观斗柜,Revival Chest of Drawers,,160W × 35D × 80H,rectangular,160,35,80,,,沙比利｜然｜旧咖,沙比利,SAPELE,SOLID_WOOD,然,旧咖,¥3280,3280,3280,
+A-AG-028,36,P041,AG,柜架系列,孪生斗柜,Twin Chest of Drawers,,140W × 38D × 70H,rectangular,140,38,70,,,绿柄桑｜然｜旧柚,绿柄桑,IROKO,SOLID_WOOD,然,旧柚,"¥4,980",4980,4980,
+A-AG-029,36,P041,AG,柜架系列,巧立边柜,Qiaoli Edge Cabinet,,220W × 40D × 90H,rectangular,220,40,90,,,桤木｜然｜旧木,桤木,ALDER,SOLID_WOOD,然,旧木,"¥4,680",4680,4680,
+A-AG-030,36,P041,AG,柜架系列,榫格边柜,Mortise Grid Sideboard,,138W × 45D × 124H,rectangular,138,45,124,,,绿柄桑｜然｜旧柚,绿柄桑,IROKO,SOLID_WOOD,然,旧柚,"¥3,780",3780,3780,
+A-AG-031,36,P041,AG,柜架系列,问见边柜,Encounter Sideboard,,200W × 55D × 100H,rectangular,200,55,100,,,绿柄桑｜然｜旧柚,绿柄桑,IROKO,SOLID_WOOD,然,旧柚,¥4360,4360,4360,
+A-AG-032,36,P041,AG,柜架系列,食事边柜,Dining Sideboard,,140W × 45D × 85H,rectangular,140,45,85,,,沙比利｜然｜旧咖,沙比利,SAPELE,SOLID_WOOD,然,旧咖,"¥3,280",3280,3280,
+A-AG-033,37,P044,AG,柜架系列,洛思电视柜,Lossi TV Cabinet,,216W × 36D × 55H,rectangular,216,36,55,,,菠萝格｜然｜旧咖,菠萝格,MERBAU,SOLID_WOOD,然,旧咖,"¥4,650",4650,4650,
+A-AG-034,37,P044,AG,柜架系列,古格电视柜,Heritage Grid TV Cabinet,,220W × 40D × 65H,rectangular,220,40,65,,,沙比利｜然｜茶棕,沙比利,SAPELE,SOLID_WOOD,然,茶棕,"¥3,680",3680,3680,
+A-AG-035,37,P044,AG,柜架系列,复古丹麦高边柜,Vintage Danish Tall Sideboard,★,225W × 35D × 75H,rectangular,225,35,75,,,沙比利｜然｜旧咖,沙比利,SAPELE,SOLID_WOOD,然,旧咖,¥3980,3980,3980,
+A-AG-036,37,P044,AG,柜架系列,螃蟹柜,Crab Cabinet,,200W × 45D × 72H,rectangular,200,45,72,,,沙比利｜然｜茶棕,沙比利,SAPELE,SOLID_WOOD,然,茶棕,"¥3,680",3680,3680,
+A-AG-037,37,P044,AG,柜架系列,木府电视柜,Wood House TV Cabinet,,160W × 36D × 55H,rectangular,160,36,55,,,沙比利｜然｜黑棕,沙比利,SAPELE,SOLID_WOOD,然,黑棕,¥2850,2850,2850,
+A-AG-038,38,P042,AG,柜架系列,栖云长边柜,Cloud Rest Long Sideboard,,210W × 40D × 80H,rectangular,210,40,80,,,沙比利｜然｜旧咖,沙比利,SAPELE,SOLID_WOOD,然,旧咖,"¥4,280",4280,4280,
+A-AG-039,38,P042,AG,柜架系列,古格三门边柜,GUGE Three-Door Sideboard,,159W × 40D × 75H,rectangular,159,40,75,,,沙比利｜然｜旧木,沙比利,SAPELE,SOLID_WOOD,然,旧木,¥3980,3980,3980,
+A-AG-040,38,P042,AG,柜架系列,古格四门边柜,GUGE Four-Door Sideboard,,210W × 40D × 75H,rectangular,210,40,75,,,沙比利｜然｜旧木,沙比利,SAPELE,SOLID_WOOD,然,旧木,"¥4,680",4680,4680,
+A-AG-041,38,P042,AG,柜架系列,叠木四门柜,Layered Wood Four-Door Cabinet,,105W × 42D × 115H,rectangular,105,42,115,,,绿柄桑｜然｜旧柚,绿柄桑,IROKO,SOLID_WOOD,然,旧柚,"¥3,280",3280,3280,
+A-AG-042,38,P042,AG,柜架系列,叠木四门长柜,Layered Wood Four-Door Sideboard,,203W × 42D × 66H,rectangular,203,42,66,,,绿柄桑｜然｜旧柚,绿柄桑,IROKO,SOLID_WOOD,然,旧柚,¥3880,3880,3880,
+A-AG-043,38,P042,AG,柜架系列,叠木六门柜,Layered Wood Six-Door Cabinet,,105W × 42D × 164H,rectangular,105,42,164,,,绿柄桑｜然｜旧柚,绿柄桑,IROKO,SOLID_WOOD,然,旧柚,¥4800,4800,4800,
+A-AG-044,39,P043,AG,柜架系列,时光书柜 A（玻璃格上半）,"Time Bookcase, Glass Grid Upper",,163W × 50(35)D × 150H,rectangular,163,50,150,,,绿柄桑｜然｜旧柚,绿柄桑,IROKO,SOLID_WOOD,然,旧柚,"¥4,200",4200,4200,
+A-AG-045,39,P043,AG,柜架系列,时光书柜 C（全透玻上半）,"Time Bookcase, Clear Glass Upper",★,163W × 50(35)D × 150H,rectangular,163,50,150,,,绿柄桑｜然｜旧柚,绿柄桑,IROKO,SOLID_WOOD,然,旧柚,"¥4,200",4200,4200,
+A-AG-046,39,P043,AG,柜架系列,时光书柜 B（玻璃格下半）,"Time Bookcase, Glass Grid Lower",,163W × 50(35)D × 90H,rectangular,163,50,90,,,绿柄桑｜然｜旧柚,绿柄桑,IROKO,SOLID_WOOD,然,旧柚,"¥2,700",2700,2700,
+A-AG-047,39,P043,AG,柜架系列,时光书柜 D（木门下半）,"Time Bookcase, Wood Door Lower",★,163W × 50(35)D × 90H,rectangular,163,50,90,,,绿柄桑｜然｜旧柚,绿柄桑,IROKO,SOLID_WOOD,然,旧柚,"¥2,700",2700,2700,
+A-AG-048,40,P043,AG,柜架系列,古罗马酒柜,Classical Roman Wine Cabinet,,135W × 40D × 205H,rectangular,135,40,205,,,沙比利｜然｜旧咖,沙比利,SAPELE,SOLID_WOOD,然,旧咖,¥5800,5800,5800,
+A-AG-049,40,P043,AG,柜架系列,古藤衣柜,Heritage Cane Wardrobe,★,105W × 55D × 205H,rectangular,105,55,205,,,绿柄桑｜然｜旧柚,绿柄桑,IROKO,SOLID_WOOD,然,旧柚,"¥4,800",4800,4800,
+A-AG-050,40,P043,AG,柜架系列,立序高柜,Upright Order Tall Cabinet,,120W × 50D × 200H,rectangular,120,50,200,,,菠萝格｜然｜旧咖,菠萝格,MERBAU,SOLID_WOOD,然,旧咖,"¥4,980",4980,4980,
+A-AG-051,40,P043,AG,柜架系列,栖饮咖啡柜,Coffee Nook Cabinet,,140W × 45D × 190H,rectangular,140,45,190,,,绿柄桑｜然｜旧柚,绿柄桑,IROKO,SOLID_WOOD,然,旧柚,"¥6,800",6800,6800,
+A-AG-052,40,P043,AG,柜架系列,森序高柜,Forest Order Tall Cabinet,,135W × 40D × 205H,rectangular,135,40,205,,,沙比利｜然｜旧咖,沙比利,SAPELE,SOLID_WOOD,然,旧咖,"¥5,800",5800,5800,
+A-AG-053,40,P043,AG,柜架系列,田立书柜,Field Frame Bookcase,,76W × 40D × 140H,rectangular,76,40,140,,,绿柄桑｜然｜旧柚,绿柄桑,IROKO,SOLID_WOOD,然,旧柚,¥3550,3550,3550,
+A-AG-054,41,P045,AG,柜架系列,雅栅玄关柜,Elegant Lattice Entry Cabinet,,110W × 38D × 90H,rectangular,110,38,90,,,沙比利｜然｜旧咖,沙比利,SAPELE,SOLID_WOOD,然,旧咖,"¥2,180",2180,2180,
+A-AG-055,41,P045,AG,柜架系列,两格矮模块柜,Low Two-Bay Modular Cabinet,,70W × 30D × 35H,rectangular,70,30,35,,,沙比利｜然｜茶棕,沙比利,SAPELE,SOLID_WOOD,然,茶棕,¥480,480,480,
+A-AG-056,41,P045,AG,柜架系列,端木高边柜,Endwood Tall Sideboard,,90W × 40D × 130H,rectangular,90,40,130,,,绿柄桑｜然｜旧柚,绿柄桑,IROKO,SOLID_WOOD,然,旧柚,"¥2,980",2980,2980,
+A-AG-057,41,P045,AG,柜架系列,滑门矮模块柜,Low Sliding-Door Modular Cabinet,★,70W × 30D × 35H,rectangular,70,30,35,,,沙比利｜然｜茶棕,沙比利,SAPELE,SOLID_WOOD,然,茶棕,¥680,680,680,
+A-AG-058,41,P045,AG,柜架系列,四格矮模块柜,Low Four-Bay Modular Cabinet,,70W × 30D × 35H,rectangular,70,30,35,,,沙比利｜然｜茶棕,沙比利,SAPELE,SOLID_WOOD,然,茶棕,¥480,480,480,
+A-AG-059,41,P045,AG,柜架系列,三格矮模块柜,Low Three-Bay Modular Cabinet,★,70W × 30D × 35H,rectangular,70,30,35,,,沙比利｜然｜茶棕,沙比利,SAPELE,SOLID_WOOD,然,茶棕,¥480,480,480,
+A-AG-060,42,P046,AG,柜架系列,七格模块柜,Seven-Bay Modular Cabinet,★,100W × 30D × 80H,rectangular,100,30,80,,,绿柄桑｜然｜旧柚,绿柄桑,IROKO,SOLID_WOOD,然,旧柚,¥900,900,900,
+A-AG-061,42,P046,AG,柜架系列,三格模块柜,Three-Bay Modular Cabinet,,100W × 30D × 80H,rectangular,100,30,80,,,绿柄桑｜然｜旧柚,绿柄桑,IROKO,SOLID_WOOD,然,旧柚,¥900,900,900,
+A-AG-062,42,P046,AG,柜架系列,九格模块架,Nine-Bay Modular Shelf,★,100W × 30D × 80H,rectangular,100,30,80,,,绿柄桑｜然｜旧柚,绿柄桑,IROKO,SOLID_WOOD,然,旧柚,"¥1,000",1000,1000,
+A-AG-063,42,P046,AG,柜架系列,翻门模块架,Drop-Front Modular Shelf,★,100W × 30D × 80H,rectangular,100,30,80,,,绿柄桑｜然｜旧柚,绿柄桑,IROKO,SOLID_WOOD,然,旧柚,"¥1,300",1300,1300,EN_DUPLICATE_NAME_ACROSS_SKUS
+A-AG-064,42,P046,AG,柜架系列,几何模块抽柜,Drop-Front Modular Shelf,,100W × 45D ×90H,rectangular,100,45,90,,,绿柄桑｜然｜旧柚,绿柄桑,IROKO,SOLID_WOOD,然,旧柚,¥3200,3200,3200,EN_COPYPASTE_ERROR:DrawerCabinet_labeled_DropFrontShelf; EN_DUPLICATE_NAME_ACROSS_SKUS
+A-AG-065,42,P046,AG,柜架系列,宫格模块腿,Lattice Modular Leg,,80W × 30D × 15H,rectangular,80,30,15,,,绿柄桑｜然｜旧柚,绿柄桑,IROKO,SOLID_WOOD,然,旧柚,¥150,150,150,
+A-AG-066,43,P047,AG,柜架系列,转角挂架,Corner Wall Rack,,50W × 50D × 180H,rectangular,50,50,180,,,菠萝格｜然｜茶棕,菠萝格,MERBAU,SOLID_WOOD,然,茶棕,"¥2,880",2880,2880,
+A-AG-067,43,P047,AG,柜架系列,素格置物架,Plain Grid Display Shelf,,150W × 30D × 180H,rectangular,150,30,180,,,菠萝格｜然｜旧柚,菠萝格,MERBAU,SOLID_WOOD,然,旧柚,"¥3,880",3880,3880,
+A-AG-068,43,P047,AG,柜架系列,立隅置物架,Liyu Display Shelf,,68W × 35D × 180H,rectangular,68,35,180,,,绿柄桑｜然｜旧柚,绿柄桑,IROKO,SOLID_WOOD,然,旧柚,"¥2,380",2380,2380,
+A-AG-069,43,P047,AG,柜架系列,朴立衣架,Rustic Standing Coat Rack,★,110W × 38D × 160H,rectangular,110,38,160,,,桤木｜然｜旧木；,桤木,ALDER,SOLID_WOOD,然,旧木,¥750,750,750,MATERIAL_TRAILING_SEMICOLON
+A-AG-070,43,P047,AG,柜架系列,千宿衣架,Qiansu Clothes Rack,,90W × 38D × 160H,rectangular,90,38,160,,,绿柄桑｜然｜茶棕,绿柄桑,IROKO,SOLID_WOOD,然,茶棕,¥780,780,780,
+A-AG-071,44,P048,AG,柜架系列,小茶水柜,Small Tea Cabinet,,45W × 78D × 78H,rectangular,45,78,78,,,实木｜然｜旧咖,实木,UNKNOWN,SOLID_WOOD,然,旧咖,"¥1,080",1080,1080,AMBIGUOUS_SOLID_WOOD_NO_SPECIES; EN_DOUBLE_SPACE
+A-AG-072,44,P048,AG,柜架系列,丰立架,Tall Standing Rack,,66W × 40D × 55H,rectangular,66,40,55,,,菠萝格｜然｜旧咖,菠萝格,MERBAU,SOLID_WOOD,然,旧咖,"¥1,080",1080,1080,
+A-APP-001,45,P097,APP,软装与陈设（不含安装）,向阳圆镜,Sunward Round Mirror,,99W × 4D × 99H,rectangular,99,4,99,,,实木｜然｜黑棕,实木,UNKNOWN,SOLID_WOOD,然,黑棕,"¥1,380",1380,1380,AMBIGUOUS_SOLID_WOOD_NO_SPECIES
+A-APP-002,45,P097,APP,软装与陈设（不含安装）,旋风圆镜,Whirlwind Round Mirror,,88W × 4D × 88H,rectangular,88,4,88,,,实木｜然｜旧木,实木,UNKNOWN,SOLID_WOOD,然,旧木,"¥1,280",1280,1280,AMBIGUOUS_SOLID_WOOD_NO_SPECIES
+A-APP-003,45,P097,APP,软装与陈设（不含安装）,朴舍挂镜,Rustic House Wall Mirror,★,50W × 4D × 80H,rectangular,50,4,80,,,沙比利｜然｜旧咖,沙比利,SAPELE,SOLID_WOOD,然,旧咖,¥380,380,380,
+A-APP-004,45,P097,APP,软装与陈设（不含安装）,梯立穿衣镜,Ladder Floor Mirror,,65W × 5D × 190H,rectangular,65,5,190,,,绿柄桑｜然｜旧柚,绿柄桑,IROKO,SOLID_WOOD,然,旧柚,¥580,580,580,
+A-APP-005,45,P097,APP,软装与陈设（不含安装）,美式穿衣镜,American-style Mirror,,65W × 5D × 190H,rectangular,65,5,190,,,绿柄桑｜然｜旧柚,绿柄桑,IROKO,SOLID_WOOD,然,旧柚,¥1880,1880,1880,EN_DOUBLE_SPACE
+A-APP-006,45,P097,APP,软装与陈设（不含安装）,立相穿衣镜,Standing Portrait Mirror,★,90W × 5D × 190H,rectangular,90,5,190,,,沙比利｜然｜旧咖,沙比利,SAPELE,SOLID_WOOD,然,旧咖,"¥1,080",1080,1080,
+A-APP-007,46,P098,APP,软装与陈设（不含安装）,素木穿衣镜,Plain Wood Floor Mirror,★,58W × 4D × 165H,rectangular,58,4,165,,,沙比利｜然｜旧木,沙比利,SAPELE,SOLID_WOOD,然,旧木,¥460,460,460,
+A-APP-008,46,P098,APP,软装与陈设（不含安装）,立木屏风,Standing Wood Screen,,200W × 6D × 180H,rectangular,200,6,180,,,桤木｜然｜茶棕/黑棕,桤木,ALDER,SOLID_WOOD,然,茶棕/黑棕,"¥2,880",2880,2880,
+A-APP-009,46,P098,APP,软装与陈设（不含安装）,千窗屏风,Thousand Window Screen,,280W × 4D × 200H,rectangular,280,4,200,,,绿柄桑｜然｜旧柚,绿柄桑,IROKO,SOLID_WOOD,然,旧柚,"¥3,690",3690,3690,
+A-APP-010,47,P099,APP,软装与陈设（不含安装）,堆木台灯,Stacked Wood Table Lamp,★,25W × 25D × 50H,rectangular,25,25,50,,,然｜炭黑,,UNKNOWN,UNKNOWN,然,炭黑,¥650,650,650,MATERIAL_NAME_MISSING
+A-APP-011,47,P099,APP,软装与陈设（不含安装）,林立(高)落地灯,"Forest Floor Lamp, Tall",,28W × 28D × 110H,rectangular,28,28,110,,,实木｜然｜旧木,实木,UNKNOWN,SOLID_WOOD,然,旧木,¥1280,1280,1280,AMBIGUOUS_SOLID_WOOD_NO_SPECIES
+A-APP-012,47,P099,APP,软装与陈设（不含安装）,沐野小托盘,Muye Wood Tray,★,30W × 15D × 2H,rectangular,30,15,2,,,沙比利｜然｜旧咖/茶棕/红棕/黑棕/炭黑,沙比利,SAPELE,SOLID_WOOD,然,旧咖/茶棕/红棕/黑棕/炭黑,¥36,36,36,
+A-APP-013,47,P099,APP,软装与陈设（不含安装）,拙眼石板画,Rustic Eye Stone Artwork,,30W × 5D × 30H,rectangular,30,5,30,,,菠萝格｜然｜茶棕,菠萝格,MERBAU,SOLID_WOOD,然,茶棕,¥880,880,880,
+A-APP-014,47,P099,APP,软装与陈设（不含安装）,木框石板画,"Natural Landscape Artwork, Medium",★,小、中、大,categorical,,,,,,实木｜然｜茶棕,实木,UNKNOWN,SOLID_WOOD,然,茶棕,¥980/1980/3980,980,3980,DIM_NON_NUMERIC; AMBIGUOUS_SOLID_WOOD_NO_SPECIES
+A-APP-015,47,P099,APP,软装与陈设（不含安装）,视界石板画,Vision Stone Artwork,,40W × 5D × 50H,rectangular,40,5,50,,,实木｜然｜旧咖,实木,UNKNOWN,SOLID_WOOD,然,旧咖,"¥1,500",1500,1500,AMBIGUOUS_SOLID_WOOD_NO_SPECIES

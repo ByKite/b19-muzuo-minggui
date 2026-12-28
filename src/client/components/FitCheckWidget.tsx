@@ -6,7 +6,6 @@ import {
   Camera,
   CheckCircle2,
   ChevronDown,
-  ChevronRight,
   Clock,
   ClipboardCheck,
   Eraser,
@@ -15,7 +14,6 @@ import {
   Info,
 } from 'lucide-react';
 import {
-  evaluateFullRoute,
   ROUTE_TEMPLATES,
   type AccessMode,
   type FieldMeasurement,
@@ -25,6 +23,7 @@ import {
   type StageStatus,
 } from '../../shared/engine';
 import type { FurnitureMaster, Market, MarketGateEvaluation } from '../../shared/types';
+import { CatalogPicker } from './CatalogPicker';
 import { FitSceneCanvas } from './FitSceneCanvas';
 import { Badge } from './ui/badge';
 import { Button } from './ui/button';
@@ -136,24 +135,19 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
   const [highlightedField, setHighlightedField] = useState<string | null>(null);
   const [showBasisDetail, setShowBasisDetail] = useState(false);
   const [pendingTemplateId, setPendingTemplateId] = useState<string | null>(null);
-  const [mobilePickerOpen, setMobilePickerOpen] = useState(false);
   const [summarySheetOpen, setSummarySheetOpen] = useState(false);
 
   const fmtCm = (mm: number) => Math.round(mm / 10);
+  const isRound = master.shape === 'ROUND' || master.shape === 'CYLINDRICAL';
+  const dimText = isRound
+    ? `Φ${fmtCm(master.diameterMm ?? master.finished.lengthMm)} × ${fmtCm(master.finished.heightMm)} cm`
+    : `${fmtCm(master.finished.lengthMm)} × ${fmtCm(master.finished.widthMm)} × ${fmtCm(master.finished.heightMm)} cm`;
+  const isPackagingUnverified =
+    master.packagingStatus !== undefined && master.packagingStatus !== 'VERIFIED';
 
-  // Pre-compute live overall status for each catalog SKU under current route measurements
-  const skuPreviews = useMemo(() => {
-    const mode = carryMode;
-    return masters.map((m) => {
-      const r = evaluateFullRoute(m, measurements, mode);
-      const bottleneckMargin = r.bottleneckScene ? r.stages[r.bottleneckScene].marginCm : null;
-      return {
-        sku: m.sku,
-        status: r.overallStatus,
-        marginCm: bottleneckMargin,
-      };
-    });
-  }, [masters, measurements, carryMode]);
+  const activeBottleneckMargin = report.bottleneckScene
+    ? report.stages[report.bottleneckScene].marginCm
+    : null;
 
   const currentStage = report.stages[activeScene];
 
@@ -362,8 +356,7 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
   ]);
 
   const activeFurnitureTitle = master.designNameZh;
-  const activeFurnitureDims = `${fmtCm(master.finished.lengthMm)} × ${fmtCm(master.finished.widthMm)} × ${fmtCm(master.finished.heightMm)} cm · ${master.cartons.length} 箱`;
-  const activeSkuPreview = skuPreviews.find((p) => p.sku === master.sku) ?? skuPreviews[0]!;
+  const activeFurnitureDims = `${dimText} · ${isPackagingUnverified ? `估测 ${master.cartons.length} 箱` : `${master.cartons.length} 箱`}`;
 
   return (
     <main
@@ -372,127 +365,36 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
       className="min-w-0 flex-1 bg-[#F3F0E8] px-3.5 pt-3.5 pb-20 sm:px-5 lg:px-6 lg:pb-8"
     >
       <div className="mx-auto max-w-[1360px] space-y-3">
-        {/* ROW 1: Compact Furniture & Route Strip (Fits tight on 1440×820 & 1366×768!) */}
+        {/* ROW 1: Compact Furniture & Route Strip (Fast & crisp for both 1 SKU and 216-SKU client catalogs!) */}
         <div className="flex flex-col gap-2.5 rounded-[var(--radius-card)] border border-[#D6D0C3] bg-[#FFFDF7] px-3.5 py-2.5 shadow-[var(--shadow-xs)] lg:flex-row lg:items-center lg:justify-between">
-          {/* Mobile 1-row furniture summary + switcher/import */}
-          <div className="flex items-center justify-between gap-2 lg:hidden">
-            {masters.length > 1 ? (
-              <button
-                type="button"
-                onClick={() => setMobilePickerOpen(true)}
-                className="flex min-w-0 flex-1 cursor-pointer items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[#D6D0C3] bg-[#FAF7F0] px-3 py-2 text-left"
-              >
-                <div className="min-w-0">
-                  <div className="truncate text-[13.5px] font-semibold text-[#1F211C]">
-                    {activeFurnitureTitle}
-                  </div>
-                  <div className="font-mono-tech text-[11.5px] text-[#5C5E55]">
-                    {activeFurnitureDims}
-                  </div>
-                </div>
-                <span className="inline-flex shrink-0 items-center gap-0.5 text-[12px] font-medium text-[#7C5D43]">
-                  <span>切换商品</span>
-                  <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </span>
-              </button>
-            ) : (
-              <div className="flex min-w-0 flex-1 items-center gap-2.5 rounded-[var(--radius-md)] border border-[#D6D0C3] bg-[#FAF7F0] px-2.5 py-2">
-                <img
-                  src={master.heroImage}
-                  alt=""
-                  className="h-8 w-10 shrink-0 rounded-[4px] object-cover"
-                  aria-hidden="true"
-                />
-                <div className="min-w-0 flex-1">
-                  <div className="truncate text-[13px] font-semibold text-[#1F211C]">
-                    {activeFurnitureTitle}
-                  </div>
-                  <div className="font-mono-tech text-[11px] text-[#5C5E55]">
-                    {activeFurnitureDims}
-                  </div>
-                </div>
-                <Button variant="secondary" size="xs" onClick={onOpenCatalogImport}>
-                  <FolderUp className="h-3.5 w-3.5 text-[#7C5D43]" aria-hidden="true" />
-                  <span>导入资料</span>
-                </Button>
-              </div>
-            )}
-          </div>
-
-          {/* Desktop Product Strip (Strictly catalog items + client catalog JSON import; ZERO custom furniture!) */}
+          {/* Unified Product Picker + Live Overall Margin Badge + Client Import */}
           <div
-            className="hidden flex-wrap items-center gap-2 lg:flex"
+            className="flex flex-wrap items-center gap-2"
             role="group"
             aria-label="当前测算商品"
           >
-            {masters.length === 1 ? (
-              <div className="inline-flex h-9 items-center gap-2.5 rounded-[var(--radius-md)] border border-[#1F2A22] bg-[#1F2A22] px-3 text-[12.5px] font-semibold text-[#FFFDF7]">
-                <img
-                  src={master.heroImage}
-                  alt=""
-                  className="h-5 w-7 rounded-[3px] object-cover"
-                  aria-hidden="true"
-                />
-                <span>{master.designNameZh}</span>
-                <span className="font-mono-tech text-[11.5px] font-normal text-[#DFDDD4]">
-                  {fmtCm(master.finished.lengthMm)}×{fmtCm(master.finished.widthMm)}×
-                  {fmtCm(master.finished.heightMm)} cm · {master.cartons.length}箱
-                </span>
-                <span className="font-mono-tech rounded-[4px] bg-[#FFFDF7]/15 px-1.5 py-0.5 text-[11px] font-semibold text-[#FFFDF7]">
-                  {activeSkuPreview.status === 'PASS' ||
-                  activeSkuPreview.status === 'TIGHT' ||
-                  activeSkuPreview.status === 'BLOCKED'
-                    ? formatMargin(activeSkuPreview.marginCm)
-                    : statusShortLabel(activeSkuPreview.status)}
-                </span>
-              </div>
-            ) : (
-              masters.map((m, idx) => {
-                const selected = m.sku === master.sku;
-                const prev = skuPreviews[idx]!;
-                return (
-                  <button
-                    key={m.sku}
-                    type="button"
-                    onClick={() => onSelectSku(m.sku)}
-                    className={`btn-press inline-flex h-9 cursor-pointer items-center gap-2 rounded-[var(--radius-md)] border px-2.5 text-[12.5px] transition-colors ${
-                      selected
-                        ? 'border-[#1F2A22] bg-[#1F2A22] font-semibold text-[#FFFDF7]'
-                        : 'border-[#D6D0C3] bg-[#FAF7F0] font-medium text-[#1F211C] hover:border-[#9E9585]'
-                    }`}
-                  >
-                    <img
-                      src={m.heroImage}
-                      alt=""
-                      className="h-5 w-7 rounded-[3px] object-cover"
-                      aria-hidden="true"
-                    />
-                    <span>{m.designNameZh}</span>
-                    <span
-                      className={`font-mono-tech rounded-[4px] px-1.5 py-0.5 text-[11px] font-semibold ${
-                        selected
-                          ? 'bg-[#FFFDF7]/15 text-[#FFFDF7]'
-                          : prev.status === 'BLOCKED'
-                            ? 'bg-[#FDF2F0] text-[#B8352B]'
-                            : prev.status === 'REVIEW' || prev.status === 'TIGHT'
-                              ? 'bg-[#FBF4E6] text-[#9A5B13]'
-                              : 'bg-[#EDF4EF] text-[#23533A]'
-                      }`}
-                    >
-                      {prev.status === 'PASS' ||
-                      prev.status === 'TIGHT' ||
-                      prev.status === 'BLOCKED'
-                        ? formatMargin(prev.marginCm)
-                        : statusShortLabel(prev.status)}
-                    </span>
-                  </button>
-                );
-              })
-            )}
+            <CatalogPicker
+              masters={masters}
+              activeMaster={master}
+              onSelectSku={onSelectSku}
+              compact
+            />
+
+            <span className="font-mono-tech text-[12px] text-[#5C5E55]">
+              {activeFurnitureDims}
+            </span>
+
+            <Badge tone={statusTone(report.overallStatus)} className="font-mono-tech font-semibold">
+              {report.overallStatus === 'PASS' ||
+              report.overallStatus === 'TIGHT' ||
+              report.overallStatus === 'BLOCKED'
+                ? formatMargin(activeBottleneckMargin)
+                : statusShortLabel(report.overallStatus)}
+            </Badge>
 
             <Button variant="secondary" size="sm" onClick={onOpenCatalogImport}>
               <FolderUp className="h-3.5 w-3.5 text-[#7C5D43]" aria-hidden="true" />
-              <span>导入客户产品资料</span>
+              <span>导入客户资料</span>
             </Button>
           </div>
 
@@ -1036,6 +938,13 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
               )}
             </div>
 
+            {report.basisNoticeZh && (
+              <div className="flex items-start gap-2 rounded-[var(--radius-md)] border border-[#9A5B13]/35 bg-[#FBF4E6] px-3 py-2 text-[11.5px] leading-snug text-[#7A480E]">
+                <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#9A5B13]" aria-hidden="true" />
+                <span>{report.basisNoticeZh}</span>
+              </div>
+            )}
+
             {/* 2. Current Scene Margin KPI */}
             <div className="border-b border-[#EAE4D7] pb-3">
               <div className="flex items-center justify-between gap-2">
@@ -1201,66 +1110,6 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
           {primaryCta.label}
         </Button>
       </div>
-
-      {/* Mobile Bottom Sheet Furniture Picker (Catalog SKUs + Client JSON Import) */}
-      <Sheet open={mobilePickerOpen} onOpenChange={setMobilePickerOpen}>
-        <SheetContent side="bottom" title="选择待测算商品" description="按你已填的通道最窄尺寸实时评估">
-          <div className="space-y-2">
-            {masters.map((m, idx) => {
-              const selected = m.sku === master.sku;
-              const prev = skuPreviews[idx]!;
-              return (
-                <button
-                  key={m.sku}
-                  type="button"
-                  onClick={() => {
-                    onSelectSku(m.sku);
-                    setMobilePickerOpen(false);
-                  }}
-                  className={`flex w-full cursor-pointer items-center justify-between gap-3 rounded-[var(--radius-lg)] border p-3 text-left ${
-                    selected
-                      ? 'border-[#1F2A22] bg-[#FAF7F0] ring-1 ring-[#1F2A22]'
-                      : 'border-[#D6D0C3] bg-[#FFFDF7]'
-                  }`}
-                >
-                  <div className="flex items-center gap-3">
-                    <img
-                      src={m.heroImage}
-                      alt=""
-                      className="h-11 w-14 rounded-[var(--radius-sm)] object-cover"
-                    />
-                    <div>
-                      <div className="text-[14px] font-semibold text-[#1F211C]">
-                        {m.designNameZh}
-                      </div>
-                      <div className="font-mono-tech text-[12px] text-[#5C5E55]">
-                        {fmtCm(m.finished.lengthMm)} × {fmtCm(m.finished.widthMm)} ×{' '}
-                        {fmtCm(m.finished.heightMm)} cm · {m.cartons.length} 箱
-                      </div>
-                    </div>
-                  </div>
-                  <Badge tone={statusTone(prev.status)}>
-                    {formatMargin(prev.marginCm)}
-                  </Badge>
-                </button>
-              );
-            })}
-
-            <Button
-              variant="secondary"
-              size="md"
-              onClick={() => {
-                setMobilePickerOpen(false);
-                onOpenCatalogImport();
-              }}
-              className="w-full justify-center"
-            >
-              <FolderUp className="h-4 w-4 text-[#7C5D43]" aria-hidden="true" />
-              <span>导入客户产品资料 (JSON)</span>
-            </Button>
-          </div>
-        </SheetContent>
-      </Sheet>
 
       {/* Inspectable Pre-Check / Delivery Confirmation Summary Sheet */}
       <Sheet open={summarySheetOpen} onOpenChange={setSummarySheetOpen}>

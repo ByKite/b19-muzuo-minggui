@@ -1,17 +1,28 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import * as Switch from '@radix-ui/react-switch';
 import {
+  AlertTriangle,
+  ArrowUpRight,
+  BookOpen,
+  Bot,
+  Check,
   CheckCircle2,
+  Copy,
   Download,
   FileWarning,
   FolderUp,
+  Loader2,
   Plus,
+  RefreshCw,
   RotateCcw,
   Send,
   ShieldAlert,
   Sparkles,
   Upload,
+  Webhook,
 } from 'lucide-react';
+import { toast } from 'sonner';
+import type { FeishuStatusSnapshot } from './ConciergeDrawer';
 import {
   buildSingaporeServiceStagePatch,
   cleanListing,
@@ -27,6 +38,7 @@ import {
 } from '../../shared/engine';
 import type {
   BuyerFaqStats,
+  CatalogImportSummary,
   Construction,
   DeliveryPoint,
   FurnitureMaster,
@@ -53,7 +65,7 @@ import {
 import { Sheet, SheetContent } from './ui/sheet';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
 
-export type OpsSheetTab = 'DEMO' | 'DELIVERY' | 'FLOW' | 'AUDIT';
+export type OpsSheetTab = 'DEMO' | 'DELIVERY' | 'FLOW' | 'AUDIT' | 'FEISHU';
 
 interface OpsToolsSheetProps {
   readonly open: boolean;
@@ -87,10 +99,25 @@ interface OpsToolsSheetProps {
     nextStats?: BuyerFaqStats,
   ) => void;
   readonly onResolveTicket: (ticketId: string) => void;
-  readonly onImportCatalogJson: (
+  readonly importSummary: CatalogImportSummary | null;
+  readonly onImportCatalogText: (
     rawText: string,
-  ) => { readonly ok: true; readonly count: number } | { readonly ok: false; readonly error: string };
+    fileName?: string,
+    opts?: { readonly replaceCatalog?: boolean; readonly seriesCode?: string },
+  ) =>
+    | { readonly ok: true; readonly summary: CatalogImportSummary }
+    | { readonly ok: false; readonly error: string };
+  readonly onResetToOfficialTestSku: () => void;
+  readonly onJumpToSku: (
+    sku: string,
+    market?: Market,
+    mode?: 'SHOWROOM' | 'MATRIX_4' | 'FIT_CHECK',
+  ) => void;
   readonly onAddGlossaryEntry: (entry: GlossaryEntry) => void;
+  readonly feishuWebhookUrl: string;
+  readonly feishuWebhookSecret: string;
+  readonly onChangeFeishuWebhookUrl: (url: string) => void;
+  readonly onChangeFeishuWebhookSecret: (secret: string) => void;
 }
 
 const MARKET_NAME_ZH: Record<Market, string> = {
@@ -205,15 +232,162 @@ export const OpsToolsSheet: React.FC<OpsToolsSheetProps> = ({
   onUpdateRegionalService,
   onAppendTicketsAndFaq,
   onResolveTicket,
-  onImportCatalogJson,
+  importSummary,
+  onImportCatalogText,
+  onResetToOfficialTestSku,
+  onJumpToSku,
   onAddGlossaryEntry,
+  feishuWebhookUrl,
+  feishuWebhookSecret,
+  onChangeFeishuWebhookUrl,
+  onChangeFeishuWebhookSecret,
 }) => {
   const [csDraft, setCsDraft] = useState<string>(CS_TRIAL_SAMPLES[0].text);
   const [csResultMsg, setCsResultMsg] = useState<string | null>(null);
+  const [feishuStatus, setFeishuStatus] = useState<FeishuStatusSnapshot | null>(null);
+  const [feishuBusy, setFeishuBusy] = useState<boolean>(false);
+  const [feishuCopied, setFeishuCopied] = useState<boolean>(false);
+  const [feishuSimQuestion, setFeishuSimQuestion] = useState<string>(
+    '预算 3000 买 2 米绿柄桑长桌，电梯门 85 cm 能进吗？新加坡能包安装吗？',
+  );
+  const [feishuSimPush, setFeishuSimPush] = useState<boolean>(false);
+  const [feishuSimCardPreview, setFeishuSimCardPreview] = useState<Record<string, unknown> | null>(null);
+  const [feishuSimMsg, setFeishuSimMsg] = useState<string | null>(null);
+  const [pushingTicketId, setPushingTicketId] = useState<string | null>(null);
+
+  const loadFeishuStatus = async () => {
+    try {
+      const resp = await fetch('/api/feishu/status');
+      if (resp.ok) {
+        setFeishuStatus((await resp.json()) as FeishuStatusSnapshot);
+      }
+    } catch {
+      // Offline safe
+    }
+  };
+
+  useEffect(() => {
+    if (open && activeTab === 'FEISHU') {
+      void loadFeishuStatus();
+    }
+  }, [open, activeTab]);
+
+  const handleCopyFeishuCallback = async () => {
+    const url = feishuStatus?.callbackUrl || 'https://b19.thecode.blog/api/feishu/events';
+    try {
+      await navigator.clipboard.writeText(url);
+      setFeishuCopied(true);
+      toast('已复制飞书双向回调地址');
+      setTimeout(() => setFeishuCopied(false), 2000);
+    } catch {
+      toast(`请手动复制：${url}`);
+    }
+  };
+
+  const handleFeishuTestPush = async () => {
+    setFeishuBusy(true);
+    setFeishuSimMsg(null);
+    try {
+      const resp = await fetch('/api/feishu/push', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          kind: 'TEST',
+          market: activeMarket,
+          question: feishuSimQuestion,
+          webhookUrl: feishuWebhookUrl.trim() || undefined,
+          webhookSecret: feishuWebhookSecret.trim() || undefined,
+        }),
+      });
+      const data = (await resp.json().catch(() => ({}))) as {
+        ok?: boolean;
+        message?: string;
+        card?: Record<string, unknown>;
+      };
+      if (data.card) setFeishuSimCardPreview(data.card);
+      setFeishuSimMsg(data.message || (resp.ok ? '推送成功' : '推送失败'));
+      toast(data.message || (resp.ok ? '已推送测试卡片到飞书群' : '飞书推送失败'));
+      void loadFeishuStatus();
+    } catch {
+      toast('无法连接飞书推送接口');
+    } finally {
+      setFeishuBusy(false);
+    }
+  };
+
+  const handleFeishuSimulate = async () => {
+    if (!feishuSimQuestion.trim()) return;
+    setFeishuBusy(true);
+    setFeishuSimMsg(null);
+    try {
+      const resp = await fetch('/api/feishu/simulate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          question: feishuSimQuestion.trim(),
+          market: activeMarket,
+          pushToWebhook: feishuSimPush,
+          webhookUrl: feishuWebhookUrl.trim() || undefined,
+          webhookSecret: feishuWebhookSecret.trim() || undefined,
+        }),
+      });
+      const data = (await resp.json().catch(() => ({}))) as {
+        card?: Record<string, unknown>;
+        pushResult?: { ok: boolean; message: string } | null;
+        error?: string;
+      };
+      if (!resp.ok) {
+        toast(data.error || '模拟失败');
+        return;
+      }
+      if (data.card) setFeishuSimCardPreview(data.card);
+      const msg = data.pushResult
+        ? `已生成互动卡片 · ${data.pushResult.message}`
+        : '已在本地跑通飞书机器人问答并生成 Interactive Card 预览';
+      setFeishuSimMsg(msg);
+      toast(msg);
+      void loadFeishuStatus();
+    } catch {
+      toast('模拟请求失败');
+    } finally {
+      setFeishuBusy(false);
+    }
+  };
+
+  const handlePushTicketToFeishu = async (ticket: WorkflowTicket) => {
+    setPushingTicketId(ticket.ticketId);
+    try {
+      const resp = await fetch('/api/feishu/push', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          kind: 'TICKET',
+          market: ticket.market,
+          ticket,
+          webhookUrl: feishuWebhookUrl.trim() || undefined,
+          webhookSecret: feishuWebhookSecret.trim() || undefined,
+        }),
+      });
+      const data = (await resp.json().catch(() => ({}))) as { ok?: boolean; message?: string };
+      if (!resp.ok || !data.ok) {
+        toast(data.message || '请先到「飞书接入」填入群 Webhook 地址');
+        onTabChange('FEISHU');
+        return;
+      }
+      toast(`工单 ${ticket.ticketId} 已推送至飞书群`);
+    } catch {
+      toast('飞书工单推送网络异常');
+    } finally {
+      setPushingTicketId(null);
+    }
+  };
   const [importStatus, setImportStatus] = useState<{
     readonly ok: boolean;
     readonly text: string;
   } | null>(null);
+  const [loadingPreset, setLoadingPreset] = useState<string | null>(null);
+  const [auditOnlyBlocked, setAuditOnlyBlocked] = useState<boolean>(false);
+  const [auditExpanded, setAuditExpanded] = useState<boolean>(false);
   const [addingTerm, setAddingTerm] = useState<boolean>(false);
   const [newTermZh, setNewTermZh] = useState<string>('');
   const [newTermEn, setNewTermEn] = useState<string>('');
@@ -267,7 +441,17 @@ export const OpsToolsSheet: React.FC<OpsToolsSheetProps> = ({
 
   const isSpecTampered = currentListing.specImage.observedCartonCount !== master.cartons.length;
   const openTickets = tickets.filter((t) => t.status === 'OPEN');
-  const batchReport = runBatchCatalogAudit(masters, services, listings, glossary);
+  const batchReport = useMemo(
+    () => runBatchCatalogAudit(masters, services, listings, glossary),
+    [masters, services, listings, glossary],
+  );
+  const sortedAuditRows = useMemo(() => {
+    const base = auditOnlyBlocked
+      ? batchReport.rows.filter((r) => !r.publishAllowed)
+      : [...batchReport.rows].sort((a, b) => Number(a.publishAllowed) - Number(b.publishAllowed));
+    return base;
+  }, [batchReport.rows, auditOnlyBlocked]);
+  const blockedAuditCount = batchReport.total - batchReport.publishable;
 
   const directSaleCount = MARKETS.filter(
     (m) => currentEvaluations[m].publishAllowed && !currentEvaluations[m].requiresZoneInquiry,
@@ -358,15 +542,48 @@ export const OpsToolsSheet: React.FC<OpsToolsSheetProps> = ({
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result !== 'string') return;
-      const res = onImportCatalogJson(reader.result);
+      const res = onImportCatalogText(reader.result, file.name);
       setImportStatus(
         res.ok
-          ? { ok: true, text: `已成功导入 ${res.count} 款客户产品主档并同步至展厅、四地对账与入户测算。` }
+          ? {
+              ok: true,
+              text: `已导入「${res.summary.sourceLabelZh}」共 ${res.summary.importedCount} 款（跳过 ${res.summary.skippedCount} 款），检出 ${res.summary.blockFlagCount} 项原册阻断错漏、${res.summary.ambiguousSpeciesCount} 款待补具体木种。`,
+            }
           : { ok: false, text: res.error },
       );
     };
     reader.readAsText(file, 'utf-8');
     e.target.value = '';
+  };
+
+  const handleLoadMuyeCatalogPreset = async (seriesCode?: string) => {
+    const tag = seriesCode ?? 'ALL';
+    setLoadingPreset(tag);
+    try {
+      const resp = await fetch('/data/muye-catalog-2026-11.json');
+      if (!resp.ok) throw new Error(`读取沐野 11 月图册数据失败（HTTP ${resp.status}）`);
+      const text = await resp.text();
+      const res = onImportCatalogText(text, 'muye-catalog-2026-11.json', {
+        replaceCatalog: true,
+        seriesCode,
+      });
+      setImportStatus(
+        res.ok
+          ? {
+              ok: true,
+              text: `已载入「${res.summary.sourceLabelZh}」共 ${res.summary.importedCount} 款，自动生成 ${res.summary.importedCount * 4} 个四地商品页与原册体检单。`,
+            }
+          : { ok: false, text: res.error },
+      );
+      setAuditExpanded(false);
+    } catch (err) {
+      setImportStatus({
+        ok: false,
+        text: err instanceof Error ? err.message : '加载沐野产品册失败，请稍后重试。',
+      });
+    } finally {
+      setLoadingPreset(null);
+    }
   };
 
   return (
@@ -377,13 +594,14 @@ export const OpsToolsSheet: React.FC<OpsToolsSheetProps> = ({
         widthClass="sm:max-w-[660px]"
       >
         <Tabs value={activeTab} onValueChange={(v) => onTabChange(v as OpsSheetTab)}>
-          <TabsList className="mb-4 grid w-full grid-cols-4 gap-1 rounded-[var(--radius-lg)] border border-[#DDD7CA] bg-[#F3F0E8] p-1">
+          <TabsList className="mb-4 grid w-full grid-cols-3 gap-1 rounded-[var(--radius-lg)] border border-[#DDD7CA] bg-[#F3F0E8] p-1 sm:grid-cols-5">
             {(
               [
                 ['DEMO', '演示案例'],
                 ['DELIVERY', '配送设置'],
-                ['FLOW', `工单试答 (${openTickets.length})`],
-                ['AUDIT', `资料导入 (${masters.length}款)`],
+                ['FLOW', `工单 (${openTickets.length})`],
+                ['AUDIT', `资料 (${masters.length})`],
+                ['FEISHU', '飞书接入'],
               ] as const
             ).map(([id, label]) => (
               <TabsTrigger
@@ -778,10 +996,22 @@ export const OpsToolsSheet: React.FC<OpsToolsSheetProps> = ({
                       <div className="text-[#3F4139]">{t.summaryZh}</div>
                     </div>
                     {t.status === 'OPEN' ? (
-                      <Button variant="secondary" size="xs" onClick={() => onResolveTicket(t.ticketId)}>
-                        <CheckCircle2 className="h-3.5 w-3.5 text-[#23533A]" aria-hidden="true" />
-                        <span>办结</span>
-                      </Button>
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <Button
+                          variant="ghost"
+                          size="xs"
+                          disabled={pushingTicketId === t.ticketId}
+                          onClick={() => void handlePushTicketToFeishu(t)}
+                          title="推送工单到飞书群"
+                        >
+                          <Webhook className="h-3.5 w-3.5 text-[#7C5D43]" aria-hidden="true" />
+                          <span>推飞书</span>
+                        </Button>
+                        <Button variant="secondary" size="xs" onClick={() => onResolveTicket(t.ticketId)}>
+                          <CheckCircle2 className="h-3.5 w-3.5 text-[#23533A]" aria-hidden="true" />
+                          <span>办结</span>
+                        </Button>
+                      </div>
                     ) : (
                       <Badge tone="pass">已完成</Badge>
                     )}
@@ -791,7 +1021,7 @@ export const OpsToolsSheet: React.FC<OpsToolsSheetProps> = ({
             </div>
           </TabsContent>
 
-          {/* TAB 4: 客户产品资料导入、全店批量巡检与四语词库 */}
+          {/* TAB 4: 客户产品资料导入、入库体检、全店批量巡检与四语词库 */}
           <TabsContent value="AUDIT" className="space-y-4">
             {/* Client Product Catalog Import Card */}
             <div className="rounded-[var(--radius-card)] border border-[#D6D0C3] bg-[#FFFDF7] p-3.5">
@@ -799,41 +1029,91 @@ export const OpsToolsSheet: React.FC<OpsToolsSheetProps> = ({
                 <div>
                   <div className="flex items-center gap-1.5 text-[13.5px] font-semibold text-[#1F211C]">
                     <FolderUp className="h-4 w-4 text-[#7C5D43]" aria-hidden="true" />
-                    <span>导入客户产品资料 (JSON)</span>
+                    <span>导入客户产品资料（支持沐野原生 JSON / CSV / B19 标准格式）</span>
                   </div>
                   <p className="mt-1 mb-0 text-[12px] leading-snug text-[#5C5E55]">
-                    当前默认仅载入大赛 B19 测试数据（MY-DT-140）。交付客户时直接导入对方产品主档 JSON，即可自动生成四地商品页、对账台账与入户通道测算。
+                    默认启动仅加载大赛 B19 测试款（MY-DT-140）。现场可直接一键载入沐野《2026 年 11 月产品册》104 页真实成品库（216 款）做全册体检，或上传任意客户 JSON / CSV 文件。
                   </p>
                 </div>
               </div>
 
+              {/* Real Muye Catalog 1-Click Presets */}
+              <div className="mt-3 rounded-[var(--radius-lg)] border border-[#DFD9CC] bg-[#FAF7F0] p-3">
+                <div className="mb-2 flex items-center gap-1.5 text-[12px] font-semibold text-[#7C5D43]">
+                  <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>沐野《2026 年 11 月产品册》真实资料一键实测</span>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    disabled={loadingPreset !== null}
+                    onClick={() => handleLoadMuyeCatalogPreset()}
+                  >
+                    {loadingPreset === 'ALL' ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                    )}
+                    <span>载入沐野 11 月全册（216 款）</span>
+                  </Button>
+
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    disabled={loadingPreset !== null}
+                    onClick={() => handleLoadMuyeCatalogPreset('AZ')}
+                  >
+                    {loadingPreset === 'AZ' ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                    ) : null}
+                    <span>仅载入 AZ 桌系列（34 款）</span>
+                  </Button>
+
+                  {masters.length !== 1 || masters[0]?.sku !== 'MY-DT-140' ? (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => {
+                        onResetToOfficialTestSku();
+                        setImportStatus(null);
+                      }}
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>恢复大赛测试款</span>
+                    </Button>
+                  ) : null}
+                </div>
+              </div>
+
+              {/* Generic File Upload & Template */}
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <Button
-                  variant="primary"
+                  variant="secondary"
                   size="sm"
                   onClick={() => catalogFileInputRef.current?.click()}
                 >
-                  <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>上传客户 JSON 资料</span>
+                  <Upload className="h-3.5 w-3.5 text-[#7C5D43]" aria-hidden="true" />
+                  <span>上传本地 JSON / CSV</span>
                 </Button>
                 <input
                   ref={catalogFileInputRef}
                   type="file"
-                  accept=".json,application/json"
+                  accept=".json,.csv,application/json,text/csv"
                   onChange={handleImportFile}
                   className="sr-only"
                 />
 
                 <Button variant="secondary" size="sm" onClick={handleDownloadCatalogTemplate}>
                   <Download className="h-3.5 w-3.5 text-[#7C5D43]" aria-hidden="true" />
-                  <span>下载导入模板</span>
+                  <span>下载标准模板</span>
                 </Button>
 
                 <Button
                   variant="subtle"
                   size="sm"
                   onClick={() => {
-                    const res = onImportCatalogJson(CLIENT_CATALOG_TEMPLATE_JSON);
+                    const res = onImportCatalogText(CLIENT_CATALOG_TEMPLATE_JSON, 'client-template.json');
                     setImportStatus(
                       res.ok
                         ? { ok: true, text: `已载入示例客户扩展款（MY-CUST-160），展厅与入户测算已支持切换。` }
@@ -841,8 +1121,7 @@ export const OpsToolsSheet: React.FC<OpsToolsSheetProps> = ({
                     );
                   }}
                 >
-                  <Sparkles className="h-3.5 w-3.5 text-[#7C5D43]" aria-hidden="true" />
-                  <span>试导客户示例款</span>
+                  <span>试导扩展示例款</span>
                 </Button>
               </div>
 
@@ -857,29 +1136,149 @@ export const OpsToolsSheet: React.FC<OpsToolsSheetProps> = ({
                   {importStatus.text}
                 </div>
               )}
+
+              {/* Automatic Intake Audit Summary & Clickable Critical Findings */}
+              {importSummary && (
+                <div className="mt-3 space-y-2.5 border-t border-[#EAE5D9] pt-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[12.5px] font-semibold text-[#1F211C]">
+                      入库自动体检报告 · {importSummary.sourceLabelZh}
+                    </span>
+                    <span className="text-[11.5px] text-[#6B6B63]">
+                      含天然差异提示（然/野）{importSummary.naturalDisclosureCount} 款
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                    <div className="rounded-[var(--radius-md)] border border-[#E2DCCF] bg-[#FAF7F0] p-2">
+                      <div className="text-[11px] text-[#6B6B63]">已入库 / 跳过</div>
+                      <div className="font-mono-tech mt-0.5 text-[15px] font-semibold text-[#1F211C]">
+                        {importSummary.importedCount}
+                        <span className="text-[11.5px] font-normal text-[#787870]">
+                          {' '}
+                          / {importSummary.skippedCount}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="rounded-[var(--radius-md)] border border-[#B8352B]/30 bg-[#FDF5F3] p-2">
+                      <div className="text-[11px] text-[#B8352B]">原册阻断错漏</div>
+                      <div className="font-mono-tech mt-0.5 text-[15px] font-semibold text-[#B8352B]">
+                        {importSummary.blockFlagCount} 项
+                      </div>
+                    </div>
+                    <div className="rounded-[var(--radius-md)] border border-[#9A5B13]/30 bg-[#FBF4E6] p-2">
+                      <div className="text-[11px] text-[#7A480E]">缺具体木种</div>
+                      <div className="font-mono-tech mt-0.5 text-[15px] font-semibold text-[#9A5B13]">
+                        {importSummary.ambiguousSpeciesCount} 款
+                      </div>
+                    </div>
+                    <div className="rounded-[var(--radius-md)] border border-[#E2DCCF] bg-[#FAF7F0] p-2">
+                      <div className="text-[11px] text-[#6B6B63]">包装待补测</div>
+                      <div className="font-mono-tech mt-0.5 text-[15px] font-semibold text-[#7C5D43]">
+                        {importSummary.missingPackagingCount} 款
+                      </div>
+                    </div>
+                  </div>
+
+                  {importSummary.skippedReasons.length > 0 && (
+                    <div className="rounded-[var(--radius-md)] border border-[#E2DCCF] bg-[#FAF7F0] px-2.5 py-1.5 text-[11.5px] text-[#5C5E55]">
+                      未入库条目：{importSummary.skippedReasons.join('；')}
+                    </div>
+                  )}
+
+                  {importSummary.criticalFindings.filter((f) => f.flag.severity === 'BLOCK').length > 0 && (
+                    <div className="space-y-1.5">
+                      <div className="flex items-center gap-1 text-[12px] font-semibold text-[#B8352B]">
+                        <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>原册阻断错漏清单（点击直达对应款式核验）</span>
+                      </div>
+                      <div className="max-h-[210px] space-y-1.5 overflow-y-auto pr-1">
+                        {importSummary.criticalFindings
+                          .filter((item) => item.flag.severity === 'BLOCK')
+                          .map((item, idx) => (
+                            <div
+                              key={`${item.sku}-${item.flag.code}-${idx}`}
+                              className="flex items-start justify-between gap-2 rounded-[var(--radius-md)] border border-[#B8352B]/25 bg-[#FDF5F3] px-2.5 py-2 text-[12px]"
+                            >
+                              <div className="min-w-0">
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <span className="font-mono-tech font-semibold text-[#B8352B]">
+                                    [{item.flag.code}]
+                                  </span>
+                                  <span className="font-semibold text-[#1F211C]">
+                                    {item.nameZh}
+                                  </span>
+                                  <span className="font-mono-tech text-[11px] text-[#6B6B63]">
+                                    {item.sku}
+                                    {item.slideNumber
+                                      ? ` · S${String(item.slideNumber).padStart(3, '0')}`
+                                      : ''}
+                                  </span>
+                                </div>
+                                <div className="mt-0.5 text-[11.5px] leading-snug text-[#3F4139]">
+                                  {item.flag.messageZh}
+                                </div>
+                              </div>
+                              <Button
+                                variant="secondary"
+                                size="xs"
+                                onClick={() =>
+                                  onJumpToSku(
+                                    item.sku,
+                                    item.flag.code === 'MAT-03' ? 'SG' : 'CN',
+                                    item.flag.code === 'MAT-03' ? 'MATRIX_4' : 'SHOWROOM',
+                                  )
+                                }
+                              >
+                                <span>定位</span>
+                                <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+                              </Button>
+                            </div>
+                          ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
 
             <div className="rounded-[var(--radius-card)] border border-[#E2DCCF] bg-[#FAF7F0] p-3.5">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="text-[13.5px] font-semibold text-[#1F211C]">
-                  全店批量巡检（{masters.length} 款商品 × 4 市场 = {batchReport.total} 页）
+                  全店批量巡检（{masters.length} 款 × 4 市场 = {batchReport.total} 页）
                 </span>
-                <Badge tone={batchReport.publishable === batchReport.total ? 'pass' : 'danger'}>
-                  通过 {batchReport.publishable} / {batchReport.total}
-                </Badge>
+                <div className="flex items-center gap-2">
+                  {blockedAuditCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setAuditOnlyBlocked((v) => !v)}
+                      className={`cursor-pointer rounded-[var(--radius-sm)] border px-2 py-0.5 text-[11.5px] font-medium transition-colors ${
+                        auditOnlyBlocked
+                          ? 'border-[#B8352B] bg-[#B8352B] text-[#FFFDF7]'
+                          : 'border-[#DFD9CC] bg-[#FFFDF7] text-[#3F4139] hover:border-[#B8352B]'
+                      }`}
+                    >
+                      仅看拦截 ({blockedAuditCount})
+                    </button>
+                  )}
+                  <Badge tone={batchReport.publishable === batchReport.total ? 'pass' : 'danger'}>
+                    通过 {batchReport.publishable} / {batchReport.total}
+                  </Badge>
+                </div>
               </div>
-              <div className="mt-2.5 overflow-x-auto rounded-[var(--radius-md)] border border-[#DFD9CC] bg-[#FFFDF7]">
+              <div className="mt-2.5 max-h-[260px] overflow-auto rounded-[var(--radius-md)] border border-[#DFD9CC] bg-[#FFFDF7]">
                 <table className="w-full border-collapse text-left text-[12px]">
-                  <thead className="bg-[#F3F0E8] text-[#5C5E55]">
+                  <thead className="sticky top-0 bg-[#F3F0E8] text-[#5C5E55]">
                     <tr>
                       <th className="border-b border-[#E2DCCF] px-2.5 py-2">款号</th>
                       <th className="border-b border-[#E2DCCF] px-2.5 py-2">市场</th>
                       <th className="border-b border-[#E2DCCF] px-2.5 py-2">核验结论</th>
+                      <th className="border-b border-[#E2DCCF] px-2.5 py-2 text-right">操作</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#EAE5D9]">
-                    {batchReport.rows.map((r) => (
-                      <tr key={`${r.sku}-${r.market}`}>
+                    {(auditExpanded ? sortedAuditRows : sortedAuditRows.slice(0, 40)).map((r) => (
+                      <tr key={`${r.sku}-${r.market}`} className="hover:bg-[#FAF7F0]">
                         <td className="font-mono-tech px-2.5 py-1.5">{r.sku}</td>
                         <td className="px-2.5 py-1.5 font-medium">{MARKET_NAME_ZH[r.market]}</td>
                         <td className="px-2.5 py-1.5">
@@ -891,11 +1290,34 @@ export const OpsToolsSheet: React.FC<OpsToolsSheetProps> = ({
                             </span>
                           )}
                         </td>
+                        <td className="px-2.5 py-1.5 text-right">
+                          <button
+                            type="button"
+                            onClick={() => onJumpToSku(r.sku, r.market, 'SHOWROOM')}
+                            className="cursor-pointer text-[11.5px] font-medium text-[#7C5D43] hover:text-[#1F2A22] hover:underline"
+                          >
+                            查看
+                          </button>
+                        </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
+              {sortedAuditRows.length > 40 && (
+                <div className="mt-2 flex items-center justify-between text-[11.5px] text-[#6B6B63]">
+                  <span>
+                    当前展示 {auditExpanded ? sortedAuditRows.length : 40} / {sortedAuditRows.length} 行
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setAuditExpanded((v) => !v)}
+                    className="cursor-pointer font-medium text-[#7C5D43] hover:text-[#1F2A22] hover:underline"
+                  >
+                    {auditExpanded ? '收起至前 40 行' : `展开全部 ${sortedAuditRows.length} 行`}
+                  </button>
+                </div>
+              )}
             </div>
 
             <div className="rounded-[var(--radius-card)] border border-[#E2DCCF] bg-[#FFFDF7] p-3.5">
@@ -1036,6 +1458,184 @@ export const OpsToolsSheet: React.FC<OpsToolsSheetProps> = ({
                   </tbody>
                 </table>
               </div>
+            </div>
+          </TabsContent>
+
+          {/* TAB 5: 飞书机器人接入与实时卡片推送 */}
+          <TabsContent value="FEISHU" className="space-y-4">
+            <div className="space-y-2.5 rounded-[var(--radius-card)] border border-[#E2DCCF] bg-[#FAF7F0] p-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 text-[13.5px] font-semibold text-[#1F211C]">
+                  <Bot className="h-4 w-4 text-[#23533A]" aria-hidden="true" />
+                  <span>方式一 · 飞书开放平台应用机器人（群内 / 私聊双向对话）</span>
+                </div>
+                <Badge tone={feishuStatus?.appBotConfigured ? 'pass' : 'neutral'}>
+                  {feishuStatus?.appBotConfigured ? '已启用自动回信' : '服务端待填 AppID/Secret'}
+                </Badge>
+              </div>
+              <div className="text-[12px] leading-relaxed text-[#5C5E55]">
+                在飞书开放平台自建应用的「事件与回调」填入下方公网地址（已支持 <code className="font-mono-tech">url_verification</code> 握手、Token 校验与 AES-256-CBC 解密），订阅 <code className="font-mono-tech">im.message.receive_v1</code> 并开启 <code className="font-mono-tech">im:message</code> 权限，在飞书群 @ 机器人即可实时查 217 款产品册、算入户余量并返回防伪核验卡片。
+              </div>
+              <div className="flex items-center gap-2">
+                <code className="font-mono-tech min-w-0 flex-1 truncate rounded-[var(--radius-md)] border border-[#D6D0C3] bg-[#FFFDF7] px-2.5 py-2 text-[12px] text-[#1F211C]">
+                  {feishuStatus?.callbackUrl || 'https://b19.thecode.blog/api/feishu/events'}
+                </code>
+                <Button type="button" variant="secondary" size="sm" onClick={() => void handleCopyFeishuCallback()}>
+                  {feishuCopied ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <Copy className="h-3.5 w-3.5" aria-hidden="true" />}
+                  <span>{feishuCopied ? '已复制' : '复制回调地址'}</span>
+                </Button>
+              </div>
+              <div className="flex flex-wrap gap-1.5 text-[11px] text-[#5C5E55]">
+                <Badge tone={feishuStatus?.verificationTokenConfigured ? 'pass' : 'neutral'}>
+                  Verification Token：{feishuStatus?.verificationTokenConfigured ? '已开启' : '可选未设'}
+                </Badge>
+                <Badge tone={feishuStatus?.encryptKeyConfigured ? 'pass' : 'neutral'}>
+                  Encrypt Key：{feishuStatus?.encryptKeyConfigured ? '已开启' : '可选未设'}
+                </Badge>
+              </div>
+            </div>
+
+            <div className="space-y-3 rounded-[var(--radius-card)] border border-[#E2DCCF] bg-[#FFFDF7] p-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 text-[13.5px] font-semibold text-[#1F211C]">
+                  <Webhook className="h-4 w-4 text-[#7C5D43]" aria-hidden="true" />
+                  <span>方式二 · 飞书群自定义机器人（零审批 30 秒直连推卡片）</span>
+                </div>
+                <Badge tone={feishuStatus?.webhookConfigured || feishuWebhookUrl.trim() ? 'pass' : 'neutral'}>
+                  {feishuStatus?.webhookConfigured ? '服务端默认已配' : feishuWebhookUrl.trim() ? '当前会话已填' : '待填入'}
+                </Badge>
+              </div>
+              <div className="text-[12px] text-[#5C5E55]">
+                在任意飞书群「设置 → 群机器人 → 添加自定义机器人」复制 Webhook 地址贴入下方（仅允许官方 <code className="font-mono-tech">open.feishu.cn</code> 域名，防 SSRF），即可一键将导购答复与未核工单推入飞书群。
+              </div>
+              <div className="space-y-2">
+                <input
+                  type="url"
+                  aria-label="飞书群自定义机器人 Webhook URL"
+                  placeholder="https://open.feishu.cn/open-apis/bot/v2/hook/xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+                  value={feishuWebhookUrl}
+                  onChange={(e) => onChangeFeishuWebhookUrl(e.target.value)}
+                  className="w-full rounded-[var(--radius-md)] border border-[#CFC8B9] bg-[#FAF7F0] px-3 py-2 text-[16px] text-[#1F211C] placeholder:text-[#8E8A80] focus:border-[#1F2A22] focus:bg-[#FFFDF7] focus:outline-none sm:text-[12.5px]"
+                />
+                <input
+                  type="password"
+                  aria-label="飞书群机器人加签 Secret"
+                  placeholder="安全设置 → 签名校验 Secret（未开启加签可留空）"
+                  value={feishuWebhookSecret}
+                  onChange={(e) => onChangeFeishuWebhookSecret(e.target.value)}
+                  className="w-full rounded-[var(--radius-md)] border border-[#CFC8B9] bg-[#FAF7F0] px-3 py-2 text-[16px] text-[#1F211C] placeholder:text-[#8E8A80] focus:border-[#1F2A22] focus:bg-[#FFFDF7] focus:outline-none sm:text-[12.5px]"
+                />
+              </div>
+
+              <div className="space-y-2 border-t border-[#EAE5D9] pt-3">
+                <div className="text-[12px] font-medium text-[#1F211C]">
+                  模拟飞书群 <code className="font-mono-tech rounded bg-[#F3F0E8] px-1">@木作明规</code> 提问并实测卡片推送
+                </div>
+                <textarea
+                  rows={2}
+                  value={feishuSimQuestion}
+                  onChange={(e) => setFeishuSimQuestion(e.target.value)}
+                  className="w-full rounded-[var(--radius-md)] border border-[#CFC8B9] bg-[#FAF7F0] p-2.5 text-[16px] text-[#1F211C] focus:border-[#1F2A22] focus:bg-[#FFFDF7] focus:outline-none sm:text-[12.5px]"
+                />
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 text-[12px] text-[#5C5E55]">
+                    <input
+                      type="checkbox"
+                      checked={feishuSimPush}
+                      onChange={(e) => setFeishuSimPush(e.target.checked)}
+                      className="h-3.5 w-3.5 accent-[#1F2A22]"
+                    />
+                    <span>生成同时推送到上述飞书群</span>
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      size="xs"
+                      disabled={feishuBusy}
+                      onClick={() => void handleFeishuSimulate()}
+                    >
+                      {feishuBusy ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />}
+                      <span>模拟问答与预览卡片</span>
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="primary"
+                      size="xs"
+                      disabled={feishuBusy}
+                      onClick={() => void handleFeishuTestPush()}
+                    >
+                      <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>立即推飞书群</span>
+                    </Button>
+                  </div>
+                </div>
+
+                {feishuSimMsg && (
+                  <div className="rounded-[var(--radius-md)] border border-[#23533A]/30 bg-[#EDF4EF] px-3 py-2 text-[12px] text-[#23533A]">
+                    {feishuSimMsg}
+                  </div>
+                )}
+
+                {feishuSimCardPreview && (
+                  <details className="rounded-[var(--radius-md)] border border-[#E2DCCF] bg-[#FAF7F0] p-2.5 text-[11.5px]">
+                    <summary className="cursor-pointer font-medium text-[#1F211C]">
+                      查看飞书 Interactive Card 载荷结构（含防伪注脚与实机跳转按钮）
+                    </summary>
+                    <pre className="font-mono-tech mt-2 max-h-[200px] overflow-auto whitespace-pre-wrap text-[11px] text-[#3F4139]">
+                      {JSON.stringify(feishuSimCardPreview, null, 2)}
+                    </pre>
+                  </details>
+                )}
+              </div>
+            </div>
+
+            <div className="space-y-2 rounded-[var(--radius-card)] border border-[#E2DCCF] bg-[#FAF7F0] p-3.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="text-[13px] font-semibold text-[#1F211C]">
+                  最近飞书收发记录（{feishuStatus?.recentActivity?.length ?? 0}）
+                </div>
+                <Button type="button" variant="ghost" size="xs" onClick={() => void loadFeishuStatus()}>
+                  <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>刷新</span>
+                </Button>
+              </div>
+              {feishuStatus?.recentActivity && feishuStatus.recentActivity.length > 0 ? (
+                <div className="max-h-[220px] space-y-1.5 overflow-y-auto pr-1">
+                  {feishuStatus.recentActivity.map((item) => (
+                    <div
+                      key={item.id}
+                      className="rounded-[var(--radius-md)] border border-[#E2DCCF] bg-[#FFFDF7] p-2.5 text-[12px]"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-1.5">
+                        <div className="flex items-center gap-1.5">
+                          <Badge tone={item.delivered ? 'pass' : 'neutral'}>
+                            {item.direction === 'INBOUND_EVENT'
+                              ? '飞书群收信'
+                              : item.direction === 'OUTBOUND_WEBHOOK'
+                                ? '群卡片推送'
+                                : '本地模拟'}
+                          </Badge>
+                          <span className="font-medium text-[#1F211C]">
+                            {MARKET_NAME_ZH[item.market]}站
+                          </span>
+                        </div>
+                        <span className="font-mono-tech text-[11px] text-[#787870]">
+                          {item.timestamp}
+                        </span>
+                      </div>
+                      <div className="mt-1 font-medium text-[#1F211C]">问：{item.question}</div>
+                      <div className="mt-0.5 line-clamp-2 text-[11.5px] text-[#5C5E55]">
+                        {item.noteZh} · {item.answerPreview}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="text-[12px] text-[#6B6B63]">
+                  尚无收发记录。配置回调后在飞书群 @ 机器人发消息，或点击上方「模拟问答 / 立即推飞书群」即可在此实时追踪。
+                </div>
+              )}
             </div>
           </TabsContent>
         </Tabs>
