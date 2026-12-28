@@ -508,4 +508,178 @@ describe('全图自动识别、0.6× 广角与无参照粗估', () => {
     }
     expect(autoDetectPassageSpan(blank, w, h, qFar!, 'A4_PAPER', 1.0)).toBeNull();
   });
+
+  it('复杂实拍回归：印字A4/贴黑地垫竖放A4/黑白格瓷砖/带芯片蓝卡/半开门扇/玻璃细边框/歪拍门洞', () => {
+    const w = 480, h = 640;
+    const f = (26 / 36) * Math.max(w, h);
+    const cx = w / 2, cy = h / 2;
+
+    const inPoly = (x: number, y: number, poly: readonly Point2D[]) => {
+      let inside = false;
+      for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+        const [xi, yi] = poly[i]!;
+        const [xj, yj] = poly[j]!;
+        if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+      }
+      return inside;
+    };
+
+    const centerOf = (q: readonly Point2D[]): Point2D => [
+      (q[0]![0] + q[1]![0] + q[2]![0] + q[3]![0]) / 4,
+      (q[0]![1] + q[1]![1] + q[2]![1] + q[3]![1]) / 4,
+    ];
+
+    const makeProjector = (camH: number, pitchDeg: number, yawDeg = 0, rollDeg = 0) => {
+      const cp = Math.cos(pitchDeg * Math.PI / 180), sp = Math.sin(pitchDeg * Math.PI / 180);
+      const cyw = Math.cos(yawDeg * Math.PI / 180), syw = Math.sin(yawDeg * Math.PI / 180);
+      const cr = Math.cos(rollDeg * Math.PI / 180), sr = Math.sin(rollDeg * Math.PI / 180);
+      return (X: number, Y: number, Z: number): Point2D => {
+        const x1 = X * cyw - Z * syw;
+        const z1 = X * syw + Z * cyw;
+        const dy = camH - Y;
+        const y2 = dy * cp - z1 * sp;
+        const z2 = dy * sp + z1 * cp;
+        const xr = x1 * cr - y2 * sr;
+        const yr = x1 * sr + y2 * cr;
+        return [cx + (f * xr) / z2, cy + (f * yr) / z2];
+      };
+    };
+
+    // 1. Printed A4 invoice (black text lines + table grid inside white paper margin)
+    {
+      const proj = makeProjector(128, 25);
+      const a4: [Point2D, Point2D, Point2D, Point2D] = [
+        proj(-14.85, 0, 152), proj(14.85, 0, 152), proj(14.85, 0, 131), proj(-14.85, 0, 131),
+      ];
+      const px = new Uint8ClampedArray(w * h * 4);
+      const [acx, acy] = centerOf(a4);
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          let rgb: [number, number, number] = [148, 126, 100];
+          if (inPoly(x, y, a4)) {
+            const inner = Math.abs(x - acx) < 28 && Math.abs(y - acy) < 12;
+            const isText = inner && ((y % 4 === 0 && (x % 9 < 6)) || x === Math.round(acx));
+            rgb = isText ? [58, 56, 54] : [238, 237, 234];
+          }
+          px.set([...rgb, 255], 4 * (w * y + x));
+        }
+      }
+      const det = autoDetectReferenceQuad(px, w, h, 'A4_PAPER', 1.0);
+      expect(det).not.toBeNull();
+      const [dcx, dcy] = centerOf(det!);
+      expect(Math.hypot(dcx - acx, dcy - acy)).toBeLessThan(3);
+    }
+
+    // 2. Portrait A4 closely bordering a black doormat on gray sill (must not jump onto doormat)
+    {
+      const proj = makeProjector(128, 25);
+      const a4: [Point2D, Point2D, Point2D, Point2D] = [
+        proj(-10.5, 0, 165), proj(10.5, 0, 165), proj(10.5, 0, 135.3), proj(-10.5, 0, 135.3),
+      ];
+      const mat: [Point2D, Point2D, Point2D, Point2D] = [
+        proj(-36, 0, 132), proj(36, 0, 132), proj(36, 0, 96), proj(-36, 0, 96),
+      ];
+      const px = new Uint8ClampedArray(w * h * 4);
+      const [acx, acy] = centerOf(a4);
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          let rgb: [number, number, number] = [176, 174, 170];
+          if (inPoly(x, y, mat)) rgb = [38, 38, 40];
+          if (inPoly(x, y, a4)) rgb = [242, 243, 244];
+          px.set([...rgb, 255], 4 * (w * y + x));
+        }
+      }
+      const det = autoDetectReferenceQuad(px, w, h, 'A4_PAPER', 1.0);
+      expect(det).not.toBeNull();
+      const [dcx, dcy] = centerOf(det!);
+      expect(Math.hypot(dcx - acx, dcy - acy)).toBeLessThan(2.5);
+    }
+
+    // 3. Checkerboard black-and-white tiles with A4 spanning across a tile boundary (must not grab square white tile)
+    {
+      const proj = makeProjector(128, 26);
+      const a4: [Point2D, Point2D, Point2D, Point2D] = [
+        proj(-14.85, 0, 152), proj(14.85, 0, 152), proj(14.85, 0, 131), proj(-14.85, 0, 131),
+      ];
+      const [acx, acy] = centerOf(a4);
+      const px = new Uint8ClampedArray(w * h * 4);
+      // Pre-compute inverse ground ray for 35 cm checkerboard tiles
+      const cp = Math.cos(26 * Math.PI / 180), sp = Math.sin(26 * Math.PI / 180);
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const rx = (x - cx) / f;
+          const ry = (y - cy) / f;
+          const wy = -(ry * cp + sp);
+          let rgb: [number, number, number] = [208, 206, 200];
+          if (wy < -0.02) {
+            const t = -128 / wy;
+            const gx = rx * t;
+            const gz = (-ry * sp + cp) * t;
+            const dark = ((Math.floor(gx / 35) + Math.floor(gz / 35)) & 1) === 0;
+            rgb = dark ? [56, 58, 62] : [206, 206, 204];
+          }
+          if (inPoly(x, y, a4)) rgb = [242, 243, 244];
+          px.set([...rgb, 255], 4 * (w * y + x));
+        }
+      }
+      const det = autoDetectReferenceQuad(px, w, h, 'A4_PAPER', 1.0);
+      expect(det).not.toBeNull();
+      const [dcx, dcy] = centerOf(det!);
+      expect(Math.hypot(dcx - acx, dcy - acy)).toBeLessThan(3);
+    }
+
+    // 4. Small blue ID-1 access card with a bright gold IC chip hole on light tile
+    {
+      const proj = makeProjector(120, 28);
+      const card: [Point2D, Point2D, Point2D, Point2D] = [
+        proj(-4.28, 0, 118), proj(4.28, 0, 118), proj(4.28, 0, 112.6), proj(-4.28, 0, 112.6),
+      ];
+      const chip: [Point2D, Point2D, Point2D, Point2D] = [
+        proj(-2.6, 0, 116.2), proj(-1.0, 0, 116.2), proj(-1.0, 0, 114.6), proj(-2.6, 0, 114.6),
+      ];
+      const [ccx, ccy] = centerOf(card);
+      const px = new Uint8ClampedArray(w * h * 4);
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          let rgb: [number, number, number] = [212, 210, 206];
+          if (inPoly(x, y, card)) rgb = inPoly(x, y, chip) ? [222, 192, 92] : [36, 98, 178];
+          px.set([...rgb, 255], 4 * (w * y + x));
+        }
+      }
+      const det = autoDetectReferenceQuad(px, w, h, 'ID1_ACCESS_CARD', 1.0);
+      expect(det).not.toBeNull();
+      const [dcx, dcy] = centerOf(det!);
+      expect(Math.hypot(dcx - ccx, dcy - ccy)).toBeLessThan(2);
+    }
+
+    // 5. Tilted doorway (yaw 12 deg, roll 4 deg) with narrow 4 cm glass-door mullions (GT = 92 cm)
+    {
+      const proj = makeProjector(128, 24, 12, 4);
+      const dist = 175;
+      const a4: [Point2D, Point2D, Point2D, Point2D] = [
+        proj(-14.85, 0, dist - 8), proj(14.85, 0, dist - 8), proj(14.85, 0, dist - 29), proj(-14.85, 0, dist - 29),
+      ];
+      const lFrame: Point2D[] = [proj(-50, 205, dist), proj(-46, 205, dist), proj(-46, 0, dist), proj(-50, 0, dist)];
+      const rFrame: Point2D[] = [proj(46, 205, dist), proj(50, 205, dist), proj(50, 0, dist), proj(46, 0, dist)];
+      const glass: Point2D[] = [proj(-46, 205, dist), proj(46, 205, dist), proj(46, 0, dist), proj(-46, 0, dist)];
+      const floorPoly: Point2D[] = [proj(-180, 0, dist), proj(180, 0, dist), proj(180, 0, 40), proj(-180, 0, 40)];
+
+      const px = new Uint8ClampedArray(w * h * 4);
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          let rgb: [number, number, number] = [208, 210, 214];
+          if (inPoly(x, y, glass)) rgb = [188, 198, 208];
+          if (inPoly(x, y, lFrame) || inPoly(x, y, rFrame)) rgb = [42, 46, 52];
+          if (inPoly(x, y, floorPoly)) rgb = [152, 148, 142];
+          if (inPoly(x, y, a4)) rgb = [242, 243, 244];
+          px.set([...rgb, 255], 4 * (w * y + x));
+        }
+      }
+      const det = autoDetectReferenceQuad(px, w, h, 'A4_PAPER', 1.0);
+      expect(det).not.toBeNull();
+      const span = autoDetectPassageSpan(px, w, h, det!, 'A4_PAPER', 1.0);
+      expect(span).not.toBeNull();
+      expect(Math.abs(span!.spanCm - 92)).toBeLessThan(3.0);
+    }
+  });
 });

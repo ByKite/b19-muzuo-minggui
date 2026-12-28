@@ -131,6 +131,62 @@ function sampleRgbAvg(
   return [rgba[p]!, rgba[p + 1]!, rgba[p + 2]!];
 }
 
+/** Bilinearly interpolated RGB sample for unbiased sub-pixel edge localization. */
+function sampleRgbBilinear(
+  rgba: Uint8ClampedArray | Uint8Array,
+  width: number,
+  height: number,
+  x: number,
+  y: number,
+): [number, number, number] {
+  const fx = Math.max(0, Math.min(width - 1.001, x));
+  const fy = Math.max(0, Math.min(height - 1.001, y));
+  const x0 = Math.floor(fx);
+  const y0 = Math.floor(fy);
+  const x1 = Math.min(width - 1, x0 + 1);
+  const y1 = Math.min(height - 1, y0 + 1);
+  const wx = fx - x0;
+  const wy = fy - y0;
+  const w00 = (1 - wx) * (1 - wy);
+  const w10 = wx * (1 - wy);
+  const w01 = (1 - wx) * wy;
+  const w11 = wx * wy;
+  const p00 = 4 * (y0 * width + x0);
+  const p10 = 4 * (y0 * width + x1);
+  const p01 = 4 * (y1 * width + x0);
+  const p11 = 4 * (y1 * width + x1);
+  return [
+    rgba[p00]! * w00 + rgba[p10]! * w10 + rgba[p01]! * w01 + rgba[p11]! * w11,
+    rgba[p00 + 1]! * w00 + rgba[p10 + 1]! * w10 + rgba[p01 + 1]! * w01 + rgba[p11 + 1]! * w11,
+    rgba[p00 + 2]! * w00 + rgba[p10 + 2]! * w10 + rgba[p01 + 2]! * w01 + rgba[p11 + 2]! * w11,
+  ];
+}
+
+/** 4-connected morphological closing (dilate then erode): seals internal IC chips/print marks on cards. */
+function morphClose4(src: Uint8Array, dw: number, dh: number, yStart: number, yEnd: number): Uint8Array {
+  const dilated = new Uint8Array(dw * dh);
+  for (let y = yStart + 1; y < yEnd - 1; y++) {
+    const row = y * dw;
+    for (let x = 1; x < dw - 1; x++) {
+      const i = row + x;
+      if (src[i] || src[i - 1] || src[i + 1] || src[i - dw] || src[i + dw]) {
+        dilated[i] = 1;
+      }
+    }
+  }
+  const closed = new Uint8Array(dw * dh);
+  for (let y = yStart + 1; y < yEnd - 1; y++) {
+    const row = y * dw;
+    for (let x = 1; x < dw - 1; x++) {
+      const i = row + x;
+      if (dilated[i] && dilated[i - 1] && dilated[i + 1] && dilated[i - dw] && dilated[i + dw]) {
+        closed[i] = 1;
+      }
+    }
+  }
+  return closed;
+}
+
 function medianOf(values: number[]): number {
   if (values.length === 0) return 0;
   const s = [...values].sort((a, b) => a - b);
@@ -261,6 +317,13 @@ function refineQuadByGradient(
       const bx = pA[0] + ex * t;
       const by = pA[1] + ey * t;
 
+      // Local interior anchor strictly inside the initial edge: prevents jumping off white paper
+      // onto a nearby dark doormat/tile grout, or jumping off a colored card onto an internal IC chip,
+      // while staying naturally adaptive across half-shadowed sheets.
+      const anchorDepth = Math.max(2.5, Math.min(5.0, minEdge * 0.16));
+      const anc = sampleRgbBilinear(rgba, width, height, bx - nx * anchorDepth, by - ny * anchorDepth);
+      const ancLum = 0.299 * anc[0] + 0.587 * anc[1] + 0.114 * anc[2];
+
       let bestD = 0;
       let bestScore = -1;
       const scores = new Float32Array(2 * searchHalf + 1);
@@ -268,34 +331,50 @@ function refineQuadByGradient(
       for (let d = -searchHalf; d <= searchHalf; d++) {
         const px = bx + nx * d;
         const py = by + ny * d;
-        const in1 = sampleRgbAvg(rgba, width, height, px - nx * 1.5, py - ny * 1.5);
-        const in2 = sampleRgbAvg(rgba, width, height, px - nx * 3.0, py - ny * 3.0);
-        const out1 = sampleRgbAvg(rgba, width, height, px + nx * 1.5, py + ny * 1.5);
-        const out2 = sampleRgbAvg(rgba, width, height, px + nx * 3.0, py + ny * 3.0);
+        // Centered bilinear derivative (±1.0 px) eliminates the wide-box flat plateau that caused
+        // systematic 1–2 px inward shrinkage, paired with ±2.4 px region-step confirmation.
+        const in1 = sampleRgbBilinear(rgba, width, height, px - nx * 1.0, py - ny * 1.0);
+        const out1 = sampleRgbBilinear(rgba, width, height, px + nx * 1.0, py + ny * 1.0);
+        const in2 = sampleRgbBilinear(rgba, width, height, px - nx * 2.4, py - ny * 2.4);
+        const out2 = sampleRgbBilinear(rgba, width, height, px + nx * 2.4, py + ny * 2.4);
 
-        const iR = (in1[0] + in2[0]) * 0.5;
-        const iG = (in1[1] + in2[1]) * 0.5;
-        const iB = (in1[2] + in2[2]) * 0.5;
-        const oR = (out1[0] + out2[0]) * 0.5;
-        const oG = (out1[1] + out2[1]) * 0.5;
-        const oB = (out1[2] + out2[2]) * 0.5;
+        const in1Lum = 0.299 * in1[0] + 0.587 * in1[1] + 0.114 * in1[2];
+        const out1Lum = 0.299 * out1[0] + 0.587 * out1[1] + 0.114 * out1[2];
+        const in2Lum = 0.299 * in2[0] + 0.587 * in2[1] + 0.114 * in2[2];
+        const out2Lum = 0.299 * out2[0] + 0.587 * out2[1] + 0.114 * out2[2];
 
-        const iLum = 0.299 * iR + 0.587 * iG + 0.114 * iB;
-        const oLum = 0.299 * oR + 0.587 * oG + 0.114 * oB;
-        const rgbStep = Math.hypot(iR - oR, iG - oG, iB - oB);
+        const nearRgb = Math.hypot(in1[0] - out1[0], in1[1] - out1[1], in1[2] - out1[2]);
+        const midRgb = Math.hypot(in2[0] - out2[0], in2[1] - out2[1], in2[2] - out2[2]);
 
         let sc: number;
         if (refType === 'A4_PAPER') {
-          if (iLum < 72 || iLum < oLum - 12) {
+          const iLum = 0.5 * (in1Lum + in2Lum);
+          const oLum = 0.5 * (out1Lum + out2Lum);
+          // Reject outward jumps whose interior side (`in2`, 2.4 px inside) has already left the
+          // paper onto a light floor tile or sill (prevents teleporting onto black tile seams/doormats).
+          const leftPaper =
+            ancLum >= 115 &&
+            ((d > 1 &&
+              (in2Lum < ancLum - 22 ||
+                Math.hypot(in2[0] - anc[0], in2[1] - anc[1], in2[2] - anc[2]) > 38)) ||
+              (d > 2 && in1Lum < ancLum - 22));
+          if (leftPaper || iLum < 72 || iLum < oLum - 12) {
             sc = 0;
           } else {
-            sc = Math.max(0, iLum - oLum) + 0.45 * rgbStep;
+            const nearSc = Math.max(0, in1Lum - out1Lum) + 0.45 * nearRgb;
+            const midSc = Math.max(0, in2Lum - out2Lum) + 0.45 * midRgb;
+            sc = 0.65 * nearSc + 0.35 * midSc;
           }
         } else {
-          sc = rgbStep;
+          const ancDist = Math.hypot(in2[0] - anc[0], in2[1] - anc[1], in2[2] - anc[2]);
+          if (Math.abs(d) > 1 && ancDist > 68) {
+            sc = 0;
+          } else {
+            sc = 0.65 * nearRgb + 0.35 * midRgb;
+          }
         }
-        // Gentle proximity prior so we don't jump onto a distant parallel edge
-        const prox = 1 - 0.18 * (Math.abs(d) / Math.max(1, searchHalf));
+        // Light proximity prior so true sharp edges at ±1..2 px overcome coarse mask erosion
+        const prox = 1 - 0.08 * (Math.abs(d) / Math.max(1, searchHalf));
         const val = sc * prox;
         scores[d + searchHalf] = val;
         if (val > bestScore) {
@@ -318,7 +397,9 @@ function refineQuadByGradient(
             subD = bestD + delta;
           }
         }
-        samples.push({ x: bx + nx * subD, y: by + ny * subD, w: bestScore });
+        // Cap station weight so high-contrast dark tiles along half an edge never outweigh valid
+        // low-contrast light-tile stations on the other half by 6:1 during RANSAC/TLS line fitting.
+        samples.push({ x: bx + nx * subD, y: by + ny * subD, w: Math.min(60, bestScore) });
       }
     }
 
@@ -440,11 +521,14 @@ function verifyAndScoreQuad(
 
   const G = 7;
   const gridLum = new Float32Array(G * G);
+  const allLums: number[] = [];
+  const rimLums: number[] = [];
   let sumLum = 0, sumLum2 = 0, sumSat = 0;
+  let rimSatSum = 0;
   for (let gy = 0; gy < G; gy++) {
-    const v = 0.14 + (gy / (G - 1)) * 0.72;
+    const v = 0.10 + (gy / (G - 1)) * 0.80;
     for (let gx = 0; gx < G; gx++) {
-      const u = 0.14 + (gx / (G - 1)) * 0.72;
+      const u = 0.10 + (gx / (G - 1)) * 0.80;
       const denom = H[2]![0]! * u + H[2]![1]! * v + H[2]![2]!;
       if (Math.abs(denom) < 1e-8) return null;
       const px = (H[0]![0]! * u + H[0]![1]! * v + H[0]![2]!) / denom;
@@ -453,17 +537,33 @@ function verifyAndScoreQuad(
       const lum = 0.299 * r + 0.587 * g + 0.114 * b;
       const sat = Math.max(r, g, b) - Math.min(r, g, b);
       gridLum[gy * G + gx] = lum;
+      allLums.push(lum);
       sumLum += lum;
       sumLum2 += lum * lum;
       sumSat += sat;
+      if (gx === 0 || gx === G - 1 || gy === 0 || gy === G - 1) {
+        rimLums.push(lum);
+        rimSatSum += sat;
+      }
     }
   }
   const nGrid = G * G;
   const intLum = sumLum / nGrid;
   const intLumStd = Math.sqrt(Math.max(0, sumLum2 / nGrid - intLum * intLum));
   const intSat = sumSat / nGrid;
+  const sortedLums = [...allLums].sort((a, b) => a - b);
+  const intP75Lum = sortedLums[Math.floor(sortedLums.length * 0.75)] ?? intLum;
+  const rimP50Lum = medianOf(rimLums);
+  const rimSat = rimSatSum / Math.max(1, rimLums.length);
+  const rimMean = rimLums.reduce((s, v) => s + v, 0) / Math.max(1, rimLums.length);
+  const rimLumStd = Math.sqrt(
+    rimLums.reduce((s, v) => s + (v - rimMean) ** 2, 0) / Math.max(1, rimLums.length),
+  );
+  const rimBrightFrac =
+    rimLums.filter((v) => v >= Math.max(115, intP75Lum - 35)).length / Math.max(1, rimLums.length);
 
-  // Interior texture / busy-pattern check (rejects menus, posters, patterned rugs)
+  // Interior texture / busy-pattern check (rejects colorful posters & patterned rugs while allowing
+  // real printed A4 documents/invoices that have an achromatic white paper margin ring).
   let intDiffSum = 0;
   let intDiffN = 0;
   for (let gy = 0; gy < G; gy++) {
@@ -476,9 +576,19 @@ function verifyAndScoreQuad(
   const intTexture = intDiffSum / Math.max(1, intDiffN);
 
   if (refType === 'A4_PAPER') {
-    if (intLum < 85 || intSat > 58 || intLumStd > 52 || intTexture > 20) return null;
+    const blankOk = intLum >= 85 && intSat <= 58 && intLumStd <= 52 && intTexture <= 20;
+    const printedDocOk =
+      intP75Lum >= 125 &&
+      intSat <= 28 &&
+      rimSat <= 28 &&
+      rimP50Lum >= 120 &&
+      rimBrightFrac >= 0.72 &&
+      rimLumStd <= 58 &&
+      intLumStd <= 74 &&
+      intTexture <= 58;
+    if (!blankOk && !printedDocOk) return null;
   } else {
-    if (intLumStd > 58 || intTexture > 40) return null;
+    if (intLumStd > 64 || intTexture > 44) return null;
   }
 
   // 2. 4-Edge perpendicular sharp step verification + ramp-ratio glare rejection
@@ -514,6 +624,7 @@ function verifyAndScoreQuad(
     const rgbSamples: number[] = [];
     const satDropSamples: number[] = [];
     const wideRgbSamples: number[] = [];
+    const localSharpSamples: number[] = [];
     let eOutLum = 0;
     let eOutSat = 0;
     let eOutN = 0;
@@ -522,11 +633,11 @@ function verifyAndScoreQuad(
       const t = 0.08 + (k / 13) * 0.84;
       const px = x1 + ex * t;
       const py = y1 + ey * t;
-      const inA = sampleRgbAvg(rgba, width, height, px - nx * dNear, py - ny * dNear);
-      const inB = sampleRgbAvg(rgba, width, height, px - nx * dFar, py - ny * dFar);
-      const outA = sampleRgbAvg(rgba, width, height, px + nx * dNear, py + ny * dNear);
-      const outB = sampleRgbAvg(rgba, width, height, px + nx * dFar, py + ny * dFar);
-      const outW = sampleRgbAvg(rgba, width, height, px + nx * dWide, py + ny * dWide);
+      const inA = sampleRgbBilinear(rgba, width, height, px - nx * dNear, py - ny * dNear);
+      const inB = sampleRgbBilinear(rgba, width, height, px - nx * dFar, py - ny * dFar);
+      const outA = sampleRgbBilinear(rgba, width, height, px + nx * dNear, py + ny * dNear);
+      const outB = sampleRgbBilinear(rgba, width, height, px + nx * dFar, py + ny * dFar);
+      const outW = sampleRgbBilinear(rgba, width, height, px + nx * dWide, py + ny * dWide);
 
       const iR = (inA[0] + inB[0]) * 0.5;
       const iG = (inA[1] + inB[1]) * 0.5;
@@ -540,10 +651,13 @@ function verifyAndScoreQuad(
       const iS = Math.max(iR, iG, iB) - Math.min(iR, iG, iB);
       const oS = Math.max(oR, oG, oB) - Math.min(oR, oG, oB);
 
+      const nearStepRgb = Math.hypot(inA[0] - outA[0], inA[1] - outA[1], inA[2] - outA[2]);
+      const farStepRgb = Math.hypot(inB[0] - outB[0], inB[1] - outB[1], inB[2] - outB[2]);
       lumSamples.push(iL - oL);
       rgbSamples.push(Math.hypot(iR - oR, iG - oG, iB - oB));
       satDropSamples.push(oS - iS);
       wideRgbSamples.push(Math.hypot(iR - outW[0], iG - outW[1], iB - outW[2]));
+      localSharpSamples.push(farStepRgb > 8 ? nearStepRgb / farStepRgb : 1);
       eOutLum += oL;
       eOutSat += oS;
       eOutN++;
@@ -553,8 +667,12 @@ function verifyAndScoreQuad(
     const medRgb = medianOf(rgbSamples);
     const medSatDrop = medianOf(satDropSamples);
     const medWideRgb = medianOf(wideRgbSamples);
-    // Sharpness: real paper edge jumps right across dNear..dFar; soft Gaussian glare ramps slowly out to dWide
-    const sharpRatio = medWideRgb > 6 ? medRgb / medWideRgb : 1;
+    // Sharpness: real paper edge jumps cleanly across ±dNear (localSharp ≈ 1.0 even if a dark tile
+    // or mat sits dWide px away), whereas soft Gaussian glare ramps slowly across BOTH ±dNear..dFar
+    // and dWide (both wideSharp and localSharp stay low).
+    const wideSharp = medWideRgb > 6 ? medRgb / medWideRgb : 1;
+    const localSharp = medianOf(localSharpSamples);
+    const sharpRatio = medRgb >= 22 ? Math.max(wideSharp, localSharp * 0.85) : wideSharp;
 
     if (refType === 'A4_PAPER') {
       const passLum = medLum >= 10 && medRgb >= 18;
@@ -612,24 +730,34 @@ function verifyAndScoreQuad(
   if (r3d > (refType === 'A4_PAPER' ? 2.65 : 3.2)) return null;
 
   const targetRatio = refType === 'A4_PAPER' ? 29.7 / 21 : 8.56 / 5.4;
-  const ratioScore = Math.exp(-1.5 * Math.log(r3d / targetRatio) ** 2);
+  // Steep 3D aspect-ratio discrimination prevents 1:1 square floor tiles (r3d ≈ 1.0)
+  // from outscoring a true 1.414:1 A4 sheet on bright-tile or checkerboard floors.
+  const ratioScore = Math.exp(-9.5 * Math.log(r3d / targetRatio) ** 2);
 
-  // 4. Composite confidence score (picks true A4 sheet over random tiles/posters!)
+  // 4. Composite confidence score (picks true A4 sheet over square tiles/posters!)
+  // Smoothly saturate edge strength so black-and-white checkerboard tiles (contrast 150) cannot
+  // drown out a true white A4 paper sitting on light/mixed tiles (contrast 35–55), while preserving
+  // sensitivity to sharper sub-pixel edge alignment among candidates on the same sheet.
   const minEdgeRgb = Math.min(...edgeRgbSteps);
-  const edgeScore = (meanEdgeRgb + 0.6 * minEdgeRgb) * Math.min(1.2, 0.5 + 0.7 * medSharpRatio);
-  const flatScore = (1 / (1 + intLumStd / 20)) * (1 / (1 + intTexture / 12));
+  const edgeScore =
+    (Math.tanh(meanEdgeRgb / 80) + 0.55 * Math.tanh(minEdgeRgb / 48)) *
+    Math.min(1.2, 0.5 + 0.7 * medSharpRatio);
+  const flatScore =
+    (1 / (1 + Math.min(intLumStd, rimLumStd) / 22)) * (1 / (1 + Math.min(intTexture, 24) / 16));
   const whiteScore =
     refType === 'A4_PAPER'
-      ? (1 / (1 + intSat / 24)) * (1 + Math.max(0, meanEdgeLum) / 50)
+      ? (1 / (1 + intSat / 18)) *
+        (0.65 + 0.35 * Math.min(1, intP75Lum / 238)) *
+        (1 + 0.35 * Math.tanh(Math.max(0, meanEdgeLum) / 55))
       : 1;
   const centerPrior = 1 - Math.abs(qcx / width - 0.5) * 0.35;
-  const floorPrior = 0.6 + 0.65 * Math.min(1, qcy / height);
-  const areaScore = Math.pow(Math.min(area / imgArea, 0.08), 0.25);
+  const floorPrior = 0.55 + 0.75 * Math.min(1, qcy / height);
+  const areaScore = Math.pow(Math.min(area / imgArea, 0.032), 0.22);
 
   const score =
     edgeScore *
     flatScore *
-    (0.35 + 0.65 * ratioScore) *
+    (0.08 + 0.92 * ratioScore) *
     whiteScore *
     centerPrior *
     floorPrior *
@@ -741,10 +869,16 @@ export function detectReferenceQuadDeep(
 
   let acc = 0;
   let p75 = 175;
+  let p90 = 205;
+  let gotP75 = false;
   for (let i = 0; i < 256; i++) {
     acc += lumHist[i]!;
-    if (acc >= floorPixels * 0.75) {
+    if (!gotP75 && acc >= floorPixels * 0.75) {
       p75 = i;
+      gotP75 = true;
+    }
+    if (acc >= floorPixels * 0.90) {
+      p90 = i;
       break;
     }
   }
@@ -877,7 +1011,7 @@ export function detectReferenceQuadDeep(
       const bh = maxY - minY + 1;
       if (bw < 5 || bh < 4) continue;
       const fillRatio = count / (bw * bh);
-      if (fillRatio < (refType === 'A4_PAPER' ? 0.36 : 0.34)) continue;
+      if (fillRatio < (refType === 'A4_PAPER' ? 0.30 : 0.34)) continue;
       const aspect = Math.max(bw, bh) / Math.min(bw, bh);
       if (aspect > (refType === 'A4_PAPER' ? 3.8 : 5.4)) continue;
 
@@ -939,7 +1073,7 @@ export function detectReferenceQuadDeep(
         const chromaOk = lumJump >= -4 && satDrop >= 14 && ringContrast >= 26;
         if (!lumOk && !chromaOk) continue;
         if (compLum < 85 || compSat > 58 || (compSat > 36 && compSat > ringSat - 4)) continue;
-        if (lumStd > 52) continue;
+        if (lumStd > (compSat <= 32 && compLum >= 120 ? 68 : 52)) continue;
 
         const centerBias = 1 - Math.abs((minX + maxX) / (2 * dw) - 0.5) * 0.4;
         const lowerBias = 0.65 + 0.7 * ((minY + maxY) / (2 * dh));
@@ -986,10 +1120,12 @@ export function detectReferenceQuadDeep(
 
   if (refType === 'A4_PAPER') {
     const globalThresh = Math.max(135, Math.min(238, p75 + 16));
+    const peakWhiteThresh = Math.max(224, Math.min(244, p90 + 6));
     const maskStrong = new Uint8Array(dw * dh);
     const maskPercept = new Uint8Array(dw * dh);
     const maskFine = new Uint8Array(dw * dh);
     const maskGlobal = new Uint8Array(dw * dh);
+    const maskPeakWhite = new Uint8Array(dw * dh);
 
     for (let y = yStart; y < yEnd; y++) {
       for (let x = xMargin; x < dw - xMargin; x++) {
@@ -1018,10 +1154,16 @@ export function detectReferenceQuadDeep(
         if (lum >= globalThresh && sat <= 46) {
           maskGlobal[gi] = 1;
         }
+        // High-purity white channel isolates bright A4 paper from adjacent off-white / checkerboard tiles
+        if (lum >= peakWhiteThresh && sat <= 24) {
+          maskPeakWhite[gi] = 1;
+        }
       }
     }
 
     const maskOpened = morphOpen4(maskPercept, dw, dh, yStart, yEnd);
+    const maskPeakOpened = morphOpen4(maskPeakWhite, dw, dh, yStart, yEnd);
+    const maskDocClosed = morphClose4(maskStrong, dw, dh, yStart, yEnd);
 
     // 2-pass masked-background shadow healing: exclude Pass-1 foreground from local floor mean
     // so cast shadows cutting across a white A4 sheet don't create a moat inside the shadowed half.
@@ -1080,6 +1222,9 @@ export function detectReferenceQuadDeep(
     }
 
     collectFromMask(maskStrong, false);
+    collectFromMask(maskDocClosed, false);
+    collectFromMask(maskPeakWhite, false);
+    collectFromMask(maskPeakOpened, false);
     collectFromMask(maskOpened, false);
     collectFromMask(maskShadowHeal, false);
     collectFromMask(maskPercept, false);
@@ -1111,6 +1256,10 @@ export function detectReferenceQuadDeep(
         }
       }
     }
+    // Morphological closing seals internal IC chips/logos on small access cards so erosion
+    // never slices off one side of the card.
+    collectFromMask(morphClose4(maskLocalColor, dw, dh, yStart, yEnd), false);
+    collectFromMask(morphClose4(maskLocalHigh, dw, dh, yStart, yEnd), false);
     collectFromMask(morphOpen4(maskLocalColor, dw, dh, yStart, yEnd), false);
     collectFromMask(morphOpen4(maskLocalHigh, dw, dh, yStart, yEnd), false);
     collectFromMask(maskGlobalCard, false);
@@ -1151,7 +1300,8 @@ export function detectReferenceQuadDeep(
   }
 
   // Deduplicate near-identical candidates across generators (keep distinct overlapping hypotheses
-  // like shadow-healed full sheet vs lit-only half so Stage 2 physical verification decides)
+  // like shadow-healed full sheet vs lit-only half, and preserve peak-white candidates even on
+  // high-contrast checkerboard tile floors where many square tiles have higher coarse scores).
   candidates.sort((a, b) => b.score - a.score);
   const unique: CoarseCandidate[] = [];
   for (const cand of candidates) {
@@ -1165,10 +1315,17 @@ export function detectReferenceQuadDeep(
       const inter = (ix1 - ix0) * (iy1 - iy0);
       const a1 = (u.x1 - u.x0) * (u.y1 - u.y0);
       const a2 = (cand.x1 - cand.x0) * (cand.y1 - cand.y0);
-      return inter / Math.max(1, a1 + a2 - inter) > 0.85;
+      if (inter / Math.max(1, a1 + a2 - inter) <= 0.88) return false;
+      if (u.initQuad && cand.initQuad) {
+        const maxCornerDiff = Math.max(
+          ...u.initQuad.map((p, idx) => dist(p, cand.initQuad![idx]!)),
+        );
+        if (maxCornerDiff > 4.5) return false;
+      }
+      return true;
     });
     if (!dup) unique.push(cand);
-    if (unique.length >= 24) break;
+    if (unique.length >= 64) break;
   }
 
   // Stage 2 & 3: Full-res dual refinement + holistic physical verification & global best selection
@@ -1261,9 +1418,9 @@ export function detectPassageSpanDeep(
   if (yBotScan - yTopScan < height * 0.16) return null;
 
   const nY = 26;
-  const offNear = Math.max(3, Math.round(width * 0.008));
-  const offFar = Math.max(7, Math.round(width * 0.020));
-  const stepX = Math.max(2, Math.round(width / 180));
+  const offNear = Math.max(2, Math.round(width * 0.005));
+  const offFar = Math.max(5, Math.round(width * 0.014));
+  const stepX = Math.max(2, Math.round(width / 220));
 
   const edgeStepAt = (x: number, y: number) => {
     const l1 = sampleRgbAvg(rgba, width, height, x - offNear, y);
@@ -1278,9 +1435,12 @@ export function detectPassageSpanDeep(
     const rB = (r1[2] + r2[2]) * 0.5;
     const stepRgb = Math.hypot(rR - lR, rG - lG, rB - lB);
     const nearRgb = Math.hypot(r1[0] - l1[0], r1[1] - l1[1], r1[2] - l1[2]);
-    const eff = Math.min(stepRgb, nearRgb * 1.15);
+    const farRgb = Math.hypot(r2[0] - l2[0], r2[1] - l2[1], r2[2] - l2[2]);
+    // Require BOTH near and far bilateral region contrast so thin 1–3 px elevator center seams
+    // (where l2 and r2 share the exact same door panel color) can never trigger a false jamb peak.
+    const eff = Math.min(stepRgb, nearRgb * 1.15, farRgb * 1.25);
     const dLum = 0.299 * rR + 0.587 * rG + 0.114 * rB - (0.299 * lR + 0.587 * lG + 0.114 * lB);
-    return { eff, dLum };
+    return { eff, nearRgb, dLum };
   };
 
   const scoreRay = (x0: number, slope: number) => {
@@ -1293,9 +1453,11 @@ export function detectPassageSpanDeep(
       const x = x0 + slope * (y - yRef);
       if (x < offFar + 2 || x > width - offFar - 3) continue;
       valid++;
-      const { eff, dLum } = edgeStepAt(x, y);
-      if (eff >= 22) strongCount++;
-      sumStep += Math.min(120, eff);
+      const { eff, nearRgb, dLum } = edgeStepAt(x, y);
+      if (eff >= 20) strongCount++;
+      // Smooth soft saturation avoids flat 120-clamp plateaus that shifted peaks into dark casings
+      const peaked = 0.65 * eff + 0.35 * nearRgb;
+      sumStep += 140 * Math.tanh(peaked / 110);
       signedLum += dLum;
     }
     if (valid < nY * 0.7) {
@@ -1311,30 +1473,120 @@ export function detectPassageSpanDeep(
     };
   };
 
-  const findRayFootY = (x0: number, slope: number, baseMeanStep: number, baseSignedLum: number) => {
+  const findRayFootY = (
+    x0: number,
+    slope: number,
+    baseMeanStep: number,
+    baseSignedLum: number,
+    fine = false,
+  ) => {
     const sign = Math.sign(baseSignedLum) || 1;
-    const yMax = Math.min(height - 6, refMidY);
-    const thresh = Math.max(18, baseMeanStep * 0.42);
+    const yMax = Math.min(height - 6, refMidY + height * 0.04);
+    const thresh = Math.max(16, baseMeanStep * (fine ? 0.36 : 0.42));
+    const stepY = fine ? 1 : 2;
+    const dxFine = Math.max(2, Math.round(width * 0.0045));
     let lastStrongY = yBotScan;
     let missStreak = 0;
-    for (let y = yBotScan; y <= yMax; y += 2) {
+    for (let y = yBotScan; y <= yMax; y += stepY) {
       const x = x0 + slope * (y - yRef);
       if (x < offFar + 2 || x > width - offFar - 3) break;
-      const { eff, dLum } = edgeStepAt(x, y);
-      const samePolarity = Math.abs(baseSignedLum) < 15 || dLum * sign > 0;
+      let eff: number;
+      let dLum: number;
+      if (fine) {
+        const l1 = sampleRgbBilinear(rgba, width, height, x - dxFine, y);
+        const r1 = sampleRgbBilinear(rgba, width, height, x + dxFine, y);
+        eff = Math.hypot(r1[0] - l1[0], r1[1] - l1[1], r1[2] - l1[2]);
+        dLum =
+          0.299 * r1[0] + 0.587 * r1[1] + 0.114 * r1[2] -
+          (0.299 * l1[0] + 0.587 * l1[1] + 0.114 * l1[2]);
+      } else {
+        const s = edgeStepAt(x, y);
+        eff = s.eff;
+        dLum = s.dLum;
+      }
+      const samePolarity = Math.abs(baseSignedLum) < 14 || dLum * sign > 0;
       if (eff >= thresh && samePolarity) {
         lastStrongY = y;
         missStreak = 0;
       } else {
         missStreak++;
-        if (missStreak >= 3) break;
+        if (missStreak >= (fine ? 4 : 3)) break;
       }
     }
     return lastStrongY;
   };
 
-  const leftSlopes = [-0.02, 0.01, 0.04, 0.07, 0.10, 0.13, 0.16, 0.19, 0.22, 0.25];
-  const rightSlopes = [0.02, -0.01, -0.04, -0.07, -0.10, -0.13, -0.16, -0.19, -0.22, -0.25];
+  /** Sub-pixel refinement of a detected vertical jamb ray using centered bilinear gradient peaks + RANSAC TLS. */
+  const refineJambRay = (
+    x0Init: number,
+    slopeInit: number,
+    baseSignedLum: number,
+  ): { x0: number; slope: number } => {
+    const sign = Math.sign(baseSignedLum);
+    const searchR = Math.max(5, Math.round(width * 0.012));
+    const nSt = 24;
+    const pts: { x: number; y: number; w: number }[] = [];
+    for (let k = 0; k < nSt; k++) {
+      const y = yTopScan + (k / (nSt - 1)) * (yBotScan - yTopScan);
+      const xPred = x0Init + slopeInit * (y - yRef);
+      if (xPred < searchR + 4 || xPred > width - searchR - 5) continue;
+      let bestDx = 0;
+      let bestSc = -1;
+      const scArr = new Float32Array(2 * searchR + 1);
+      for (let dx = -searchR; dx <= searchR; dx++) {
+        const x = xPred + dx;
+        const l1 = sampleRgbBilinear(rgba, width, height, x - 1.2, y);
+        const r1 = sampleRgbBilinear(rgba, width, height, x + 1.2, y);
+        const l2 = sampleRgbBilinear(rgba, width, height, x - 3.0, y);
+        const r2 = sampleRgbBilinear(rgba, width, height, x + 3.0, y);
+        const dLum =
+          0.299 * (r1[0] + r2[0] - l1[0] - l2[0]) * 0.5 +
+          0.587 * (r1[1] + r2[1] - l1[1] - l2[1]) * 0.5 +
+          0.114 * (r1[2] + r2[2] - l1[2] - l2[2]) * 0.5;
+        if (Math.abs(baseSignedLum) >= 14 && dLum * sign <= 0) {
+          scArr[dx + searchR] = 0;
+          continue;
+        }
+        const gNear = Math.hypot(r1[0] - l1[0], r1[1] - l1[1], r1[2] - l1[2]);
+        const gMid = Math.hypot(r2[0] - l2[0], r2[1] - l2[1], r2[2] - l2[2]);
+        const val = (0.7 * gNear + 0.3 * gMid) * (1 - 0.08 * (Math.abs(dx) / searchR));
+        scArr[dx + searchR] = val;
+        if (val > bestSc) {
+          bestSc = val;
+          bestDx = dx;
+        }
+      }
+      if (bestSc >= 18) {
+        let subDx = bestDx;
+        const idx = bestDx + searchR;
+        if (idx > 0 && idx < scArr.length - 1) {
+          const sl = scArr[idx - 1]!;
+          const sc = scArr[idx]!;
+          const sr = scArr[idx + 1]!;
+          const denom = sl - 2 * sc + sr;
+          if (Math.abs(denom) > 1e-4) {
+            subDx = bestDx + Math.max(-0.5, Math.min(0.5, (0.5 * (sl - sr)) / denom));
+          }
+        }
+        pts.push({ x: xPred + subDx, y, w: bestSc });
+      }
+    }
+    const line = fitLineRansac(pts, 2.2);
+    if (!line || Math.abs(line[0]) < 0.5) return { x0: x0Init, slope: slopeInit };
+    // line: a*x + b*y + c = 0 => x(y) = -(b*y + c)/a = x0 + slope*(y - yRef)
+    const [a, b, c] = line;
+    const slope = -b / a;
+    const x0 = -(b * yRef + c) / a;
+    if (!Number.isFinite(slope) || !Number.isFinite(x0)) return { x0: x0Init, slope: slopeInit };
+    if (Math.abs(slope - slopeInit) > 0.08 || Math.abs(x0 - x0Init) > searchR + 2) {
+      return { x0: x0Init, slope: slopeInit };
+    }
+    return { x0, slope };
+  };
+
+  // Wider slope grid supports up to ±8° handheld camera roll and strong perspective convergence
+  const leftSlopes = [-0.08, -0.05, -0.02, 0.01, 0.04, 0.07, 0.10, 0.13, 0.16, 0.19, 0.22, 0.25, 0.28];
+  const rightSlopes = [0.08, 0.05, 0.02, -0.01, -0.04, -0.07, -0.10, -0.13, -0.16, -0.19, -0.22, -0.25, -0.28];
 
   interface Peak {
     readonly x: number;
@@ -1346,35 +1598,52 @@ export function detectPassageSpanDeep(
 
   const findPeaks = (xStart: number, xEnd: number, slopes: readonly number[]): Peak[] => {
     if (xEnd <= xStart) return [];
-    const profile: Peak[] = [];
+    // Track positive-polarity (dark->bright) and negative-polarity (bright->dark) profiles separately
+    // so the outer edge of a narrow 2–4 cm rubber gasket or black aluminum mullion never suppresses
+    // its opposite-polarity inner opening edge during NMS.
+    const posProf: Peak[] = [];
+    const negProf: Peak[] = [];
     for (let x = xStart; x <= xEnd; x += stepX) {
-      let best: Peak = { x, slope: 0, score: 0, meanStep: 0, signedLum: 0 };
+      let bestPos: Peak = { x, slope: 0, score: 0, meanStep: 0, signedLum: 0 };
+      let bestNeg: Peak = { x, slope: 0, score: 0, meanStep: 0, signedLum: 0 };
       for (const s of slopes) {
         const res = scoreRay(x, s);
-        if (res.score > best.score) {
-          best = { x, slope: s, score: res.score, meanStep: res.meanStep, signedLum: res.signedLum };
+        if (res.score <= 0) continue;
+        if (res.signedLum >= 0) {
+          if (res.score > bestPos.score) {
+            bestPos = { x, slope: s, score: res.score, meanStep: res.meanStep, signedLum: res.signedLum };
+          }
+        } else {
+          if (res.score > bestNeg.score) {
+            bestNeg = { x, slope: s, score: res.score, meanStep: res.meanStep, signedLum: res.signedLum };
+          }
         }
       }
-      profile.push(best);
+      posProf.push(bestPos);
+      negProf.push(bestNeg);
     }
-    const rad = Math.max(3, Math.round((width * 0.024) / stepX));
-    return profile.filter((p, i) => {
-      if (p.score < 22) return false;
-      for (let j = Math.max(0, i - rad); j <= Math.min(profile.length - 1, i + rad); j++) {
-        if (profile[j]!.score > p.score) return false;
-      }
-      return true;
-    });
+    const rad = Math.max(3, Math.round((width * 0.020) / stepX));
+    const nms = (profile: Peak[]) =>
+      profile.filter((p, i) => {
+        if (p.score < 20) return false;
+        for (let j = Math.max(0, i - rad); j <= Math.min(profile.length - 1, i + rad); j++) {
+          if (profile[j]!.score > p.score) return false;
+          if (profile[j]!.score === p.score && j < i) return false;
+        }
+        return true;
+      });
+    return [...nms(posProf), ...nms(negProf)];
   };
 
+  // Anchor search ranges to the floor reference quad (not fixed 0.48/0.52) so yawed doorways pass
   const leftPeaks = findPeaks(
-    Math.round(width * 0.06),
-    Math.round(Math.min(width * 0.48, refMinX + width * 0.04)),
+    Math.round(width * 0.03),
+    Math.round(Math.min(width * 0.78, refMinX + width * 0.05)),
     leftSlopes,
   );
   const rightPeaks = findPeaks(
-    Math.round(Math.max(width * 0.52, refMaxX - width * 0.04)),
-    Math.round(width * 0.94),
+    Math.round(Math.max(width * 0.22, refMaxX - width * 0.05)),
+    Math.round(width * 0.97),
     rightSlopes,
   );
 
@@ -1383,7 +1652,8 @@ export function detectPassageSpanDeep(
     readonly R: Peak;
     readonly xL: number;
     readonly xR: number;
-    readonly yFoot: number;
+    readonly yFootL: number;
+    readonly yFootR: number;
     readonly cm: number;
     readonly pairScore: number;
   }
@@ -1391,31 +1661,43 @@ export function detectPassageSpanDeep(
   const validPairs: PairCand[] = [];
   for (const L of leftPeaks) {
     for (const R of rightPeaks) {
-      if (R.x - L.x < width * 0.25) continue;
-      if (Math.abs(L.slope + R.slope) > 0.14) continue;
-      const yFootL = findRayFootY(L.x, L.slope, L.meanStep, L.signedLum);
-      const yFootR = findRayFootY(R.x, R.slope, R.meanStep, R.signedLum);
-      const yFoot = Math.max(refTopY - height * 0.10, Math.min(refMidY, (yFootL + yFootR) / 2));
-      const xL = L.x + L.slope * (yFoot - yRef);
-      const xR = R.x + R.slope * (yFoot - yRef);
-      if (xL < width * 0.03 || xR > width * 0.97 || xR - xL < width * 0.22) continue;
+      if (R.x - L.x < width * 0.24) continue;
+      // Vertical doorway jambs converge downward (L.slope >= R.slope) even under camera roll
+      if (L.slope - R.slope < -0.03) continue;
+      if (Math.abs(L.slope + R.slope) > 0.30) continue;
+
+      const rawYL = findRayFootY(L.x, L.slope, L.meanStep, L.signedLum, false);
+      const rawYR = findRayFootY(R.x, R.slope, R.meanStep, R.signedLum, false);
+      const yMinClamp = refTopY - height * 0.12;
+      const yMaxClamp = refMidY + height * 0.04;
+      let yFootL = Math.max(yMinClamp, Math.min(yMaxClamp, rawYL));
+      let yFootR = Math.max(yMinClamp, Math.min(yMaxClamp, rawYR));
+      if (Math.abs(yFootL - yFootR) > height * 0.12) {
+        const mid = (yFootL + yFootR) / 2;
+        yFootL = mid;
+        yFootR = mid;
+      }
+      const xL = L.x + L.slope * (yFootL - yRef);
+      const xR = R.x + R.slope * (yFootR - yRef);
+      if (xL < width * 0.02 || xR > width * 0.98 || xR - xL < width * 0.20) continue;
 
       const cm = measureSpanCm([
-        [xL, yFoot],
-        [xR, yFoot],
+        [xL, yFootL],
+        [xR, yFootR],
       ]);
       if (cm === null || cm < 55 || cm > 185) continue;
 
-      const oppositePolarity = L.signedLum * R.signedLum < -100;
+      const oppositePolarity = L.signedLum * R.signedLum < -80;
       const polarityBonus = oppositePolarity ? 1.55 : 0.85;
-      const tiltSym = 1 / (1 + Math.abs(L.slope + R.slope) * 8);
-      const centerSym = 1 - Math.abs((xL + xR) / (2 * width) - 0.5) * 0.55;
+      const tiltSym = 1 / (1 + Math.abs(L.slope + R.slope) * 4.5);
+      const centerSym = 1 - Math.abs((xL + xR) / (2 * width) - 0.5) * 0.35;
       validPairs.push({
         L,
         R,
         xL,
         xR,
-        yFoot,
+        yFootL,
+        yFootR,
         cm,
         pairScore: Math.sqrt(L.score * R.score) * polarityBonus * tiltSym * centerSym,
       });
@@ -1425,23 +1707,71 @@ export function detectPassageSpanDeep(
 
   validPairs.sort((a, b) => b.pairScore - a.pairScore);
   let chosen = validPairs[0]!;
-  // Prefer strictly inner opposite-polarity jamb pair over outer casing trim when both are strong
+  // Prefer strictly inner opposite-polarity jamb opening over outer casing trim.
+  // A solid doorframe casing creates an outer step and an inner step of opposite sign inset by
+  // 1.2%–12% of image width; even when a half-open door lowers contrast on one inner side, the
+  // opposite-sign nested pair is unambiguously the true clear inner opening.
   for (const p of validPairs) {
-    if (
+    const insetL = p.xL - chosen.xL;
+    const insetR = chosen.xR - p.xR;
+    const strictlyNarrower =
       p.xL >= chosen.xL - 6 &&
       p.xR <= chosen.xR + 6 &&
-      p.xR - p.xL < chosen.xR - chosen.xL - width * 0.02 &&
-      p.L.signedLum * p.R.signedLum < -100 &&
-      p.pairScore >= chosen.pairScore * 0.68
-    ) {
+      p.xR - p.xL < chosen.xR - chosen.xL - width * 0.012;
+    if (!strictlyNarrower || p.L.signedLum * p.R.signedLum >= -60) continue;
+
+    // Supports narrow 2 cm rubber elevator gaskets (0.6% W) up to wide 15 cm wooden casings (13% W)
+    const casingLikeL = insetL > width * 0.0055 && insetL < width * 0.13 && p.L.signedLum * chosen.L.signedLum < 0;
+    const casingLikeR = insetR > width * 0.0055 && insetR < width * 0.13 && p.R.signedLum * chosen.R.signedLum < 0;
+    const oppositeCasingPair =
+      (casingLikeL || Math.abs(insetL) <= width * 0.015) &&
+      (casingLikeR || Math.abs(insetR) <= width * 0.015) &&
+      (casingLikeL || casingLikeR);
+
+    const minRatio = oppositeCasingPair ? 0.32 : 0.68;
+    if (p.pairScore >= chosen.pairScore * minRatio) {
       chosen = p;
     }
   }
 
+  // Sub-pixel refinement of the winning left & right inner jamb rays + precise floor foot corners
+  const refL = refineJambRay(chosen.L.x, chosen.L.slope, chosen.L.signedLum);
+  const refR = refineJambRay(chosen.R.x, chosen.R.slope, chosen.R.signedLum);
+  const fineYL = findRayFootY(refL.x0, refL.slope, chosen.L.meanStep, chosen.L.signedLum, true);
+  const fineYR = findRayFootY(refR.x0, refR.slope, chosen.R.meanStep, chosen.R.signedLum, true);
+  let yL = Math.max(refTopY - height * 0.12, Math.min(refMidY + height * 0.04, fineYL));
+  let yR = Math.max(refTopY - height * 0.12, Math.min(refMidY + height * 0.04, fineYR));
+  if (Math.abs(yL - yR) > height * 0.12) {
+    const mid = (yL + yR) / 2;
+    yL = mid;
+    yR = mid;
+  }
+  const xL = refL.x0 + refL.slope * (yL - yRef);
+  const xR = refR.x0 + refR.slope * (yR - yRef);
+  const refinedCm =
+    xL >= width * 0.02 && xR <= width * 0.98 && xR - xL >= width * 0.20
+      ? measureSpanCm([
+          [xL, yL],
+          [xR, yR],
+        ])
+      : null;
+
+  if (refinedCm !== null && refinedCm >= 55 && refinedCm <= 185) {
+    return {
+      segment: [
+        [Math.round(xL * 10) / 10, Math.round(yL * 10) / 10],
+        [Math.round(xR * 10) / 10, Math.round(yR * 10) / 10],
+      ],
+      spanCm: refinedCm,
+      leftSlope: refL.slope,
+      rightSlope: refR.slope,
+    };
+  }
+
   return {
     segment: [
-      [Math.round(chosen.xL), Math.round(chosen.yFoot)],
-      [Math.round(chosen.xR), Math.round(chosen.yFoot)],
+      [Math.round(chosen.xL), Math.round(chosen.yFootL)],
+      [Math.round(chosen.xR), Math.round(chosen.yFootR)],
     ],
     spanCm: chosen.cm,
     leftSlope: chosen.L.slope,
