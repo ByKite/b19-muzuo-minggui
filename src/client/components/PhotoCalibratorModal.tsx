@@ -55,7 +55,7 @@ interface SceneCalibConfig {
   readonly labelZh: string;
   readonly floorSceneType: 'ELEVATOR_FLOOR' | 'CORRIDOR_CORNER';
   readonly primaryLabelZh: string;
-  readonly secondaryLabelZh: string;
+  readonly secondaryLabelZh: string | null;
   readonly descriptionZh: string;
 }
 
@@ -65,7 +65,7 @@ const SCENE_CALIB_CONFIGS: readonly SceneCalibConfig[] = [
     labelZh: '门洞与直通道',
     floorSceneType: 'ELEVATOR_FLOOR',
     primaryLabelZh: '最窄门洞宽',
-    secondaryLabelZh: '最窄门后进深',
+    secondaryLabelZh: null,
     descriptionZh: '平拍入户门或房门底部门槛',
   },
   {
@@ -170,6 +170,7 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
   const loupeCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const loadedImageRef = useRef<HTMLImageElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const autoAlignedUploadSeqRef = useRef<number>(-1);
 
   const zoomFactor = useMemo(() => {
     if (zoomPreset !== 'custom') {
@@ -190,11 +191,21 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
 
   // Keep sample photo synchronized with (targetScene, refType) when not viewing an uploaded photo
   useEffect(() => {
-    if (isCustomPhoto) return;
+    if (isCustomPhoto) {
+      if (!sceneCfg.secondaryLabelZh) {
+        setSecondarySeg(null);
+      } else if (!secondarySeg) {
+        setSecondarySeg([
+          [Math.round(imgSize.w * 0.5), Math.round(imgSize.h * 0.56)],
+          [Math.round(imgSize.w * 0.5), Math.round(imgSize.h * 0.36)],
+        ]);
+      }
+      return;
+    }
     setImageUrl(activeSample.assetUrl);
     setImgSize({ w: activeSample.imageWidthPx, h: activeSample.imageHeightPx });
     setPrimarySeg(activeSample.primarySegmentPx);
-    setSecondarySeg(activeSample.secondarySegmentPx);
+    setSecondarySeg(sceneCfg.secondaryLabelZh ? activeSample.secondarySegmentPx : null);
     setVerticalTopPx(activeSample.verticalTopPx ?? null);
     if (refType === 'NONE') {
       setRefCorners(null);
@@ -202,13 +213,15 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
     } else {
       setDetectInfo({ state: 'SCANNING', ms: null });
     }
-  }, [activeSample, isCustomPhoto, refType]);
+  }, [activeSample, isCustomPhoto, refType, sceneCfg.secondaryLabelZh]);
 
-  // Load image into offscreen canvas for pure local CV auto-detection
+  // Load image into normalized offscreen canvas (<= 1280px) for fast, WebView-safe local CV detection
   useEffect(() => {
     let cancelled = false;
     const img = new Image();
-    img.crossOrigin = 'anonymous';
+    if (!imageUrl.startsWith('data:') && !imageUrl.startsWith('blob:')) {
+      img.crossOrigin = 'anonymous';
+    }
     img.onload = () => {
       if (cancelled) return;
       loadedImageRef.current = img;
@@ -241,6 +254,7 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
     const canvas = offscreenCanvasRef.current;
     const ctx = canvas?.getContext('2d', { willReadFrequently: true });
     if (!canvas || !ctx || canvas.width <= 0 || canvas.height <= 0) return;
+    if (canvas.width !== imgSize.w || canvas.height !== imgSize.h) return;
 
     const t0 = performance.now();
     const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
@@ -250,6 +264,32 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
     if (detected) {
       setRefCorners(detected);
       setDetectInfo({ state: 'AUTO_OK', ms: elapsed });
+      // For newly uploaded photos, align the default measurement line to the detected object's floor depth
+      // so doorway/corridor width starts right at the threshold (minimizing perspective extrapolation error)
+      if (isCustomPhoto && autoAlignedUploadSeqRef.current !== imageLoadSeq) {
+        autoAlignedUploadSeqRef.current = imageLoadSeq;
+        const rcx = (detected[0][0] + detected[1][0] + detected[2][0] + detected[3][0]) / 4;
+        const rcy = (detected[0][1] + detected[1][1] + detected[2][1] + detected[3][1]) / 4;
+        const refW = Math.max(
+          Math.abs(detected[1][0] - detected[0][0]),
+          Math.abs(detected[2][0] - detected[3][0]),
+          canvas.width * 0.1,
+        );
+        const halfSpan = Math.min(canvas.width * 0.34, Math.max(canvas.width * 0.18, refW * 1.65));
+        const xLeft = Math.max(canvas.width * 0.12, rcx - halfSpan);
+        const xRight = Math.min(canvas.width * 0.88, rcx + halfSpan);
+        const lineY = Math.max(canvas.height * 0.32, Math.min(canvas.height * 0.9, rcy));
+        setPrimarySeg([
+          [Math.round(xLeft), Math.round(lineY)],
+          [Math.round(xRight), Math.round(lineY)],
+        ]);
+        if (sceneCfg.secondaryLabelZh) {
+          setSecondarySeg([
+            [Math.round(rcx), Math.round(lineY)],
+            [Math.round(rcx), Math.round(Math.max(canvas.height * 0.3, lineY - canvas.height * 0.14))],
+          ]);
+        }
+      }
     } else if (!isCustomPhoto && activeSample.defaultRefCornersPx) {
       setRefCorners(activeSample.defaultRefCornersPx);
       setDetectInfo({ state: 'AUTO_OK', ms: elapsed });
@@ -257,7 +297,7 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
       setRefCorners(null);
       setDetectInfo({ state: 'NOT_FOUND', ms: elapsed });
     }
-  }, [imageLoadSeq, refType, isCustomPhoto, activeSample]);
+  }, [imageLoadSeq, refType, isCustomPhoto, activeSample, imgSize.w, imgSize.h, sceneCfg.secondaryLabelZh]);
 
   // 4× Loupe when adjusting measurement endpoints on uploaded photos
   useEffect(() => {
@@ -330,10 +370,13 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
   // Only measurement line endpoints are draggable — ZERO reference corner dragging!
   const handlePointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
     const pt = clientToImagePx(e.clientX, e.clientY);
-    if (!pt) return;
+    const svg = svgRef.current;
+    if (!pt || !svg) return;
     setCursorPx(pt);
 
-    const hitRadius = e.pointerType === 'touch' ? 42 : 26;
+    const rect = svg.getBoundingClientRect();
+    const pxPerCss = rect.width > 0 ? imgSize.w / rect.width : 1;
+    const hitRadius = (e.pointerType === 'touch' ? 30 : 18) * pxPerCss;
     const hitDist = (a: Point2D, b: Point2D) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
     for (let i = 0; i < 2; i++) {
@@ -378,31 +421,53 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
   const handleUploadCustomPhoto = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result !== 'string') return;
-      const probe = new Image();
-      probe.onload = () => {
-        const w = probe.naturalWidth || 960;
-        const h = probe.naturalHeight || 1280;
-        setIsCustomPhoto(true);
-        setImageUrl(reader.result as string);
-        setImgSize({ w, h });
-        setRefCorners(null);
-        setPrimarySeg([
-          [Math.round(w * 0.2), Math.round(h * 0.58)],
-          [Math.round(w * 0.8), Math.round(h * 0.58)],
-        ]);
-        setSecondarySeg([
-          [Math.round(w * 0.5), Math.round(h * 0.58)],
-          [Math.round(w * 0.5), Math.round(h * 0.36)],
-        ]);
-        setVerticalTopPx(null);
-        setDetectInfo({ state: refType === 'NONE' ? 'NO_REF' : 'SCANNING', ms: null });
-      };
-      probe.src = reader.result;
+    const objUrl = URL.createObjectURL(file);
+    const probe = new Image();
+    probe.onload = () => {
+      const natW = probe.naturalWidth || 960;
+      const natH = probe.naturalHeight || 1280;
+      // Downscale high-MP phone photos (12MP–50MP) to <= 1280px max edge so mobile WebView canvas never overflows
+      const maxDim = 1280;
+      const ratio = Math.min(1, maxDim / Math.max(natW, natH));
+      const w = Math.max(120, Math.round(natW * ratio));
+      const h = Math.max(120, Math.round(natH * ratio));
+      const normCanvas = document.createElement('canvas');
+      normCanvas.width = w;
+      normCanvas.height = h;
+      const nctx = normCanvas.getContext('2d', { willReadFrequently: true });
+      let finalUrl = objUrl;
+      if (nctx) {
+        nctx.drawImage(probe, 0, 0, w, h);
+        try {
+          finalUrl = normCanvas.toDataURL('image/jpeg', 0.92);
+          URL.revokeObjectURL(objUrl);
+        } catch {
+          // Keep object URL if toDataURL fails
+        }
+      }
+      setIsCustomPhoto(true);
+      setImageUrl(finalUrl);
+      setImgSize({ w, h });
+      setRefCorners(null);
+      setPrimarySeg([
+        [Math.round(w * 0.24), Math.round(h * 0.56)],
+        [Math.round(w * 0.76), Math.round(h * 0.56)],
+      ]);
+      setSecondarySeg(
+        sceneCfg.secondaryLabelZh
+          ? [
+              [Math.round(w * 0.5), Math.round(h * 0.56)],
+              [Math.round(w * 0.5), Math.round(h * 0.36)],
+            ]
+          : null,
+      );
+      setVerticalTopPx(null);
+      setDetectInfo({ state: refType === 'NONE' ? 'NO_REF' : 'SCANNING', ms: null });
     };
-    reader.readAsDataURL(file);
+    probe.onerror = () => {
+      URL.revokeObjectURL(objUrl);
+    };
+    probe.src = objUrl;
     e.target.value = '';
   };
 
@@ -413,6 +478,11 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
   const isCalibrated = calibration.status === 'CALIBRATED' && calibration.primarySpanCm !== null;
   const isCoarseNoRef =
     calibration.status === 'ESTIMATED_NO_REF' && calibration.primarySpanCm !== null;
+  const isDetectedHighError =
+    !isCalibrated &&
+    detectInfo.state === 'AUTO_OK' &&
+    calibration.status === 'REJECTED_TOO_SMALL' &&
+    calibration.primarySpanCm !== null;
   const canApply = isCalibrated || isCoarseNoRef;
   const fullLintelVisible =
     isCalibrated &&
@@ -426,12 +496,18 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
         ? '标准门禁卡'
         : '无参照物';
 
+  const uiScale = Math.max(0.55, Math.min(imgSize.w, imgSize.h) / 960);
+
   const refCenter = useMemo(() => {
     if (!refCorners) return null;
     const cx = (refCorners[0][0] + refCorners[1][0] + refCorners[2][0] + refCorners[3][0]) / 4;
     const maxY = Math.max(refCorners[0][1], refCorners[1][1], refCorners[2][1], refCorners[3][1]);
-    return [Math.max(150, Math.min(imgSize.w - 150, cx)), Math.min(imgSize.h - 24, maxY + 34)] as const;
-  }, [refCorners, imgSize.w, imgSize.h]);
+    const halfW = 144 * uiScale;
+    return [
+      Math.max(halfW + 10 * uiScale, Math.min(imgSize.w - halfW - 10 * uiScale, cx)),
+      Math.min(imgSize.h - 24 * uiScale, maxY + 34 * uiScale),
+    ] as const;
+  }, [refCorners, imgSize.w, imgSize.h, uiScale]);
 
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
@@ -533,24 +609,24 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
                           points={refCorners.map((p) => `${p[0]},${p[1]}`).join(' ')}
                           fill="rgba(35, 83, 58, 0.24)"
                           stroke="#22C55E"
-                          strokeWidth="6"
+                          strokeWidth={6 * uiScale}
                         />
                         {refCenter && (
                           <g>
                             <rect
-                              x={refCenter[0] - 132}
-                              y={refCenter[1] - 26}
-                              width="264"
-                              height="42"
-                              rx="8"
+                              x={refCenter[0] - 132 * uiScale}
+                              y={refCenter[1] - 26 * uiScale}
+                              width={264 * uiScale}
+                              height={42 * uiScale}
+                              rx={8 * uiScale}
                               fill="rgba(26, 46, 34, 0.94)"
                             />
                             <text
                               x={refCenter[0]}
-                              y={refCenter[1] + 4}
+                              y={refCenter[1] + 4 * uiScale}
                               textAnchor="middle"
                               fill="#ECFDF3"
-                              fontSize="24"
+                              fontSize={24 * uiScale}
                               fontFamily="var(--sans)"
                               fontWeight="600"
                             >
@@ -569,7 +645,7 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
                         x2={primarySeg[1][0]}
                         y2={primarySeg[1][1]}
                         stroke="#FFFDF7"
-                        strokeWidth="8"
+                        strokeWidth={8 * uiScale}
                       />
                       <line
                         x1={primarySeg[0][0]}
@@ -577,35 +653,47 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
                         x2={primarySeg[1][0]}
                         y2={primarySeg[1][1]}
                         stroke={isCoarseNoRef ? '#B07219' : '#7C5D43'}
-                        strokeWidth="5"
-                        strokeDasharray={isCoarseNoRef ? '14 8' : undefined}
+                        strokeWidth={5 * uiScale}
+                        strokeDasharray={isCoarseNoRef ? `${14 * uiScale} ${8 * uiScale}` : undefined}
                       />
                       {primarySeg.map((pt, idx) => (
                         <circle
                           key={idx}
                           cx={pt[0]}
                           cy={pt[1]}
-                          r="15"
+                          r={16 * uiScale}
                           fill="#1F2A22"
                           stroke="#FFFDF7"
-                          strokeWidth="4"
+                          strokeWidth={4 * uiScale}
                           className="cursor-grab active:cursor-grabbing"
                         />
                       ))}
                       <rect
-                        x={Math.max(12, Math.min(imgSize.w - 284, (primarySeg[0][0] + primarySeg[1][0]) / 2 - 136))}
-                        y={(primarySeg[0][1] + primarySeg[1][1]) / 2 - 54}
-                        width="272"
-                        height="42"
-                        rx="8"
+                        x={Math.max(
+                          12 * uiScale,
+                          Math.min(
+                            imgSize.w - 284 * uiScale,
+                            (primarySeg[0][0] + primarySeg[1][0]) / 2 - 136 * uiScale,
+                          ),
+                        )}
+                        y={(primarySeg[0][1] + primarySeg[1][1]) / 2 - 56 * uiScale}
+                        width={272 * uiScale}
+                        height={42 * uiScale}
+                        rx={8 * uiScale}
                         fill="#1F2A22"
                       />
                       <text
-                        x={Math.max(148, Math.min(imgSize.w - 148, (primarySeg[0][0] + primarySeg[1][0]) / 2))}
-                        y={(primarySeg[0][1] + primarySeg[1][1]) / 2 - 24}
+                        x={Math.max(
+                          148 * uiScale,
+                          Math.min(
+                            imgSize.w - 148 * uiScale,
+                            (primarySeg[0][0] + primarySeg[1][0]) / 2,
+                          ),
+                        )}
+                        y={(primarySeg[0][1] + primarySeg[1][1]) / 2 - 26 * uiScale}
                         textAnchor="middle"
                         fill="#FFFDF7"
-                        fontSize="24"
+                        fontSize={24 * uiScale}
                         fontFamily="var(--sans)"
                         fontWeight="600"
                       >
@@ -617,7 +705,7 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
                     </g>
 
                     {/* Secondary measurement line */}
-                    {secondarySeg && (
+                    {secondarySeg && sceneCfg.secondaryLabelZh && (
                       <g>
                         <line
                           x1={secondarySeg[0][0]}
@@ -625,7 +713,7 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
                           x2={secondarySeg[1][0]}
                           y2={secondarySeg[1][1]}
                           stroke="#FFFDF7"
-                          strokeWidth="7.5"
+                          strokeWidth={7.5 * uiScale}
                           opacity="0.75"
                         />
                         <line
@@ -634,35 +722,47 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
                           x2={secondarySeg[1][0]}
                           y2={secondarySeg[1][1]}
                           stroke="#9A5B13"
-                          strokeWidth="5"
-                          strokeDasharray="12 7"
+                          strokeWidth={5 * uiScale}
+                          strokeDasharray={`${12 * uiScale} ${7 * uiScale}`}
                         />
                         {secondarySeg.map((pt, idx) => (
                           <circle
                             key={idx}
                             cx={pt[0]}
                             cy={pt[1]}
-                            r="14"
+                            r={15 * uiScale}
                             fill="#9A5B13"
                             stroke="#FFFDF7"
-                            strokeWidth="4"
+                            strokeWidth={4 * uiScale}
                             className="cursor-grab active:cursor-grabbing"
                           />
                         ))}
                         <rect
-                          x={Math.max(12, Math.min(imgSize.w - 284, (secondarySeg[0][0] + secondarySeg[1][0]) / 2 - 136))}
-                          y={(secondarySeg[0][1] + secondarySeg[1][1]) / 2 - 52}
-                          width="272"
-                          height="42"
-                          rx="8"
+                          x={Math.max(
+                            12 * uiScale,
+                            Math.min(
+                              imgSize.w - 284 * uiScale,
+                              (secondarySeg[0][0] + secondarySeg[1][0]) / 2 - 136 * uiScale,
+                            ),
+                          )}
+                          y={(secondarySeg[0][1] + secondarySeg[1][1]) / 2 - 54 * uiScale}
+                          width={272 * uiScale}
+                          height={42 * uiScale}
+                          rx={8 * uiScale}
                           fill="#1F211C"
                         />
                         <text
-                          x={Math.max(148, Math.min(imgSize.w - 148, (secondarySeg[0][0] + secondarySeg[1][0]) / 2))}
-                          y={(secondarySeg[0][1] + secondarySeg[1][1]) / 2 - 22}
+                          x={Math.max(
+                            148 * uiScale,
+                            Math.min(
+                              imgSize.w - 148 * uiScale,
+                              (secondarySeg[0][0] + secondarySeg[1][0]) / 2,
+                            ),
+                          )}
+                          y={(secondarySeg[0][1] + secondarySeg[1][1]) / 2 - 24 * uiScale}
                           textAnchor="middle"
                           fill="#FFFDF7"
-                          fontSize="24"
+                          fontSize={24 * uiScale}
                           fontFamily="var(--sans)"
                           fontWeight="600"
                         >
@@ -839,7 +939,7 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
                         </span>
                       </div>
 
-                      {calibration.secondarySpanCm !== null && (
+                      {calibration.secondarySpanCm !== null && sceneCfg.secondaryLabelZh && (
                         <div className="flex items-baseline justify-between border-b border-[#CFE0D4] pb-1.5">
                           <span className="text-[12.5px] text-[#5C5E55]">
                             {sceneCfg.secondaryLabelZh}
@@ -879,7 +979,7 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
                         </span>
                       </div>
 
-                      {calibration.secondarySpanCm !== null && (
+                      {calibration.secondarySpanCm !== null && sceneCfg.secondaryLabelZh && (
                         <div className="flex items-baseline justify-between border-b border-[#E7D8BA] pb-1.5">
                           <span className="text-[12.5px] text-[#5C5E55]">
                             {sceneCfg.secondaryLabelZh}
@@ -894,6 +994,27 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
                         未放地面参照物，按手机视场粗估误差较大，结果仅供参考；如需精确验算，建议平放 A4 纸或门禁卡重拍。
                       </p>
                     </div>
+                  </div>
+                ) : isDetectedHighError ? (
+                  <div className="rounded-[var(--radius-card)] border border-[#D8C5A0] bg-[#FBF6EA] p-3.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <Badge tone="warn" className="font-semibold">
+                        已识别 {refLabelShort} · 当前误差偏大
+                      </Badge>
+                      <span className="font-mono-tech text-[11.5px] text-[#786545]">
+                        {calibration.primarySpanCm?.toFixed(1)} ± {calibration.primaryUncertaintyCm?.toFixed(1)} cm
+                      </span>
+                    </div>
+                    <p className="mt-2 mb-2.5 text-[12.5px] leading-snug text-[#5C4924]">
+                      测量线距离白纸所在地面较远导致外推误差偏大；请把测量线两端拉近白纸所在水平线，或靠近白纸重拍。
+                    </p>
+                    <Button
+                      variant="secondary"
+                      size="xs"
+                      onClick={() => setRefType('NONE')}
+                    >
+                      改用无参照粗估（仅供参考）
+                    </Button>
                   </div>
                 ) : (
                   <div className="rounded-[var(--radius-card)] border border-[#D8C5A0] bg-[#FBF6EA] p-3.5">

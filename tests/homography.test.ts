@@ -205,4 +205,35 @@ describe('全图自动识别、0.6× 广角与无参照粗估', () => {
     expect(autoDetectReferenceQuad(empty, w, h, 'A4_PAPER')).toBeNull();
     expect(autoDetectReferenceQuad(empty, w, h, 'ID1_ACCESS_CARD')).toBeNull();
   });
+
+  it('逆光偏暗木地板、暖黄室内光与远距小占比 A4 纸可稳健检出，同时拒绝柔和反光斑', () => {
+    const w = 480, h = 640;
+    // 1. Backlit dim warm-wood doorway photo: paper lum ~172 (well below old 202 floor!), area ~0.25%
+    const wood = new Uint8ClampedArray(w * h * 4);
+    const smallA4: Point2D[] = [[218, 395], [272, 392], [278, 422], [216, 426]];
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const inside = smallA4.every(([u, v], i) => {
+          const [s, t] = smallA4[(i + 1) % 4];
+          return (s - u) * (y - v) - (t - v) * (x - u) >= 0;
+        });
+        // Warm indoor lighting: paper slightly warm off-white (182, 174, 152), wood floor (136, 108, 78)
+        wood.set(inside ? [182, 174, 152, 255] : [136, 108, 78, 255], 4 * (w * y + x));
+      }
+    }
+    const detBacklit = autoDetectReferenceQuad(wood, w, h, 'A4_PAPER');
+    expect(detBacklit).not.toBeNull();
+    smallA4.forEach(([x, y], i) => expect(Math.hypot(detBacklit![i][0] - x, detBacklit![i][1] - y)).toBeLessThan(6));
+
+    // 2. Soft ceiling-light glare blob on empty grey floor (smooth Gaussian gradient, no sharp edges) -> must reject
+    const glare = new Uint8ClampedArray(w * h * 4);
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const r2 = ((x - 240) ** 2 + (y - 440) ** 2) / (42 * 42);
+        const boost = Math.round(45 * Math.exp(-r2));
+        glare.set([168 + boost, 166 + boost, 162 + boost, 255], 4 * (w * y + x));
+      }
+    }
+    expect(autoDetectReferenceQuad(glare, w, h, 'A4_PAPER')).toBeNull();
+  });
 });
