@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -345,6 +345,14 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
   const diamCm = isRound ? fmtCm(master.diameterMm ?? master.finished.lengthMm) : null;
   const dimSummaryText = diamCm ? `Φ${diamCm} × ${hCm} cm` : `${lCm} × ${wCm} × ${hCm} cm`;
 
+  const [visualMode, setVisualMode] = useState<'PHOTO' | 'BLUEPRINT'>('PHOTO');
+  const [photoLoadFailed, setPhotoLoadFailed] = useState(false);
+
+  useEffect(() => {
+    setVisualMode('PHOTO');
+    setPhotoLoadFailed(false);
+  }, [master.sku, master.heroImage]);
+
   const category: ProductCategory = master.category ?? 'TABLE';
   const isTableCategory = category === 'TABLE' || category === 'SIDE_TABLE';
   const isSplitCarton = master.detachableLegs && master.cartons.length > 1;
@@ -352,11 +360,13 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
     master.packagingStatus !== undefined && master.packagingStatus !== 'VERIFIED';
   const isTierMissing = Boolean(master.catalogAuditFlags?.some((f) => f.code === 'TIER-MISSING'));
   const hasDedicatedPhoto =
-    master.sourceSlide == null &&
-    !isPackagingUnverified &&
+    !photoLoadFailed &&
+    Boolean(master.heroImage) &&
     (master.sku === 'MY-DT-140' ||
       master.sku.startsWith('MY-CUST') ||
-      (Boolean(master.heroImage) && master.heroImage !== '/assets/table-140.webp'));
+      master.heroImage !== '/assets/table-140.webp');
+  const isCatalogPhoto = hasDedicatedPhoto && master.sourceSlide != null;
+  const showPhotoView = hasDedicatedPhoto && visualMode === 'PHOTO';
 
   const catalogBlockFlags = (master.catalogAuditFlags ?? []).filter((f) => f.severity === 'BLOCK');
   const catalogWarnFlags = (master.catalogAuditFlags ?? []).filter((f) => f.severity === 'WARN');
@@ -431,6 +441,7 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
   })();
 
   const isComplianceBlocked = !evaluation.publishAllowed;
+  const isRouteUnknown = fitSummary.status === 'UNKNOWN';
   const isRouteBlocked =
     fitSummary.status === 'BLOCKED' || fitSummary.status === 'REVIEW';
   const isRouteTight = fitSummary.status === 'TIGHT';
@@ -522,7 +533,7 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
     ? localCopy.ctaBlocked
     : evaluation.requiresZoneInquiry
       ? localCopy.ctaCheckZone
-      : isRouteBlocked
+      : isRouteBlocked || isRouteUnknown
         ? localCopy.ctaCheckFit
         : localCopy.ctaDirect(master.cartons.length, isSplitCarton, isPackagingUnverified);
 
@@ -532,7 +543,7 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
       onOpenOpsDelivery();
       return;
     }
-    if (isRouteBlocked) {
+    if (isRouteBlocked || isRouteUnknown) {
       onOpenFitCheck();
       return;
     }
@@ -689,13 +700,30 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
           {/* Left: Natural-Light Photograph or True-Scale Engineering Blueprint Plate */}
           <div className="lg:col-span-7">
             <figure className="m-0">
-              {hasDedicatedPhoto ? (
-                <div className="overflow-hidden rounded-[var(--radius-card)] border border-[#D6D0C3] bg-[#E8E3D8] shadow-[var(--shadow-xs)]">
+              {showPhotoView && !isCatalogPhoto ? (
+                <div className="relative overflow-hidden rounded-[var(--radius-card)] border border-[#D6D0C3] bg-[#E8E3D8] shadow-[var(--shadow-xs)]">
                   <img
                     src={master.heroImage}
                     alt={listing.title}
+                    onError={() => setPhotoLoadFailed(true)}
                     className="block h-[250px] w-full object-cover sm:h-[360px] lg:h-[430px]"
                   />
+                  <div className="absolute top-3 right-3 inline-flex rounded-full border border-[#D6D0C3]/90 bg-[#FFFDF7]/92 p-0.5 text-[11.5px] shadow-xs backdrop-blur-xs">
+                    <button
+                      type="button"
+                      onClick={() => setVisualMode('PHOTO')}
+                      className="cursor-pointer rounded-full bg-[#1F2A22] px-2.5 py-0.5 font-semibold text-[#FFFDF7]"
+                    >
+                      实拍图
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setVisualMode('BLUEPRINT')}
+                      className="cursor-pointer rounded-full px-2.5 py-0.5 font-medium text-[#4F5249] hover:text-[#1F211C]"
+                    >
+                      工程图签
+                    </button>
+                  </div>
                 </div>
               ) : (
                 <div className="overflow-hidden rounded-[var(--radius-card)] border border-[#D6D0C3] bg-[#FFFDF7] shadow-[var(--shadow-xs)]">
@@ -718,18 +746,61 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
                         </Badge>
                       )}
                     </div>
-                    <Badge tone={isPackagingUnverified ? 'warn' : 'neutral'}>
-                      {isPackagingUnverified ? '工程图签 · 包装待实测' : '工程图签 · 按实比例绘制'}
-                    </Badge>
+                    <div className="flex items-center gap-2">
+                      {hasDedicatedPhoto ? (
+                        <div className="inline-flex rounded-full border border-[#D6D0C3] bg-[#FFFDF7] p-0.5 text-[11.5px]">
+                          <button
+                            type="button"
+                            onClick={() => setVisualMode('PHOTO')}
+                            className={`cursor-pointer rounded-full px-2.5 py-0.5 transition-colors ${
+                              showPhotoView
+                                ? 'bg-[#1F2A22] font-semibold text-[#FFFDF7]'
+                                : 'font-medium text-[#5C5E55] hover:text-[#1F211C]'
+                            }`}
+                          >
+                            原册实拍
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setVisualMode('BLUEPRINT')}
+                            className={`cursor-pointer rounded-full px-2.5 py-0.5 transition-colors ${
+                              !showPhotoView
+                                ? 'bg-[#1F2A22] font-semibold text-[#FFFDF7]'
+                                : 'font-medium text-[#5C5E55] hover:text-[#1F211C]'
+                            }`}
+                          >
+                            工程图签
+                          </button>
+                        </div>
+                      ) : (
+                        <Badge tone={isPackagingUnverified ? 'warn' : 'neutral'}>
+                          {isPackagingUnverified ? '工程图签 · 包装待实测' : '工程图签 · 按实比例绘制'}
+                        </Badge>
+                      )}
+                    </div>
                   </div>
 
-                  <div className="px-4 py-5 sm:px-6">
-                    <SpecSheetPreviewSvg
-                      master={master}
-                      specImage={listing.specImage}
-                      heroMode
-                    />
-                  </div>
+                  {showPhotoView ? (
+                    <div className="relative flex h-[270px] items-center justify-center bg-[#FAF8F3] p-4 sm:h-[360px] lg:h-[400px]">
+                      <img
+                        src={master.heroImage}
+                        alt={`${master.designNameZh} 原册实拍图`}
+                        onError={() => setPhotoLoadFailed(true)}
+                        className="max-h-full max-w-full rounded-[4px] object-contain"
+                      />
+                      <span className="pointer-events-none absolute right-3 bottom-2.5 rounded border border-[#E5DFD2] bg-[#FFFDF7]/92 px-2 py-0.5 text-[11px] text-[#6B6B63]">
+                        沐野 2026-11 原册实拍 · 点右上角可切三视图
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="px-4 py-5 sm:px-6">
+                      <SpecSheetPreviewSvg
+                        master={master}
+                        specImage={listing.specImage}
+                        heroMode
+                      />
+                    </div>
+                  )}
 
                   <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E5DFD2] bg-[#FAF7F0] px-4 py-2.5 text-[12px] text-[#5C5E55]">
                     <div className="flex flex-wrap items-center gap-1.5">
@@ -1250,7 +1321,23 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
           widthClass="sm:max-w-[480px]"
         >
           <div className="space-y-4 text-[13px]">
-            {isRouteTight || isPackagingUnverified ? (
+            {isRouteUnknown || isRouteBlocked ? (
+              <div className="flex items-start gap-2.5 rounded-[var(--radius-lg)] border border-[#B8352B]/35 bg-[#FDF2F0] p-3.5 text-[#8A241C]">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#B8352B]" aria-hidden="true" />
+                <div>
+                  <div className="font-semibold">
+                    {isRouteUnknown
+                      ? '入户通道尺寸尚未补齐 · 请先完成实测核验'
+                      : `入户通道${fitSummary.status === 'BLOCKED' ? '存在阻断' : '需现场复核'}（${fitMarginBadge}）`}
+                  </div>
+                  <div className="mt-0.5 text-[12px] text-[#6E2620]">
+                    {isRouteUnknown
+                      ? '关键门洞、电梯或拐角净宽缺失，系统不生成“可通过”承诺，请前往入户测算补齐实测值。'
+                      : `最紧环节（${fitSummary.bottleneckLabelZh ?? '入户通道'}）当前不满足直接放行条件，请先复核净宽或调整搬运方案。`}
+                  </div>
+                </div>
+              </div>
+            ) : isRouteTight || isPackagingUnverified ? (
               <div className="flex items-start gap-2.5 rounded-[var(--radius-lg)] border border-[#9A5B13]/35 bg-[#FBF4E6] p-3.5 text-[#7A480E]">
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#9A5B13]" aria-hidden="true" />
                 <div>

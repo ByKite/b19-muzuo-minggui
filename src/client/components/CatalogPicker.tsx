@@ -307,8 +307,16 @@ export const CatalogPicker: React.FC<CatalogPickerProps> = ({
                           : 'border-[#E2DCCF] bg-[#FFFDF7] hover:border-[#7C5D43]'
                     }`}
                   >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
+                    <div className="flex items-start justify-between gap-2.5">
+                      {m.heroImage && m.heroImage !== '/assets/table-140.webp' && (
+                        <img
+                          src={m.heroImage}
+                          alt={m.designNameZh}
+                          loading="lazy"
+                          className="h-11 w-11 shrink-0 rounded-[var(--radius-sm)] border border-[#E5DFD2] bg-[#FAF8F3] object-contain p-0.5"
+                        />
+                      )}
+                      <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span className="font-serif-muye text-[13.5px] font-semibold text-[#1F211C]">
                             {m.designNameZh}

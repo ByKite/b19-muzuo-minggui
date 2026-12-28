@@ -294,4 +294,17 @@ describe('客户主档兼容与边界校验', () => {
       expect(r1.stages.L_CORRIDOR.marginCm).toBeCloseTo(r2.stages.L_CORRIDOR.marginCm!, 6);
     }
   });
+
+  it('导入 216 款全册与扁平 JSON 均透传真实实拍图路径，且不改动默认官方款图片', () => {
+    const initial = createInitialCatalog();
+    expect(initial.masters[0].heroImage).toBe('/assets/table-140.webp');
+    for (const sku of ['A-AZ-001', 'A-AZ-004', 'A-AZ-020', 'A-AZ-031', 'A-AY-001', 'A-APP-012']) {
+      expect(lookup(sku, full).heroImage).toBe(`/assets/muye/${sku}.webp`);
+      expect(lookup(sku, section).heroImage).toBe(`/assets/muye/${sku}.webp`);
+    }
+    const flat = importClientCatalog(read('b19_import_section_a_216.json'));
+    expect(flat.masters).toHaveLength(216);
+    expect(lookup('MUYE-A-AZ-004', flat).heroImage).toBe('/assets/muye/A-AZ-004.webp');
+    expect(lookup('MUYE-A-AY-001', flat).heroImage).toBe('/assets/muye/A-AY-001.webp');
+  });
 });

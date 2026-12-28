@@ -209,8 +209,10 @@ function nativeRow(r: Row, sku: string, name: string, category: ProductCategory)
   const tiers = strings(r.tiers);
   const muyeTier = tiers.find(t => t === '然' || t === '野') ?? '净';
   const slide = positive(r.slide_number);
+  const heroImage = str(r.hero_image) || str(r.heroImage) || str(r.photo_url) || str(r.image_url) || undefined;
   return {
     sku, category, designNameZh: name, designNameEn: str(r.name_en) || name,
+    ...(heroImage ? { heroImage } : {}),
     seriesNameZh: str(r.series_name_zh), muyeTier, naturalDisclosureRequired: muyeTier !== '净',
     sourceSlide: slide, sourcePrintedPage: str(r.printed_page) || null,
     isFeatured: r.is_featured === true || /^(★|1|true)$/i.test(str(r.is_featured)),
@@ -257,8 +259,10 @@ function flatRow(r: Row, sku: string, name: string, category: ProductCategory): 
     return { id, labelZh: str(box.labelZh) || `第 ${i + 1} 箱`, labelEn: `Carton ${id}`,
       partIds: Array.isArray(box.partIds) ? box.partIds : partIds, outerDimensions, weightKg: positive(box.weightKg) };
   });
+  const heroImage = str(r.heroImage) || str(r.hero_image) || str(r.photoUrl) || str(r.imageUrl) || undefined;
   return {
     ...fields, sku, category, muyeTier, designNameZh: name, designNameEn: str(r.designNameEn) || name,
+    ...(heroImage ? { heroImage } : {}),
     rawMaterialText: label || undefined, rawPriceText: fields.rawPriceText ?? (str(r.priceCn) || undefined),
     sourceSlide: fields.sourceSlide ?? positive(scene.match(/S(\d{3})/)?.[1]),
     finished, materials, cartons, spaceSceneZh: scene || undefined,

@@ -534,7 +534,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AZ-001.webp"
     },
     {
       "catalog_id": "A-AZ-002",
@@ -625,7 +626,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AZ-002.webp"
     },
     {
       "catalog_id": "A-AZ-003",
@@ -718,7 +720,8 @@
       },
       "quality_flags": [
         "MATERIAL_TRAILING_SEMICOLON"
-      ]
+      ],
+      "hero_image": "/assets/muye/A-AZ-003.webp"
     },
     {
       "catalog_id": "A-AZ-004",
@@ -851,7 +854,8 @@
       },
       "quality_flags": [
         "EN_MAT03_SPECIES_MISMATCH:Walnut_in_EN_name"
-      ]
+      ],
+      "hero_image": "/assets/muye/A-AZ-004.webp"
     },
     {
       "catalog_id": "A-AZ-005",
@@ -942,7 +946,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AZ-005.webp"
     },
     {
       "catalog_id": "A-AZ-006",
@@ -1033,7 +1038,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AZ-006.webp"
     },
     {
       "catalog_id": "A-AZ-007",
@@ -1124,7 +1130,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AZ-007.webp"
     },
     {
       "catalog_id": "A-AZ-008",
@@ -1215,7 +1222,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AZ-008.webp"
     },
     {
       "catalog_id": "A-AZ-009",
@@ -1308,7 +1316,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AZ-009.webp"
     },
     {
       "catalog_id": "A-AZ-010",
@@ -1412,7 +1421,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AZ-010.webp"
     },
     {
       "catalog_id": "A-AZ-011",
@@ -1503,7 +1513,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AZ-011.webp"
     },
     {
       "catalog_id": "A-AZ-012",
@@ -1597,7 +1608,8 @@
       "quality_flags": [
         "AMBIGUOUS_SOLID_WOOD_NO_SPECIES",
         "EN_DOUBLE_SPACE"
-      ]
+      ],
+      "hero_image": "/assets/muye/A-AZ-012.webp"
     },
     {
       "catalog_id": "A-AZ-013",
@@ -1688,7 +1700,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AZ-013.webp"
     },
     {
       "catalog_id": "A-AZ-014",
@@ -1779,7 +1792,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AZ-014.webp"
     },
     {
       "catalog_id": "A-AZ-015",
@@ -1870,7 +1884,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AZ-015.webp"
     },
     {
       "catalog_id": "A-AZ-016",
@@ -1961,7 +1976,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AZ-016.webp"
     },
     {
       "catalog_id": "A-AZ-017",
@@ -2052,7 +2068,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AZ-017.webp"
     },
     {
       "catalog_id": "A-AZ-018",
@@ -2143,7 +2160,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AZ-018.webp"
     },
     {
       "catalog_id": "A-AZ-019",
@@ -2234,7 +2252,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AZ-019.webp"
     },
     {
       "catalog_id": "A-AZ-020",
@@ -2325,7 +2344,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AZ-020.webp"
     },
     {
       "catalog_id": "A-AZ-021",
@@ -2416,7 +2436,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AZ-021.webp"
     },
     {
       "catalog_id": "A-AZ-022",
@@ -2522,7 +2543,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AZ-022.webp"
     },
     {
       "catalog_id": "A-AZ-023",
@@ -2615,7 +2637,8 @@
       },
       "quality_flags": [
         "MATERIAL_TYPO_PREFIX:l绿柄桑"
-      ]
+      ],
+      "hero_image": "/assets/muye/A-AZ-023.webp"
     },
     {
       "catalog_id": "A-AZ-024",
@@ -2706,7 +2729,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AZ-024.webp"
     },
     {
       "catalog_id": "A-AZ-025",
@@ -2797,7 +2821,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AZ-025.webp"
     },
     {
       "catalog_id": "A-AZ-026",
@@ -2890,7 +2915,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AZ-026.webp"
     },
     {
       "catalog_id": "A-AZ-027",
@@ -2996,7 +3022,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AZ-027.webp"
     },
     {
       "catalog_id": "A-AZ-028",
@@ -3087,7 +3114,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AZ-028.webp"
     },
     {
       "catalog_id": "A-AZ-029",
@@ -3178,7 +3206,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AZ-029.webp"
     },
     {
       "catalog_id": "A-AZ-030",
@@ -3269,7 +3298,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AZ-030.webp"
     },
     {
       "catalog_id": "A-AZ-031",
@@ -3360,7 +3390,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AZ-031.webp"
     },
     {
       "catalog_id": "A-AZ-032",
@@ -3467,7 +3498,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AZ-032.webp"
     },
     {
       "catalog_id": "A-AZ-033",
@@ -3558,7 +3590,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AZ-033.webp"
     },
     {
       "catalog_id": "A-AZ-034",
@@ -3662,7 +3695,8 @@
       },
       "quality_flags": [
         "EN_DOUBLE_SPACE"
-      ]
+      ],
+      "hero_image": "/assets/muye/A-AZ-034.webp"
     },
     {
       "catalog_id": "A-AY-001",
@@ -3757,7 +3791,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AY-001.webp"
     },
     {
       "catalog_id": "A-AY-002",
@@ -3852,7 +3887,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AY-002.webp"
     },
     {
       "catalog_id": "A-AY-003",
@@ -3949,7 +3985,8 @@
       },
       "quality_flags": [
         "AMBIGUOUS_SOLID_WOOD_NO_SPECIES"
-      ]
+      ],
+      "hero_image": "/assets/muye/A-AY-003.webp"
     },
     {
       "catalog_id": "A-AY-004",
@@ -4044,7 +4081,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AY-004.webp"
     },
     {
       "catalog_id": "A-AY-005",
@@ -4139,7 +4177,8 @@
       },
       "quality_flags": [
         "AMBIGUOUS_SOLID_WOOD_NO_SPECIES"
-      ]
+      ],
+      "hero_image": "/assets/muye/A-AY-005.webp"
     },
     {
       "catalog_id": "A-AY-006",
@@ -4234,7 +4273,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AY-006.webp"
     },
     {
       "catalog_id": "A-AY-007",
@@ -4327,7 +4367,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AY-007.webp"
     },
     {
       "catalog_id": "A-AY-008",
@@ -4420,7 +4461,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AY-008.webp"
     },
     {
       "catalog_id": "A-AY-009",
@@ -4515,7 +4557,8 @@
       },
       "quality_flags": [
         "AMBIGUOUS_SOLID_WOOD_NO_SPECIES"
-      ]
+      ],
+      "hero_image": "/assets/muye/A-AY-009.webp"
     },
     {
       "catalog_id": "A-AY-010",
@@ -4610,7 +4653,8 @@
       },
       "quality_flags": [
         "AMBIGUOUS_SOLID_WOOD_NO_SPECIES"
-      ]
+      ],
+      "hero_image": "/assets/muye/A-AY-010.webp"
     },
     {
       "catalog_id": "A-AY-011",
@@ -4705,7 +4749,8 @@
       },
       "quality_flags": [
         "AMBIGUOUS_SOLID_WOOD_NO_SPECIES"
-      ]
+      ],
+      "hero_image": "/assets/muye/A-AY-011.webp"
     },
     {
       "catalog_id": "A-AY-012",
@@ -4798,7 +4843,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AY-012.webp"
     },
     {
       "catalog_id": "A-AY-013",
@@ -4894,7 +4940,8 @@
       "quality_flags": [
         "AMBIGUOUS_SOLID_WOOD_NO_SPECIES",
         "EN_PINYIN_TYPO:Chuanmu"
-      ]
+      ],
+      "hero_image": "/assets/muye/A-AY-013.webp"
     },
     {
       "catalog_id": "A-AY-014",
@@ -4991,7 +5038,8 @@
         "AMBIGUOUS_SOLID_WOOD_NO_SPECIES",
         "EN_SPELLING_TYPO:Jone",
         "EN_DOUBLE_SPACE"
-      ]
+      ],
+      "hero_image": "/assets/muye/A-AY-014.webp"
     },
     {
       "catalog_id": "A-AY-015",
@@ -5086,7 +5134,8 @@
       },
       "quality_flags": [
         "AMBIGUOUS_SOLID_WOOD_NO_SPECIES"
-      ]
+      ],
+      "hero_image": "/assets/muye/A-AY-015.webp"
     },
     {
       "catalog_id": "A-AY-016",
@@ -5186,7 +5235,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AY-016.webp"
     },
     {
       "catalog_id": "A-AY-017",
@@ -5279,7 +5329,8 @@
       },
       "quality_flags": [
         "AMBIGUOUS_SOLID_WOOD_NO_SPECIES"
-      ]
+      ],
+      "hero_image": "/assets/muye/A-AY-017.webp"
     },
     {
       "catalog_id": "A-AY-018",
@@ -5370,7 +5421,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AY-018.webp"
     },
     {
       "catalog_id": "A-AY-019",
@@ -5465,7 +5517,8 @@
       },
       "quality_flags": [
         "AMBIGUOUS_SOLID_WOOD_NO_SPECIES"
-      ]
+      ],
+      "hero_image": "/assets/muye/A-AY-019.webp"
     },
     {
       "catalog_id": "A-AY-020",
@@ -5556,7 +5609,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AY-020.webp"
     },
     {
       "catalog_id": "A-AY-021",
@@ -5649,7 +5703,8 @@
       },
       "quality_flags": [
         "AMBIGUOUS_SOLID_WOOD_NO_SPECIES"
-      ]
+      ],
+      "hero_image": "/assets/muye/A-AY-021.webp"
     },
     {
       "catalog_id": "A-AY-022",
@@ -5742,7 +5797,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AY-022.webp"
     },
     {
       "catalog_id": "A-AY-023",
@@ -5835,7 +5891,8 @@
       },
       "quality_flags": [
         "MATERIAL_TYPO_PREFIX:t藤"
-      ]
+      ],
+      "hero_image": "/assets/muye/A-AY-023.webp"
     },
     {
       "catalog_id": "A-AY-024",
@@ -5926,7 +5983,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AY-024.webp"
     },
     {
       "catalog_id": "A-AY-025",
@@ -6017,7 +6075,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AY-025.webp"
     },
     {
       "catalog_id": "A-AY-026",
@@ -6110,7 +6169,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AY-026.webp"
     },
     {
       "catalog_id": "A-AY-027",
@@ -6207,7 +6267,8 @@
       },
       "quality_flags": [
         "AMBIGUOUS_SOLID_WOOD_NO_SPECIES"
-      ]
+      ],
+      "hero_image": "/assets/muye/A-AY-027.webp"
     },
     {
       "catalog_id": "A-AY-028",
@@ -6300,7 +6361,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AY-028.webp"
     },
     {
       "catalog_id": "A-AY-029",
@@ -6393,7 +6455,8 @@
       },
       "quality_flags": [
         "EN_DUPLICATE_NAME_ACROSS_SKUS"
-      ]
+      ],
+      "hero_image": "/assets/muye/A-AY-029.webp"
     },
     {
       "catalog_id": "A-AY-030",
@@ -6486,7 +6549,8 @@
       },
       "quality_flags": [
         "EN_DUPLICATE_NAME_ACROSS_SKUS"
-      ]
+      ],
+      "hero_image": "/assets/muye/A-AY-030.webp"
     },
     {
       "catalog_id": "A-AY-031",
@@ -6577,7 +6641,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AY-031.webp"
     },
     {
       "catalog_id": "A-AY-032",
@@ -6668,7 +6733,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AY-032.webp"
     },
     {
       "catalog_id": "A-AY-033",
@@ -6761,7 +6827,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AY-033.webp"
     },
     {
       "catalog_id": "A-AY-034",
@@ -6856,7 +6923,8 @@
       },
       "quality_flags": [
         "AMBIGUOUS_SOLID_WOOD_NO_SPECIES"
-      ]
+      ],
+      "hero_image": "/assets/muye/A-AY-034.webp"
     },
     {
       "catalog_id": "A-AY-035",
@@ -6949,7 +7017,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AY-035.webp"
     },
     {
       "catalog_id": "A-AD-001",
@@ -7042,7 +7111,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AD-001.webp"
     },
     {
       "catalog_id": "A-AD-002",
@@ -7133,7 +7203,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AD-002.webp"
     },
     {
       "catalog_id": "A-AD-003",
@@ -7250,7 +7321,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AD-003.webp"
     },
     {
       "catalog_id": "A-AD-004",
@@ -7354,7 +7426,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AD-004.webp"
     },
     {
       "catalog_id": "A-AD-005",
@@ -7458,7 +7531,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AD-005.webp"
     },
     {
       "catalog_id": "A-AD-006",
@@ -7549,7 +7623,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AD-006.webp"
     },
     {
       "catalog_id": "A-AD-007",
@@ -7640,7 +7715,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AD-007.webp"
     },
     {
       "catalog_id": "A-AD-008",
@@ -7731,7 +7807,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AD-008.webp"
     },
     {
       "catalog_id": "A-AD-009",
@@ -7822,7 +7899,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AD-009.webp"
     },
     {
       "catalog_id": "A-AD-010",
@@ -7915,7 +7993,8 @@
       },
       "quality_flags": [
         "AMBIGUOUS_SOLID_WOOD_NO_SPECIES"
-      ]
+      ],
+      "hero_image": "/assets/muye/A-AD-010.webp"
     },
     {
       "catalog_id": "A-AD-011",
@@ -8008,7 +8087,8 @@
       },
       "quality_flags": [
         "AMBIGUOUS_SOLID_WOOD_NO_SPECIES"
-      ]
+      ],
+      "hero_image": "/assets/muye/A-AD-011.webp"
     },
     {
       "catalog_id": "A-AD-012",
@@ -8103,7 +8183,8 @@
       },
       "quality_flags": [
         "AMBIGUOUS_SOLID_WOOD_NO_SPECIES"
-      ]
+      ],
+      "hero_image": "/assets/muye/A-AD-012.webp"
     },
     {
       "catalog_id": "A-AD-013",
@@ -8196,7 +8277,8 @@
       },
       "quality_flags": [
         "AMBIGUOUS_SOLID_WOOD_NO_SPECIES"
-      ]
+      ],
+      "hero_image": "/assets/muye/A-AD-013.webp"
     },
     {
       "catalog_id": "A-AD-014",
@@ -8289,7 +8371,8 @@
       },
       "quality_flags": [
         "AMBIGUOUS_SOLID_WOOD_NO_SPECIES"
-      ]
+      ],
+      "hero_image": "/assets/muye/A-AD-014.webp"
     },
     {
       "catalog_id": "A-AD-015",
@@ -8384,7 +8467,8 @@
       },
       "quality_flags": [
         "AMBIGUOUS_SOLID_WOOD_NO_SPECIES"
-      ]
+      ],
+      "hero_image": "/assets/muye/A-AD-015.webp"
     },
     {
       "catalog_id": "A-AD-016",
@@ -8478,7 +8562,8 @@
       "quality_flags": [
         "AMBIGUOUS_SOLID_WOOD_NO_SPECIES",
         "EN_DUPLICATE_NAME_ACROSS_SKUS"
-      ]
+      ],
+      "hero_image": "/assets/muye/A-AD-016.webp"
     },
     {
       "catalog_id": "A-AD-017",
@@ -8572,7 +8657,8 @@
       "quality_flags": [
         "AMBIGUOUS_SOLID_WOOD_NO_SPECIES",
         "EN_DUPLICATE_NAME_ACROSS_SKUS"
-      ]
+      ],
+      "hero_image": "/assets/muye/A-AD-017.webp"
     },
     {
       "catalog_id": "A-AJ-001",
@@ -8665,7 +8751,8 @@
       },
       "quality_flags": [
         "AMBIGUOUS_SOLID_WOOD_NO_SPECIES"
-      ]
+      ],
+      "hero_image": "/assets/muye/A-AJ-001.webp"
     },
     {
       "catalog_id": "A-AJ-002",
@@ -8758,7 +8845,8 @@
       },
       "quality_flags": [
         "AMBIGUOUS_SOLID_WOOD_NO_SPECIES"
-      ]
+      ],
+      "hero_image": "/assets/muye/A-AJ-002.webp"
     },
     {
       "catalog_id": "A-AJ-003",
@@ -8853,7 +8941,8 @@
       },
       "quality_flags": [
         "AMBIGUOUS_SOLID_WOOD_NO_SPECIES"
-      ]
+      ],
+      "hero_image": "/assets/muye/A-AJ-003.webp"
     },
     {
       "catalog_id": "A-AJ-004",
@@ -8944,7 +9033,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AJ-004.webp"
     },
     {
       "catalog_id": "A-AJ-005",
@@ -9037,7 +9127,8 @@
       },
       "quality_flags": [
         "AMBIGUOUS_SOLID_WOOD_NO_SPECIES"
-      ]
+      ],
+      "hero_image": "/assets/muye/A-AJ-005.webp"
     },
     {
       "catalog_id": "A-AJ-006",
@@ -9128,7 +9219,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AJ-006.webp"
     },
     {
       "catalog_id": "A-AJ-007",
@@ -9219,7 +9311,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AJ-007.webp"
     },
     {
       "catalog_id": "A-AJ-008",
@@ -9310,7 +9403,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AJ-008.webp"
     },
     {
       "catalog_id": "A-AJ-009",
@@ -9401,7 +9495,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AJ-009.webp"
     },
     {
       "catalog_id": "A-AJ-010",
@@ -9492,7 +9587,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AJ-010.webp"
     },
     {
       "catalog_id": "A-AJ-011",
@@ -9583,7 +9679,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AJ-011.webp"
     },
     {
       "catalog_id": "A-AJ-012",
@@ -9689,7 +9786,8 @@
       },
       "quality_flags": [
         "AMBIGUOUS_SOLID_WOOD_NO_SPECIES"
-      ]
+      ],
+      "hero_image": "/assets/muye/A-AJ-012.webp"
     },
     {
       "catalog_id": "A-AJ-013",
@@ -9779,7 +9877,8 @@
       "quality_flags": [
         "COLOR_MISSING",
         "AMBIGUOUS_SOLID_WOOD_NO_SPECIES"
-      ]
+      ],
+      "hero_image": "/assets/muye/A-AJ-013.webp"
     },
     {
       "catalog_id": "A-AJ-014",
@@ -9884,7 +9983,8 @@
       },
       "quality_flags": [
         "AMBIGUOUS_SOLID_WOOD_NO_SPECIES"
-      ]
+      ],
+      "hero_image": "/assets/muye/A-AJ-014.webp"
     },
     {
       "catalog_id": "A-AJ-015",
@@ -9977,7 +10077,8 @@
       },
       "quality_flags": [
         "AMBIGUOUS_SOLID_WOOD_NO_SPECIES"
-      ]
+      ],
+      "hero_image": "/assets/muye/A-AJ-015.webp"
     },
     {
       "catalog_id": "A-AJ-016",
@@ -10068,7 +10169,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AJ-016.webp"
     },
     {
       "catalog_id": "A-AS-001",
@@ -10172,7 +10274,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AS-001.webp"
     },
     {
       "catalog_id": "A-AS-002",
@@ -10265,7 +10368,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AS-002.webp"
     },
     {
       "catalog_id": "A-AS-003",
@@ -10358,7 +10462,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AS-003.webp"
     },
     {
       "catalog_id": "A-AS-004",
@@ -10453,7 +10558,8 @@
       },
       "quality_flags": [
         "DIM_MISSING_H_SUFFIX"
-      ]
+      ],
+      "hero_image": "/assets/muye/A-AS-004.webp"
     },
     {
       "catalog_id": "A-AS-005",
@@ -10546,7 +10652,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AS-005.webp"
     },
     {
       "catalog_id": "A-AS-006",
@@ -10639,7 +10746,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AS-006.webp"
     },
     {
       "catalog_id": "A-AS-007",
@@ -10730,7 +10838,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AS-007.webp"
     },
     {
       "catalog_id": "A-AS-008",
@@ -10823,7 +10932,8 @@
       },
       "quality_flags": [
         "AMBIGUOUS_SOLID_WOOD_NO_SPECIES"
-      ]
+      ],
+      "hero_image": "/assets/muye/A-AS-008.webp"
     },
     {
       "catalog_id": "A-AS-009",
@@ -10914,7 +11024,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AS-009.webp"
     },
     {
       "catalog_id": "A-AS-010",
@@ -11031,7 +11142,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AS-010.webp"
     },
     {
       "catalog_id": "A-AS-011",
@@ -11122,7 +11234,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AS-011.webp"
     },
     {
       "catalog_id": "A-AS-012",
@@ -11213,7 +11326,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AS-012.webp"
     },
     {
       "catalog_id": "A-AS-013",
@@ -11304,7 +11418,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AS-013.webp"
     },
     {
       "catalog_id": "A-AS-014",
@@ -11410,7 +11525,8 @@
       },
       "quality_flags": [
         "DIM_SUSPECTED_10X_UNIT_ERROR"
-      ]
+      ],
+      "hero_image": "/assets/muye/A-AS-014.webp"
     },
     {
       "catalog_id": "A-AS-015",
@@ -11487,7 +11603,8 @@
         "MATERIAL_LINE_MISSING",
         "EN_COPYPASTE_ERROR:LazySofa_labeled_TravellerSofa",
         "EN_DUPLICATE_NAME_ACROSS_SKUS"
-      ]
+      ],
+      "hero_image": "/assets/muye/A-AS-015.webp"
     },
     {
       "catalog_id": "A-AS-016",
@@ -11578,7 +11695,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AS-016.webp"
     },
     {
       "catalog_id": "A-AS-017",
@@ -11669,7 +11787,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AS-017.webp"
     },
     {
       "catalog_id": "A-AS-018",
@@ -11761,7 +11880,8 @@
       "quality_flags": [
         "MIXED_LEATHER_DISCLOSURE_REQUIRED",
         "EN_DUPLICATE_NAME_ACROSS_SKUS"
-      ]
+      ],
+      "hero_image": "/assets/muye/A-AS-018.webp"
     },
     {
       "catalog_id": "A-AC-001",
@@ -11865,7 +11985,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AC-001.webp"
     },
     {
       "catalog_id": "A-AC-002",
@@ -11969,7 +12090,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AC-002.webp"
     },
     {
       "catalog_id": "A-AC-003",
@@ -12086,7 +12208,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AC-003.webp"
     },
     {
       "catalog_id": "A-AC-004",
@@ -12190,7 +12313,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AC-004.webp"
     },
     {
       "catalog_id": "A-AC-005",
@@ -12294,7 +12418,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AC-005.webp"
     },
     {
       "catalog_id": "A-AC-006",
@@ -12398,7 +12523,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AC-006.webp"
     },
     {
       "catalog_id": "A-AC-007",
@@ -12504,7 +12630,8 @@
       },
       "quality_flags": [
         "AMBIGUOUS_SOLID_WOOD_NO_SPECIES"
-      ]
+      ],
+      "hero_image": "/assets/muye/A-AC-007.webp"
     },
     {
       "catalog_id": "A-AC-008",
@@ -12613,7 +12740,8 @@
         "EN_COPYPASTE_ERROR:BunkBed_labeled_TatamiBed",
         "DIM_COPYPASTE_SUSPECTED:BunkBed_height_27cm",
         "EN_DUPLICATE_NAME_ACROSS_SKUS"
-      ]
+      ],
+      "hero_image": "/assets/muye/A-AC-008.webp"
     },
     {
       "catalog_id": "A-AC-009",
@@ -12720,7 +12848,8 @@
       "quality_flags": [
         "AMBIGUOUS_SOLID_WOOD_NO_SPECIES",
         "EN_DUPLICATE_NAME_ACROSS_SKUS"
-      ]
+      ],
+      "hero_image": "/assets/muye/A-AC-009.webp"
     },
     {
       "catalog_id": "A-AC-010",
@@ -12844,7 +12973,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AC-010.webp"
     },
     {
       "catalog_id": "A-AG-001",
@@ -12935,7 +13065,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AG-001.webp"
     },
     {
       "catalog_id": "A-AG-002",
@@ -13026,7 +13157,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AG-002.webp"
     },
     {
       "catalog_id": "A-AG-003",
@@ -13117,7 +13249,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AG-003.webp"
     },
     {
       "catalog_id": "A-AG-004",
@@ -13208,7 +13341,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AG-004.webp"
     },
     {
       "catalog_id": "A-AG-005",
@@ -13299,7 +13433,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AG-005.webp"
     },
     {
       "catalog_id": "A-AG-006",
@@ -13390,7 +13525,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AG-006.webp"
     },
     {
       "catalog_id": "A-AG-007",
@@ -13481,7 +13617,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AG-007.webp"
     },
     {
       "catalog_id": "A-AG-008",
@@ -13572,7 +13709,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AG-008.webp"
     },
     {
       "catalog_id": "A-AG-009",
@@ -13663,7 +13801,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AG-009.webp"
     },
     {
       "catalog_id": "A-AG-010",
@@ -13756,7 +13895,8 @@
       },
       "quality_flags": [
         "MATERIAL_TRAILING_SEMICOLON"
-      ]
+      ],
+      "hero_image": "/assets/muye/A-AG-010.webp"
     },
     {
       "catalog_id": "A-AG-011",
@@ -13847,7 +13987,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AG-011.webp"
     },
     {
       "catalog_id": "A-AG-012",
@@ -13938,7 +14079,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AG-012.webp"
     },
     {
       "catalog_id": "A-AG-013",
@@ -14029,7 +14171,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AG-013.webp"
     },
     {
       "catalog_id": "A-AG-014",
@@ -14122,7 +14265,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AG-014.webp"
     },
     {
       "catalog_id": "A-AG-015",
@@ -14213,7 +14357,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AG-015.webp"
     },
     {
       "catalog_id": "A-AG-016",
@@ -14306,7 +14451,8 @@
       },
       "quality_flags": [
         "AMBIGUOUS_SOLID_WOOD_NO_SPECIES"
-      ]
+      ],
+      "hero_image": "/assets/muye/A-AG-016.webp"
     },
     {
       "catalog_id": "A-AG-017",
@@ -14397,7 +14543,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AG-017.webp"
     },
     {
       "catalog_id": "A-AG-018",
@@ -14488,7 +14635,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AG-018.webp"
     },
     {
       "catalog_id": "A-AG-019",
@@ -14581,7 +14729,8 @@
       },
       "quality_flags": [
         "EN_COPYPASTE_ERROR:EntryCabinet_labeled_RevivalFourDrawer"
-      ]
+      ],
+      "hero_image": "/assets/muye/A-AG-019.webp"
     },
     {
       "catalog_id": "A-AG-020",
@@ -14672,7 +14821,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AG-020.webp"
     },
     {
       "catalog_id": "A-AG-021",
@@ -14776,7 +14926,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AG-021.webp"
     },
     {
       "catalog_id": "A-AG-022",
@@ -14869,7 +15020,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AG-022.webp"
     },
     {
       "catalog_id": "A-AG-023",
@@ -14960,7 +15112,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AG-023.webp"
     },
     {
       "catalog_id": "A-AG-024",
@@ -15051,7 +15204,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AG-024.webp"
     },
     {
       "catalog_id": "A-AG-025",
@@ -15142,7 +15296,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AG-025.webp"
     },
     {
       "catalog_id": "A-AG-026",
@@ -15233,7 +15388,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AG-026.webp"
     },
     {
       "catalog_id": "A-AG-027",
@@ -15324,7 +15480,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AG-027.webp"
     },
     {
       "catalog_id": "A-AG-028",
@@ -15415,7 +15572,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AG-028.webp"
     },
     {
       "catalog_id": "A-AG-029",
@@ -15506,7 +15664,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AG-029.webp"
     },
     {
       "catalog_id": "A-AG-030",
@@ -15597,7 +15756,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AG-030.webp"
     },
     {
       "catalog_id": "A-AG-031",
@@ -15688,7 +15848,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AG-031.webp"
     },
     {
       "catalog_id": "A-AG-032",
@@ -15779,7 +15940,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AG-032.webp"
     },
     {
       "catalog_id": "A-AG-033",
@@ -15870,7 +16032,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AG-033.webp"
     },
     {
       "catalog_id": "A-AG-034",
@@ -15961,7 +16124,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AG-034.webp"
     },
     {
       "catalog_id": "A-AG-035",
@@ -16052,7 +16216,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AG-035.webp"
     },
     {
       "catalog_id": "A-AG-036",
@@ -16143,7 +16308,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AG-036.webp"
     },
     {
       "catalog_id": "A-AG-037",
@@ -16234,7 +16400,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AG-037.webp"
     },
     {
       "catalog_id": "A-AG-038",
@@ -16325,7 +16492,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AG-038.webp"
     },
     {
       "catalog_id": "A-AG-039",
@@ -16416,7 +16584,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AG-039.webp"
     },
     {
       "catalog_id": "A-AG-040",
@@ -16507,7 +16676,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AG-040.webp"
     },
     {
       "catalog_id": "A-AG-041",
@@ -16598,7 +16768,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AG-041.webp"
     },
     {
       "catalog_id": "A-AG-042",
@@ -16689,7 +16860,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AG-042.webp"
     },
     {
       "catalog_id": "A-AG-043",
@@ -16780,7 +16952,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AG-043.webp"
     },
     {
       "catalog_id": "A-AG-044",
@@ -16871,7 +17044,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AG-044.webp"
     },
     {
       "catalog_id": "A-AG-045",
@@ -16962,7 +17136,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AG-045.webp"
     },
     {
       "catalog_id": "A-AG-046",
@@ -17053,7 +17228,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AG-046.webp"
     },
     {
       "catalog_id": "A-AG-047",
@@ -17144,7 +17320,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AG-047.webp"
     },
     {
       "catalog_id": "A-AG-048",
@@ -17235,7 +17412,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AG-048.webp"
     },
     {
       "catalog_id": "A-AG-049",
@@ -17326,7 +17504,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AG-049.webp"
     },
     {
       "catalog_id": "A-AG-050",
@@ -17417,7 +17596,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AG-050.webp"
     },
     {
       "catalog_id": "A-AG-051",
@@ -17508,7 +17688,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AG-051.webp"
     },
     {
       "catalog_id": "A-AG-052",
@@ -17599,7 +17780,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AG-052.webp"
     },
     {
       "catalog_id": "A-AG-053",
@@ -17690,7 +17872,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AG-053.webp"
     },
     {
       "catalog_id": "A-AG-054",
@@ -17781,7 +17964,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AG-054.webp"
     },
     {
       "catalog_id": "A-AG-055",
@@ -17872,7 +18056,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AG-055.webp"
     },
     {
       "catalog_id": "A-AG-056",
@@ -17963,7 +18148,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AG-056.webp"
     },
     {
       "catalog_id": "A-AG-057",
@@ -18054,7 +18240,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AG-057.webp"
     },
     {
       "catalog_id": "A-AG-058",
@@ -18145,7 +18332,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AG-058.webp"
     },
     {
       "catalog_id": "A-AG-059",
@@ -18236,7 +18424,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AG-059.webp"
     },
     {
       "catalog_id": "A-AG-060",
@@ -18327,7 +18516,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AG-060.webp"
     },
     {
       "catalog_id": "A-AG-061",
@@ -18418,7 +18608,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AG-061.webp"
     },
     {
       "catalog_id": "A-AG-062",
@@ -18509,7 +18700,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AG-062.webp"
     },
     {
       "catalog_id": "A-AG-063",
@@ -18602,7 +18794,8 @@
       },
       "quality_flags": [
         "EN_DUPLICATE_NAME_ACROSS_SKUS"
-      ]
+      ],
+      "hero_image": "/assets/muye/A-AG-063.webp"
     },
     {
       "catalog_id": "A-AG-064",
@@ -18696,7 +18889,8 @@
       "quality_flags": [
         "EN_COPYPASTE_ERROR:DrawerCabinet_labeled_DropFrontShelf",
         "EN_DUPLICATE_NAME_ACROSS_SKUS"
-      ]
+      ],
+      "hero_image": "/assets/muye/A-AG-064.webp"
     },
     {
       "catalog_id": "A-AG-065",
@@ -18787,7 +18981,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AG-065.webp"
     },
     {
       "catalog_id": "A-AG-066",
@@ -18878,7 +19073,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AG-066.webp"
     },
     {
       "catalog_id": "A-AG-067",
@@ -18969,7 +19165,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AG-067.webp"
     },
     {
       "catalog_id": "A-AG-068",
@@ -19060,7 +19257,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AG-068.webp"
     },
     {
       "catalog_id": "A-AG-069",
@@ -19153,7 +19351,8 @@
       },
       "quality_flags": [
         "MATERIAL_TRAILING_SEMICOLON"
-      ]
+      ],
+      "hero_image": "/assets/muye/A-AG-069.webp"
     },
     {
       "catalog_id": "A-AG-070",
@@ -19244,7 +19443,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AG-070.webp"
     },
     {
       "catalog_id": "A-AG-071",
@@ -19338,7 +19538,8 @@
       "quality_flags": [
         "AMBIGUOUS_SOLID_WOOD_NO_SPECIES",
         "EN_DOUBLE_SPACE"
-      ]
+      ],
+      "hero_image": "/assets/muye/A-AG-071.webp"
     },
     {
       "catalog_id": "A-AG-072",
@@ -19429,7 +19630,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-AG-072.webp"
     },
     {
       "catalog_id": "A-APP-001",
@@ -19522,7 +19724,8 @@
       },
       "quality_flags": [
         "AMBIGUOUS_SOLID_WOOD_NO_SPECIES"
-      ]
+      ],
+      "hero_image": "/assets/muye/A-APP-001.webp"
     },
     {
       "catalog_id": "A-APP-002",
@@ -19615,7 +19818,8 @@
       },
       "quality_flags": [
         "AMBIGUOUS_SOLID_WOOD_NO_SPECIES"
-      ]
+      ],
+      "hero_image": "/assets/muye/A-APP-002.webp"
     },
     {
       "catalog_id": "A-APP-003",
@@ -19706,7 +19910,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-APP-003.webp"
     },
     {
       "catalog_id": "A-APP-004",
@@ -19797,7 +20002,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-APP-004.webp"
     },
     {
       "catalog_id": "A-APP-005",
@@ -19890,7 +20096,8 @@
       },
       "quality_flags": [
         "EN_DOUBLE_SPACE"
-      ]
+      ],
+      "hero_image": "/assets/muye/A-APP-005.webp"
     },
     {
       "catalog_id": "A-APP-006",
@@ -19981,7 +20188,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-APP-006.webp"
     },
     {
       "catalog_id": "A-APP-007",
@@ -20072,7 +20280,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-APP-007.webp"
     },
     {
       "catalog_id": "A-APP-008",
@@ -20165,7 +20374,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-APP-008.webp"
     },
     {
       "catalog_id": "A-APP-009",
@@ -20256,7 +20466,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-APP-009.webp"
     },
     {
       "catalog_id": "A-APP-010",
@@ -20347,7 +20558,8 @@
       },
       "quality_flags": [
         "MATERIAL_NAME_MISSING"
-      ]
+      ],
+      "hero_image": "/assets/muye/A-APP-010.webp"
     },
     {
       "catalog_id": "A-APP-011",
@@ -20440,7 +20652,8 @@
       },
       "quality_flags": [
         "AMBIGUOUS_SOLID_WOOD_NO_SPECIES"
-      ]
+      ],
+      "hero_image": "/assets/muye/A-APP-011.webp"
     },
     {
       "catalog_id": "A-APP-012",
@@ -20539,7 +20752,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-APP-012.webp"
     },
     {
       "catalog_id": "A-APP-013",
@@ -20630,7 +20844,8 @@
         "th_name": null,
         "ms_name": null
       },
-      "quality_flags": []
+      "quality_flags": [],
+      "hero_image": "/assets/muye/A-APP-013.webp"
     },
     {
       "catalog_id": "A-APP-014",
@@ -20813,7 +21028,8 @@
       },
       "quality_flags": [
         "AMBIGUOUS_SOLID_WOOD_NO_SPECIES"
-      ]
+      ],
+      "hero_image": "/assets/muye/A-APP-015.webp"
     }
   ],
   "section_b_doors_and_woodwork": [
