@@ -146,7 +146,7 @@ describe('Human handoff intent & multi-seat collaboration', () => {
         senderKind: 'SEAT',
         senderRole: 'LOGISTICS',
         channel: 'PUBLIC',
-        text: '物流陈工确认：清迈山区需凭具体邮编核实附加运费，核准后再下单，页面不提供包邮承诺。',
+        text: '物流确认：清迈山区需凭具体邮编核实附加运费，核准后再下单，页面不提供包邮承诺。',
       }),
     });
     expect(okReply.status).toBe(201);

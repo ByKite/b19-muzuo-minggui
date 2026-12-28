@@ -135,7 +135,7 @@ export const HumanHandoffModal: React.FC<HumanHandoffModalProps> = ({
       const label = SEAT_DIRECTORY[role].seatLabelZh;
       toast(
         action === 'JOIN'
-          ? `已拉入${label}（${SEAT_DIRECTORY[role].agentNameZh}）同席协助`
+          ? `已拉入${label}同席协助`
           : action === 'SET_PRIMARY'
             ? `已将主接待席位交接给${label}`
             : `${label}已退出当前协助`,
@@ -305,7 +305,7 @@ export const HumanHandoffModal: React.FC<HumanHandoffModalProps> = ({
                     </span>
                   </div>
                   <DialogPrimitive.Description id="handoff-dialog-desc" className="truncate text-[11.5px] text-[#5C5E55] sm:text-[12px]">
-                    售前、主创、物流、运营同席协作 · 对外回复自动过防伪与运费门禁
+                    客服、设计师、物流、运营同席协作 · 对外回复自动过防伪与运费门禁
                   </DialogPrimitive.Description>
                 </div>
               </div>
@@ -609,7 +609,7 @@ export const HumanHandoffModal: React.FC<HumanHandoffModalProps> = ({
                                   )}
                                 </div>
                                 <p className="mt-0.5 text-[11px] text-[#5C5E55]">
-                                  {prof.agentNameZh} · {prof.dutyZh}
+                                  {prof.dutyZh}
                                 </p>
                               </button>
                             </div>
@@ -746,11 +746,17 @@ export const HumanHandoffModal: React.FC<HumanHandoffModalProps> = ({
                           <div className="max-w-[90%] rounded-[var(--radius-lg)] border border-dashed border-[#9A5B13]/55 bg-[#FFF8EB] px-3.5 py-2.5 text-[12.5px] text-[#5E3A08]">
                             <div className="mb-1 flex flex-wrap items-center gap-1.5 text-[11px]">
                               <Lock className="h-3 w-3 text-[#9A5B13]" aria-hidden="true" />
-                              <span className="font-semibold">{msg.senderNameZh}</span>
-                              {roleProf && (
-                                <span className={`rounded border px-1.5 py-0 text-[10px] ${roleProf.badgeClass}`}>
-                                  {roleProf.shortLabelZh}
-                                </span>
+                              {roleProf ? (
+                                <>
+                                  <span className={`rounded border px-1.5 py-0 text-[10.5px] font-medium ${roleProf.badgeClass}`}>
+                                    {roleProf.seatLabelZh}
+                                  </span>
+                                  {msg.senderNameZh && msg.senderNameZh !== roleProf.seatLabelZh && (
+                                    <span className="font-semibold">{msg.senderNameZh}</span>
+                                  )}
+                                </>
+                              ) : (
+                                <span className="font-semibold">{msg.senderNameZh}</span>
                               )}
                               <span className="rounded bg-[#9A5B13]/14 px-1.5 py-0.5 text-[10px] font-medium text-[#9A5B13]">
                                 席间悄悄话 · 客户不可见
@@ -788,7 +794,9 @@ export const HumanHandoffModal: React.FC<HumanHandoffModalProps> = ({
                               <span className={`inline-block size-1.5 rounded-full ${roleProf.dotClass}`} />
                               {roleProf.seatLabelZh}
                             </span>
-                            <span className="font-medium text-[#1F211C]">{roleProf.agentNameZh}</span>
+                            {msg.senderNameZh && msg.senderNameZh !== roleProf.seatLabelZh && (
+                              <span className="font-medium text-[#1F211C]">{msg.senderNameZh}</span>
+                            )}
                             {msg.gateCheck?.passed && (
                               <span className="inline-flex items-center gap-0.5 text-[10.5px] text-[#23533A]">
                                 <ShieldCheck className="h-3 w-3" aria-hidden="true" />
@@ -872,7 +880,7 @@ export const HumanHandoffModal: React.FC<HumanHandoffModalProps> = ({
                         <div className="flex items-center gap-1.5">
                           <span className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 font-medium ${activeSeatProfile.badgeClass}`}>
                             <span className={`inline-block size-1.5 rounded-full ${activeSeatProfile.dotClass}`} />
-                            {activeSeatProfile.seatLabelZh} · {activeSeatProfile.agentNameZh}
+                            当前发言：{activeSeatProfile.seatLabelZh}
                           </span>
                         </div>
                         <div className="inline-flex rounded-[var(--radius-md)] border border-[#D6D0C3] bg-[#FFFDF7] p-0.5">

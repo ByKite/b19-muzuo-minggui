@@ -1008,10 +1008,10 @@ export function runConciergeLocal(rawQuestion: string, ctx: ConciergeQueryContex
 
   if (handoffRequest) {
     const roleLabel: Record<Role, string> = {
-      CS: '售前客服席',
-      DESIGNER: '商品主创席',
-      LOGISTICS: '物流核价席',
-      OPS: '电商运营席',
+      CS: '客服',
+      DESIGNER: '设计师',
+      LOGISTICS: '物流',
+      OPS: '运营',
     };
     const seatNames = handoffRequest.recommendedSeats.map((r) => roleLabel[r]).join(' + ');
     sections.push(

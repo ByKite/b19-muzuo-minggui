@@ -107,7 +107,7 @@ export function createHandoffSession(input: CreateHandoffSessionInput): HandoffS
       senderKind: 'SYSTEM',
       senderNameZh: '多席路由引擎',
       channel: 'SYSTEM',
-      text: `客户通过 ${input.source === 'FEISHU' ? '飞书群' : 'Web 展厅'} 发起转人工，已接入主接待【${SEAT_DIRECTORY[primarySeat].seatLabelZh} · ${SEAT_DIRECTORY[primarySeat].agentNameZh}】，推荐协同席位：${recommendedSeats.map((r) => SEAT_DIRECTORY[r].seatLabelZh).join(' / ')}。`,
+      text: `客户通过 ${input.source === 'FEISHU' ? '飞书群' : 'Web 展厅'} 发起转人工，已接入主接待【${SEAT_DIRECTORY[primarySeat].seatLabelZh}】，推荐协同席位：${recommendedSeats.map((r) => SEAT_DIRECTORY[r].seatLabelZh).join(' / ')}。`,
     },
   ];
 
@@ -202,13 +202,15 @@ export function updateHandoffSeat(
   let nextSeats = [...current.seats];
   let sysText = '';
 
+  const displaySeat = (label: string, name: string) => (name && name !== label ? `${label}（${name}）` : label);
+
   if (params.action === 'JOIN') {
     const existing = nextSeats.find((s) => s.role === params.role);
     if (existing) {
       nextSeats = nextSeats.map((s) =>
         s.role === params.role ? { ...s, online: true, agentNameZh: resolvedName } : s,
       );
-      sysText = `${profile.seatLabelZh}（${resolvedName}）已回到多席对话。`;
+      sysText = `${displaySeat(profile.seatLabelZh, resolvedName)}已回到多席对话。`;
     } else {
       nextSeats.push({
         role: params.role,
@@ -219,7 +221,7 @@ export function updateHandoffSeat(
         online: true,
       });
       const inviter = params.invitedByRole ? `由${SEAT_DIRECTORY[params.invitedByRole].seatLabelZh}邀请，` : '';
-      sysText = `${inviter}${profile.seatLabelZh}（${resolvedName}）已加入多席协同。`;
+      sysText = `${inviter}${displaySeat(profile.seatLabelZh, resolvedName)}已加入多席协同。`;
     }
   } else if (params.action === 'LEAVE') {
     if (nextSeats.length <= 1) {
@@ -231,7 +233,7 @@ export function updateHandoffSeat(
     if (wasPrimary && nextSeats.length > 0) {
       nextSeats[0] = { ...nextSeats[0]!, isPrimary: true };
     }
-    sysText = `${profile.seatLabelZh}（${resolvedName}）已退出本会话协助。`;
+    sysText = `${displaySeat(profile.seatLabelZh, resolvedName)}已退出本会话协助。`;
   } else if (params.action === 'SET_PRIMARY') {
     const exists = nextSeats.some((s) => s.role === params.role);
     if (!exists) {
@@ -249,7 +251,7 @@ export function updateHandoffSeat(
       isPrimary: s.role === params.role,
       online: s.role === params.role ? true : s.online,
     }));
-    sysText = `主接待席位已移交至 ${profile.seatLabelZh}（${resolvedName}）。`;
+    sysText = `主接待席位已移交至${displaySeat(profile.seatLabelZh, resolvedName)}。`;
   }
 
   const nextMessages: HandoffMessage[] = [
@@ -320,7 +322,7 @@ export function appendHandoffMessage(
   if (params.senderKind === 'SEAT') {
     const role: Role = params.senderRole ?? 'CS';
     const profile = SEAT_DIRECTORY[role];
-    senderNameZh = params.senderNameZh?.trim() || `${profile.seatLabelZh} · ${profile.agentNameZh}`;
+    senderNameZh = params.senderNameZh?.trim() || profile.seatLabelZh;
 
     if (channel === 'PUBLIC') {
       gateCheck = evaluateSeatReplyGate(cleanText, current.market, current.sku);
@@ -350,7 +352,7 @@ export function appendHandoffMessage(
           senderKind: 'SYSTEM',
           senderNameZh: '多席协同',
           channel: 'SYSTEM',
-          text: `${profile.seatLabelZh}（${profile.agentNameZh}）已自动加入并回复。`,
+          text: `${profile.seatLabelZh}已自动加入并回复。`,
         },
       ];
     }
@@ -412,7 +414,7 @@ export function buildFeishuHandoffAlertCard(
   publicBaseUrl = (process.env.PUBLIC_BASE_URL?.trim() || 'https://b19.thecode.blog').replace(/\/+$/, ''),
 ): Record<string, unknown> {
   const seatSummary = session.seats
-    .map((s) => `${s.seatLabelZh}（${s.agentNameZh}${s.isPrimary ? ' · 主接待' : ''}）`)
+    .map((s) => `${s.seatLabelZh}${s.isPrimary ? '（主接待）' : ''}`)
     .join('、');
   const recentPublic = session.messages
     .filter((m) => m.channel === 'PUBLIC')

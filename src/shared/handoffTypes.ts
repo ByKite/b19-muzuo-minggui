@@ -15,36 +15,36 @@ export const SEAT_ORDER: readonly Role[] = ['CS', 'DESIGNER', 'LOGISTICS', 'OPS'
 export const SEAT_DIRECTORY: Record<Role, SeatProfile> = {
   CS: {
     role: 'CS',
-    seatLabelZh: '售前客服席',
+    seatLabelZh: '客服',
     shortLabelZh: '客服',
-    agentNameZh: '林顾问',
-    dutyZh: '主接待 · 选品答疑与跨席总协调',
+    agentNameZh: '客服',
+    dutyZh: '主接待 · 选品答疑与跨席协同',
     badgeClass: 'border-[#23533A]/30 bg-[#EDF4EF] text-[#23533A]',
     dotClass: 'bg-[#23533A]',
   },
   DESIGNER: {
     role: 'DESIGNER',
-    seatLabelZh: '商品主创席',
-    shortLabelZh: '主创',
-    agentNameZh: '李主创',
+    seatLabelZh: '设计师',
+    shortLabelZh: '设计师',
+    agentNameZh: '设计师',
     dutyZh: '材质核准 · 门窗/全屋定制深化与量尺',
     badgeClass: 'border-[#7C5D43]/35 bg-[#F6EFE6] text-[#6B4A2F]',
     dotClass: 'bg-[#7C5D43]',
   },
   LOGISTICS: {
     role: 'LOGISTICS',
-    seatLabelZh: '物流核价席',
+    seatLabelZh: '物流',
     shortLabelZh: '物流',
-    agentNameZh: '陈物流',
+    agentNameZh: '物流',
     dutyZh: '外箱补测 · 电梯楼道搬运与跨境偏远区核价',
     badgeClass: 'border-[#2C4C6B]/30 bg-[#EDF2F7] text-[#2C4C6B]',
     dotClass: 'bg-[#2C4C6B]',
   },
   OPS: {
     role: 'OPS',
-    seatLabelZh: '电商运营席',
+    seatLabelZh: '运营',
     shortLabelZh: '运营',
-    agentNameZh: '周运营',
+    agentNameZh: '运营',
     dutyZh: '四地条款 · 合规放行与异常跟单',
     badgeClass: 'border-[#6B3F5E]/30 bg-[#F6EEF4] text-[#6B3F5E]',
     dotClass: 'bg-[#6B3F5E]',
@@ -55,24 +55,24 @@ export const SEAT_QUICK_REPLIES: Record<Role, readonly { readonly label: string;
   CS: [
     {
       label: '欢迎接入+拉席',
-      text: '您好，售前顾问林顾问已接入为您服务。我已看到您刚才的咨询与入户测算记录，并可随时拉入商品主创和物流同事同席核对。',
+      text: '您好，人工客服已接入为您服务。我已看到您刚才的咨询与入户测算记录，并可随时拉入设计师和物流同事同席核对。',
       channel: 'PUBLIC',
     },
     {
-      label: '内部呼主创/物流',
-      text: '@主创 @物流 这位客户在核对桌腿用材与入户搬运方案，请进席给一句确认口径。',
+      label: '内部呼设计师/物流',
+      text: '@设计师 @物流 这位客户在核对桌腿用材与入户搬运方案，请进席给一句确认口径。',
       channel: 'INTERNAL_WHISPER',
     },
   ],
   DESIGNER: [
     {
       label: '确认贴面与实木口径',
-      text: '主创李工确认：当前商品各部位材质严格以单源主档与核准凭证为准（贴面部位非整桌纯实木）；如需整木结构替代款或全屋定制深化，可立即为您切换对应主档并发送图纸与分项报价。',
+      text: '设计师确认：当前商品各部位材质严格以单源主档与核准凭证为准（贴面部位非整桌纯实木）；如需整木结构替代款或全屋定制深化，可立即为您切换对应主档并发送图纸与分项报价。',
       channel: 'PUBLIC',
     },
     {
       label: '预约定制量尺',
-      text: '主创席已登记您的全屋定制/木作需求，可按实测面积出深化图纸并列明柜体、门板、五金与欧诗木（OSMO +10%）分项清单。',
+      text: '设计师已登记您的全屋定制/木作需求，可按实测面积出深化图纸并列明柜体、门板、五金与欧诗木（OSMO +10%）分项清单。',
       channel: 'PUBLIC',
     },
     {
@@ -84,12 +84,12 @@ export const SEAT_QUICK_REPLIES: Record<Role, readonly { readonly label: string;
   LOGISTICS: [
     {
       label: '确认新加坡/待核区运费',
-      text: '物流陈工确认：新加坡首版送至楼下卸货点（邮区 A 可选 S$60 预约安装）；泰国清迈山区、普吉离岛及东马砂拉越/沙巴需凭具体邮编核实附加费后再下单，不支持口头承诺包邮。',
+      text: '物流确认：新加坡首版送至楼下卸货点（邮区 A 可选 S$60 预约安装）；泰国清迈山区、普吉离岛及东马砂拉越/沙巴需凭具体邮编核实附加费后再下单，不支持口头承诺包邮。',
       channel: 'PUBLIC',
     },
     {
       label: '补测外箱+搬运方案',
-      text: '物流席已收到您的通道尺寸，将在发货前复测成品外箱三边尺寸并确认是否支持拆腿分箱或人工步梯搬运方案。',
+      text: '物流已收到您的通道尺寸，将在发货前复测成品外箱三边尺寸并确认是否支持拆腿分箱或人工步梯搬运方案。',
       channel: 'PUBLIC',
     },
     {
@@ -101,7 +101,7 @@ export const SEAT_QUICK_REPLIES: Record<Role, readonly { readonly label: string;
   OPS: [
     {
       label: '四地条款口径确认',
-      text: '运营周工确认：四地页面均按单源主档自动锁定用料与服务边界，确认邮编及入户结论后可直接为您生成对应站点下单链接。',
+      text: '运营确认：四地页面均按单源主档自动锁定用料与服务边界，确认邮编及入户结论后可直接为您生成对应站点下单链接。',
       channel: 'PUBLIC',
     },
     {
