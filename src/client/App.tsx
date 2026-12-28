@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from 'react';
-import { Compass, LayoutGrid, MessageSquare, SlidersHorizontal, Store } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Compass, Headphones, LayoutGrid, MessageSquare, SlidersHorizontal, Store } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   applyMasterVariant,
@@ -19,10 +19,12 @@ import {
   restoreListingFromMaster,
   trialCustomerServiceReply,
   verifyDesignerSolidWoodLegs,
+  type ConciergeHandoffRequest,
   type RouteMeasurements,
   type SceneId,
   type SingaporeServiceStage,
 } from '../shared/engine';
+import type { HandoffEventPayload, HandoffSession } from '../shared/handoffTypes';
 import type {
   BuyerFaqStats,
   CatalogImportSummary,
@@ -37,6 +39,7 @@ import type {
 import { ConciergeDrawer } from './components/ConciergeDrawer';
 import { FitCheckWidget } from './components/FitCheckWidget';
 import { FourMarketMatrix } from './components/FourMarketMatrix';
+import { HumanHandoffModal } from './components/HumanHandoffModal';
 import { OpsToolsSheet, type OpsSheetTab } from './components/OpsToolsSheet';
 import { PhotoCalibratorModal } from './components/PhotoCalibratorModal';
 import { ShowroomView, type ShowroomFitSummary } from './components/ShowroomView';
@@ -106,6 +109,11 @@ export const App: React.FC = () => {
   const [conciergePrompt, setConciergePrompt] = useState<string | null>(null);
   const [feishuWebhookUrl, setFeishuWebhookUrl] = useState<string>('');
   const [feishuWebhookSecret, setFeishuWebhookSecret] = useState<string>('');
+  const [handoffSessions, setHandoffSessions] = useState<readonly HandoffSession[]>([]);
+  const [activeHandoffId, setActiveHandoffId] = useState<string | null>(null);
+  const [handoffOpen, setHandoffOpen] = useState<boolean>(false);
+  const [handoffStreamConnected, setHandoffStreamConnected] = useState<boolean>(false);
+  const localCreatedHandoffIdsRef = useRef<Set<string>>(new Set());
   const [importSummary, setImportSummary] = useState<CatalogImportSummary | null>(null);
   const [calibratorOpen, setCalibratorOpen] = useState<boolean>(false);
   const [calibratorScene, setCalibratorScene] = useState<SceneId>('L_CORRIDOR');
@@ -205,6 +213,160 @@ export const App: React.FC = () => {
       headlineZh: showroomFitReport.overallHeadlineZh,
     };
   }, [showroomFitReport, measurements.templateLabelZh]);
+
+  const activeHandoffCount = useMemo(
+    () => handoffSessions.filter((s) => s.status !== 'RESOLVED').length,
+    [handoffSessions],
+  );
+
+  const upsertHandoffSession = useCallback((session: HandoffSession) => {
+    setHandoffSessions((prev) => {
+      const idx = prev.findIndex((s) => s.sessionId === session.sessionId);
+      if (idx < 0) return [session, ...prev];
+      const next = [...prev];
+      next[idx] = session;
+      return next;
+    });
+  }, []);
+
+  // Subscribe to real-time multi-seat handoff SSE stream & support ?handoff=HO-xxx deep links
+  useEffect(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const deepLinkSessionId = urlParams.get('handoff');
+
+    let closed = false;
+    let es: EventSource | null = null;
+
+    const loadInitial = async () => {
+      try {
+        const resp = await fetch('/api/handoff/sessions');
+        if (!resp.ok || closed) return;
+        const data = (await resp.json()) as { sessions?: readonly HandoffSession[] };
+        if (data.sessions) {
+          setHandoffSessions(data.sessions);
+          if (deepLinkSessionId && data.sessions.some((s) => s.sessionId === deepLinkSessionId)) {
+            setActiveHandoffId(deepLinkSessionId);
+            setHandoffOpen(true);
+          }
+        }
+      } catch {
+        // Offline safe
+      }
+    };
+    void loadInitial();
+
+    if (typeof EventSource !== 'undefined') {
+      es = new EventSource('/api/handoff/stream');
+      es.onopen = () => {
+        if (!closed) setHandoffStreamConnected(true);
+      };
+      es.onerror = () => {
+        if (!closed) setHandoffStreamConnected(false);
+      };
+      es.addEventListener('handoff', (rawEvent) => {
+        if (closed) return;
+        try {
+          const payload = JSON.parse((rawEvent as MessageEvent).data) as HandoffEventPayload;
+          if (payload.type === 'SNAPSHOT' && payload.sessions) {
+            setHandoffSessions(payload.sessions);
+            if (deepLinkSessionId && payload.sessions.some((s) => s.sessionId === deepLinkSessionId)) {
+              setActiveHandoffId(deepLinkSessionId);
+              setHandoffOpen(true);
+            }
+          } else if (payload.type === 'SESSION_CREATED' && payload.session) {
+            const created = payload.session;
+            upsertHandoffSession(created);
+            if (!localCreatedHandoffIdsRef.current.has(created.sessionId)) {
+              setActiveHandoffId(created.sessionId);
+              setHandoffOpen(true);
+              toast(
+                `${created.source === 'FEISHU' ? '飞书群' : 'Web'}客户请求转人工（${created.sessionId}），已弹出多席协作对话框`,
+              );
+            }
+          } else if (payload.type === 'SESSION_UPDATED' && payload.session) {
+            upsertHandoffSession(payload.session);
+          }
+        } catch {
+          // Ignore malformed frame
+        }
+      });
+    }
+
+    return () => {
+      closed = true;
+      es?.close();
+    };
+  }, [upsertHandoffSession]);
+
+  const handleTriggerHumanHandoff = useCallback(
+    async (payload: {
+      readonly triggerQuestion: string;
+      readonly market: Market;
+      readonly sku: string;
+      readonly skuNameZh: string;
+      readonly fitSummaryZh?: string;
+      readonly handoffRequest?: ConciergeHandoffRequest | null;
+      readonly priorHistory: readonly { readonly role: 'user' | 'assistant'; readonly text: string }[];
+    }) => {
+      const existing = handoffSessions.find(
+        (s) => s.status !== 'RESOLVED' && s.triggerQuestion === payload.triggerQuestion.trim(),
+      );
+      if (existing) {
+        setActiveHandoffId(existing.sessionId);
+        setConciergeOpen(false);
+        setHandoffOpen(true);
+        return;
+      }
+
+      try {
+        const resp = await fetch('/api/handoff/sessions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            source: 'WEB',
+            market: payload.market,
+            sku: payload.sku,
+            skuNameZh: payload.skuNameZh,
+            fitSummaryZh: payload.fitSummaryZh ?? showroomFitSummary.headlineZh,
+            triggerQuestion: payload.triggerQuestion,
+            reasonZh: payload.handoffRequest?.reasonZh,
+            primarySeat: payload.handoffRequest?.primarySeat ?? 'CS',
+            recommendedSeats: payload.handoffRequest?.recommendedSeats ?? ['CS', 'DESIGNER', 'LOGISTICS'],
+            priorHistory: payload.priorHistory,
+            notifyFeishu: true,
+            webhookUrl: feishuWebhookUrl.trim() || undefined,
+            webhookSecret: feishuWebhookSecret.trim() || undefined,
+          }),
+        });
+        if (resp.ok) {
+          const data = (await resp.json()) as { session?: HandoffSession; feishuPush?: { ok?: boolean } | null };
+          if (data.session) {
+            localCreatedHandoffIdsRef.current.add(data.session.sessionId);
+            upsertHandoffSession(data.session);
+            setActiveHandoffId(data.session.sessionId);
+            setConciergeOpen(false);
+            setHandoffOpen(true);
+            toast(
+              data.feishuPush?.ok
+                ? `已打开多席人工对话框（${data.session.sessionId}），并同步提醒飞书群`
+                : `已打开多席人工对话框（${data.session.sessionId}），支持拉入主创/物流/运营同席协助`,
+            );
+            return;
+          }
+        }
+      } catch {
+        // Offline safe
+      }
+      toast('连接人工坐席服务失败，请稍后重试');
+    },
+    [
+      feishuWebhookSecret,
+      feishuWebhookUrl,
+      handoffSessions,
+      showroomFitSummary.headlineZh,
+      upsertHandoffSession,
+    ],
+  );
 
   const fitDotColor =
     fitReport.overallStatus === 'BLOCKED'
@@ -808,8 +970,31 @@ export const App: React.FC = () => {
             })}
           </div>
 
-          {/* Right: Quiet Concierge + Ops & QA Drawer Triggers */}
+          {/* Right: Live Human Seats (when active) + Quiet Concierge + Ops & QA Drawer Triggers */}
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            {handoffSessions.length > 0 && (
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  if (!activeHandoffId && handoffSessions[0]) {
+                    setActiveHandoffId(handoffSessions[0].sessionId);
+                  }
+                  setHandoffOpen(true);
+                }}
+                className="gap-1.5 border-[#23533A]/40 bg-[#EDF4EF] text-[#1F2A22] hover:bg-[#E1EEE5]"
+                aria-label="打开多席人工协助对话框"
+              >
+                <Headphones className="h-3.5 w-3.5 text-[#23533A]" aria-hidden="true" />
+                <span className="hidden sm:inline">人工坐席</span>
+                <span className="sm:hidden">人工</span>
+                {activeHandoffCount > 0 && (
+                  <span className="inline-flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#23533A] px-1 font-mono-num text-[10.5px] font-semibold text-[#FAF8F4]">
+                    {activeHandoffCount}
+                  </span>
+                )}
+              </Button>
+            )}
             <Button
               variant="secondary"
               size="sm"
@@ -1072,6 +1257,9 @@ export const App: React.FC = () => {
         onCreateTicket={(ticket) => {
           setTickets((prev) => [ticket, ...prev]);
         }}
+        onTriggerHumanHandoff={(payload) => {
+          void handleTriggerHumanHandoff(payload);
+        }}
         onOpenOpsFeishu={() => {
           setOpsTab('FEISHU');
           setOpsOpen(true);
@@ -1080,6 +1268,19 @@ export const App: React.FC = () => {
           setOpsTab('FLOW');
           setOpsOpen(true);
         }}
+      />
+
+      {/* Multi-Seat Live Human Handoff Dialog */}
+      <HumanHandoffModal
+        open={handoffOpen}
+        onOpenChange={setHandoffOpen}
+        sessions={handoffSessions}
+        activeSessionId={activeHandoffId}
+        onSelectSessionId={setActiveHandoffId}
+        streamConnected={handoffStreamConnected}
+        feishuWebhookUrl={feishuWebhookUrl}
+        feishuWebhookSecret={feishuWebhookSecret}
+        onUpsertSession={upsertHandoffSession}
       />
 
       {/* Photo Calibration Modal: Auto-detects reference + writes back ONLY the measured scene fields! */}

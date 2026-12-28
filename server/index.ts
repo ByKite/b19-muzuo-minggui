@@ -4,6 +4,7 @@ import { serve } from '@hono/node-server';
 import { serveStatic } from '@hono/node-server/serve-static';
 import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
+import { streamSSE } from 'hono/streaming';
 import { z } from 'zod';
 import {
   draftControlledCopyLocal,
@@ -29,6 +30,16 @@ import {
   pushCardToFeishuWebhook,
   recordFeishuActivity,
 } from './feishu';
+import {
+  appendHandoffMessage,
+  buildFeishuHandoffAlertCard,
+  createHandoffSession,
+  getHandoffSession,
+  listHandoffSessions,
+  subscribeHandoffEvents,
+  updateHandoffSeat,
+  updateHandoffSessionMeta,
+} from './handoff';
 
 const market = z.enum(['CN', 'SG', 'TH', 'MY']);
 const verification = z.enum(['PENDING', 'VERIFIED', 'EXPIRED', 'REJECTED']);
@@ -108,6 +119,47 @@ const feishuSimulateInput = z.object({
   webhookUrl: z.string().max(512).optional(),
   webhookSecret: z.string().max(256).optional(),
 });
+const handoffCreateInput = z.object({
+  source: z.enum(['WEB', 'FEISHU']).optional(),
+  market: market.optional(),
+  sku: z.string().trim().max(64).optional(),
+  skuNameZh: z.string().trim().max(120).optional(),
+  fitSummaryZh: z.string().trim().max(240).optional(),
+  customerLabelZh: z.string().trim().max(64).optional(),
+  triggerQuestion: z.string().trim().min(1).max(1200),
+  reasonZh: z.string().trim().max(240).optional(),
+  primarySeat: role.optional(),
+  recommendedSeats: z.array(role).max(4).optional(),
+  initialSeats: z.array(role).max(4).optional(),
+  priorHistory: z.array(z.object({
+    role: z.enum(['user', 'assistant']),
+    text: z.string().max(1200),
+  })).max(8).optional(),
+  notifyFeishu: z.boolean().optional(),
+  webhookUrl: z.string().max(512).optional(),
+  webhookSecret: z.string().max(256).optional(),
+});
+const handoffSeatInput = z.object({
+  role,
+  action: z.enum(['JOIN', 'LEAVE', 'SET_PRIMARY']),
+  agentNameZh: z.string().trim().max(40).optional(),
+  invitedByRole: role.optional(),
+});
+const handoffMessageInput = z.object({
+  senderKind: z.enum(['CUSTOMER', 'SEAT']),
+  senderRole: role.optional(),
+  senderNameZh: z.string().trim().max(60).optional(),
+  channel: z.enum(['PUBLIC', 'INTERNAL_WHISPER']).optional(),
+  text: z.string().trim().min(1).max(1500),
+  enforceGate: z.boolean().optional(),
+});
+const handoffPatchInput = z.object({
+  status: z.enum(['WAITING', 'ACTIVE', 'RESOLVED']),
+});
+const handoffPushFeishuInput = z.object({
+  webhookUrl: z.string().max(512).optional(),
+  webhookSecret: z.string().max(256).optional(),
+});
 
 const key = () => process.env.OPENDEV_API_KEY?.trim();
 const source = (live: boolean) => live ? 'opendev-live' : 'deterministic-fallback';
@@ -138,6 +190,7 @@ export const app = new Hono();
 export default app;
 app.use('/api/ai/*', bodyLimit({ maxSize: 7_000_000 }));
 app.use('/api/feishu/*', bodyLimit({ maxSize: 1_000_000 }));
+app.use('/api/handoff/*', bodyLimit({ maxSize: 512_000 }));
 app.get('/api/health', c => c.json({ ok: true, service: 'b19-muzuo-minggui', aiMode: source(!!key()),
   feishu: getFeishuConfigStatus(),
   timestamp: new Date().toISOString() }));
@@ -277,6 +330,144 @@ app.post('/api/feishu/simulate', async c => {
     noteZh: pushResult ? pushResult.message : '已在本地生成飞书互动卡片预览',
   });
   return c.json({ answer, card, pushResult });
+});
+
+app.get('/api/handoff/sessions', c => {
+  return c.json({ sessions: listHandoffSessions() });
+});
+
+app.get('/api/handoff/sessions/:id', c => {
+  const session = getHandoffSession(c.req.param('id'));
+  if (!session) return c.json({ error: '未找到该人工协助会话' }, 404);
+  return c.json({ session });
+});
+
+app.post('/api/handoff/sessions', async c => {
+  const parsed = handoffCreateInput.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) return c.json({ error: '转人工请求参数无效' }, 400);
+  const data = parsed.data;
+  const resolvedMarket = data.market ?? inferMarketFromQuestion(data.triggerQuestion, 'CN');
+  let session = createHandoffSession({
+    source: data.source ?? 'WEB',
+    market: resolvedMarket,
+    sku: data.sku,
+    skuNameZh: data.skuNameZh,
+    fitSummaryZh: data.fitSummaryZh,
+    customerLabelZh: data.customerLabelZh,
+    triggerQuestion: data.triggerQuestion,
+    reasonZh: data.reasonZh,
+    primarySeat: data.primarySeat,
+    recommendedSeats: data.recommendedSeats,
+    initialSeats: data.initialSeats,
+    priorHistory: data.priorHistory,
+    feishuNotified: false,
+  });
+
+  let feishuPush: { ok: boolean; status: number; message: string } | null = null;
+  if (data.notifyFeishu) {
+    const card = buildFeishuHandoffAlertCard(session);
+    feishuPush = await pushCardToFeishuWebhook(card, {
+      webhookUrl: data.webhookUrl,
+      webhookSecret: data.webhookSecret,
+    });
+    if (feishuPush.ok) {
+      session = updateHandoffSessionMeta(session.sessionId, { feishuNotified: true }) ?? session;
+      recordFeishuActivity({
+        id: `HO-PUSH-${Date.now()}`,
+        timestamp: new Date().toISOString().slice(11, 19),
+        direction: 'OUTBOUND_WEBHOOK',
+        market: resolvedMarket,
+        question: `[转人工 ${session.sessionId}] ${session.triggerQuestion}`,
+        answerPreview: `已呼唤多席协作（${session.recommendedSeats.join('/')}）`,
+        gatePassed: true,
+        source: 'deterministic-local',
+        delivered: true,
+        noteZh: feishuPush.message,
+      });
+    }
+  }
+
+  return c.json({ session, feishuPush }, 201);
+});
+
+app.post('/api/handoff/sessions/:id/seats', async c => {
+  const parsed = handoffSeatInput.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) return c.json({ error: '坐席操作参数无效' }, 400);
+  const session = updateHandoffSeat(c.req.param('id'), parsed.data);
+  if (!session) return c.json({ error: '未找到该人工协助会话' }, 404);
+  return c.json({ session });
+});
+
+app.post('/api/handoff/sessions/:id/messages', async c => {
+  const parsed = handoffMessageInput.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) return c.json({ error: '对话消息参数无效' }, 400);
+  const res = appendHandoffMessage(c.req.param('id'), parsed.data);
+  if (!res.ok) {
+    return c.json({ error: res.error, gateCheck: res.gateCheck }, res.status as 400 | 404 | 422);
+  }
+  return c.json({ session: res.session, message: res.message }, 201);
+});
+
+app.patch('/api/handoff/sessions/:id', async c => {
+  const parsed = handoffPatchInput.safeParse(await c.req.json().catch(() => null));
+  if (!parsed.success) return c.json({ error: '会话状态参数无效' }, 400);
+  const session = updateHandoffSessionMeta(c.req.param('id'), parsed.data);
+  if (!session) return c.json({ error: '未找到该人工协助会话' }, 404);
+  return c.json({ session });
+});
+
+app.post('/api/handoff/sessions/:id/push-feishu', async c => {
+  const session = getHandoffSession(c.req.param('id'));
+  if (!session) return c.json({ error: '未找到该人工协助会话' }, 404);
+  const parsed = handoffPushFeishuInput.safeParse(await c.req.json().catch(() => ({})));
+  const card = buildFeishuHandoffAlertCard(session);
+  const pushRes = await pushCardToFeishuWebhook(card, {
+    webhookUrl: parsed.success ? parsed.data.webhookUrl : undefined,
+    webhookSecret: parsed.success ? parsed.data.webhookSecret : undefined,
+  });
+  if (pushRes.ok) {
+    updateHandoffSessionMeta(session.sessionId, { feishuNotified: true });
+  }
+  return c.json({ ...pushRes, card }, pushRes.ok ? 200 : (pushRes.status as 400 | 502));
+});
+
+app.get('/api/handoff/stream', c => {
+  c.header('Cache-Control', 'no-cache, no-transform');
+  c.header('X-Accel-Buffering', 'no');
+  return streamSSE(c, async stream => {
+    await stream.writeSSE({
+      event: 'handoff',
+      data: JSON.stringify({
+        type: 'SNAPSHOT',
+        sessions: listHandoffSessions(),
+        timestamp: new Date().toISOString(),
+      }),
+    });
+    const unsubscribe = subscribeHandoffEvents(ev => {
+      void stream.writeSSE({
+        event: 'handoff',
+        data: JSON.stringify(ev),
+      }).catch(() => {
+        // Ignore broken pipe on disconnect
+      });
+    });
+    let active = true;
+    stream.onAbort(() => {
+      active = false;
+      unsubscribe();
+    });
+    while (active) {
+      await stream.sleep(25_000);
+      if (!active) break;
+      await stream.writeSSE({
+        event: 'ping',
+        data: JSON.stringify({ type: 'PING', timestamp: new Date().toISOString() }),
+      }).catch(() => {
+        active = false;
+      });
+    }
+    unsubscribe();
+  });
 });
 
 if (existsSync('./dist')) {

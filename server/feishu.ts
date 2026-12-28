@@ -2,6 +2,7 @@ import { createDecipheriv, createHash, createHmac, timingSafeEqual } from 'node:
 import { MARKET_META, type ConciergeResponse } from '../src/shared/engine';
 import type { Market, WorkflowTicket } from '../src/shared/types';
 import { answerConciergeWithOpenDev, getDefaultConciergeContext, inferMarketFromQuestion } from './conciergeService';
+import { buildFeishuHandoffAlertCard, createHandoffSession } from './handoff';
 
 export interface FeishuActivityLogItem {
   readonly id: string;
@@ -290,7 +291,11 @@ export async function pushCardToFeishuWebhook(
     const body = (await resp.json().catch(() => ({}))) as { code?: number; StatusCode?: number; msg?: string };
     const code = body.code ?? body.StatusCode ?? (resp.ok ? 0 : resp.status);
     if (!resp.ok || code !== 0) {
-      return { ok: false, status: resp.status || 502, message: body.msg || `飞书接口返回错误码 ${code}` };
+      return {
+        ok: false,
+        status: resp.ok ? 502 : resp.status || 502,
+        message: body.msg || `飞书接口返回错误码 ${code}`,
+      };
     }
     return { ok: true, status: 200, message: '已成功推送互动卡片到飞书群' };
   } catch (err) {
@@ -492,7 +497,21 @@ export function handleFeishuEventWebhook(
   const backgroundPromise = (async () => {
     try {
       const answer = await answerConciergeWithOpenDev(rawText, ctx, { fetchImpl: options.fetchImpl });
-      const card = buildFeishuConciergeCard(rawText, market, answer);
+      let card = buildFeishuConciergeCard(rawText, market, answer);
+      if (answer.handoffRequest?.triggered) {
+        const session = createHandoffSession({
+          source: 'FEISHU',
+          market,
+          sku: ctx.activeMaster.sku,
+          skuNameZh: ctx.activeMaster.designNameZh,
+          triggerQuestion: rawText,
+          reasonZh: answer.handoffRequest.reasonZh,
+          primarySeat: answer.handoffRequest.primarySeat,
+          recommendedSeats: answer.handoffRequest.recommendedSeats,
+          feishuNotified: true,
+        });
+        card = buildFeishuHandoffAlertCard(session);
+      }
       const replyRes = await replyFeishuMessageCard(messageId, card, options.fetchImpl);
       recordFeishuActivity({
         id: eventId || `EV-${Date.now()}`,

@@ -41,6 +41,7 @@ function normalized(raw: string) {
 
 const solid = /(?:100\s*%\s*)?(?:\bsolid[\s-]+(?:oak|wood|ash|walnut|sapele|iroko|merbau|alder|cherry|timber)\b|\breal\s+oak\b|(?:橡木|白蜡木|黑?胡桃木?|沙比利|绿柄桑|菠萝格|桤木|(?:北美)?樱桃木)?实木(?:橡木|白蜡木|胡桃木|沙比利|绿柄桑|菠萝格|桤木|樱桃木)?|原木|ไม้โอ๊คแท้|ไม้วอลนัทแท้|ไม้แอชแท้|ไม้ซาเปเล่แท้|ไม้อิโรโกแท้|ไม้หลุมพอแท้|ไม้ออลเดอร์แท้|ไม้เชอร์รี่อเมริกาเหนือแท้|ไม้จริง|ไม้เนื้อแข็ง|\bkayu\s+(?:(?:oak|walnut|ash|sapele|iroko|merbau|alder|ceri)\s+)?(?:padu|pepejal)\b)/giu;
 const negation = /(?:\b(?:not|no|without|isn't|bukan|tidak|tanpa)(?:\s+(?:made\s+(?:of|from)|a|an|entirely|fully|full|pure|whole|solid|100\s*%|sepenuhnya|keseluruhan)){0,3}|(?:并非|不是|非|不含|不包|不|未|无|没有)(?:整板|整块|整桌|全|纯|通体|全部|百分百|100\s*%){0,2}|ไม่ใช่|ไม่มี|ไม่)\s*$/iu;
+const serviceNegation = /(?:\b(?:not|no|without|isn't|bukan|tidak|tanpa)(?:\s+(?:a|an|entirely|fully|full|free|sepenuhnya|keseluruhan)){0,2}|\b(?:do(?:es)?\s+not|don't|doesn't|cannot|can't|will\s+not|won't)\s+(?:offer|provide|include|support|guarantee|promise)(?:\s+(?:any|free))?|(?:暂|均|皆|一律|恕)?(?:并非|不是|非|不含|不包|未含|不|未|无|没有|禁止|切勿|不得|不要)(?:(?:提供|支持|包含|含|承诺|赠送|附带|接受|保障|作|做)(?:任何)?(?:口头)?(?:承诺)?|全部|免费)?|ไม่ใช่|ไม่มี|ไม่)\s*$/iu;
 
 function escapeRegex(str: string): string {
   return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -262,13 +263,13 @@ export function evaluateMarketListing(
       if (Number.isFinite(count) && count !== master.cartons.length) report(m, 'CARTON_TEXT_MISMATCH', expectedCount);
     }
     if (!freeShippingAllowed) for (const m of text.matchAll(shipping)) {
-      if (!negation.test(text.slice(0, m.index))) report(m, 'SHIPPING_PROMISE_UNVERIFIED', '按区域确认运费');
+      if (!serviceNegation.test(text.slice(0, m.index))) report(m, 'SHIPPING_PROMISE_UNVERIFIED', '按区域确认运费');
     }
     if (service.installation !== 'INCLUDED') for (const m of text.matchAll(installation)) {
-      if (!negation.test(text.slice(0, m.index))) report(m, 'INSTALL_PROMISE_CONFLICT', '未含免费安装');
+      if (!serviceNegation.test(text.slice(0, m.index))) report(m, 'INSTALL_PROMISE_CONFLICT', '未含免费安装');
     }
     if (service.deliveryPoint === 'DOWNSTAIRS') for (const m of text.matchAll(upstairsDelivery)) {
-      if (!negation.test(text.slice(0, m.index))) report(m, 'INSTALL_PROMISE_CONFLICT', '仅送至楼下卸货点');
+      if (!serviceNegation.test(text.slice(0, m.index))) report(m, 'INSTALL_PROMISE_CONFLICT', '仅送至楼下卸货点');
     }
   }
   if (specImage.observedCartonCount !== master.cartons.length) {

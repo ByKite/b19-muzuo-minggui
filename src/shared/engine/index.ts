@@ -22,12 +22,14 @@ export {
   parseConciergeQuery,
   runConciergeLocal,
   gateConciergeReplyText,
+  detectHumanHandoffRequest,
   catalogItemToLightweightMaster,
   buildImportPayloadForCatalogItem,
   createTicketFromSuggestion,
 } from './concierge';
 export type {
   ConciergeIntent,
+  ConciergeHandoffRequest,
   ConciergeRecommendedProduct,
   ConciergeQuoteCard,
   ConciergeGateCheck,

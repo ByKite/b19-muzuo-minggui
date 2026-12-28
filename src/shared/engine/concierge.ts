@@ -33,7 +33,15 @@ export type ConciergeIntent =
   | 'SHOWROOM'
   | 'DELIVERY_POLICY'
   | 'MATERIAL_CARE'
-  | 'CATALOG_AUDIT';
+  | 'CATALOG_AUDIT'
+  | 'HUMAN_HANDOFF';
+
+export interface ConciergeHandoffRequest {
+  readonly triggered: boolean;
+  readonly reasonZh: string;
+  readonly primarySeat: Role;
+  readonly recommendedSeats: readonly Role[];
+}
 
 export interface ConciergeRecommendedProduct {
   readonly sku: string;
@@ -98,6 +106,7 @@ export interface ConciergeResponse {
   readonly factsSummaryForLlm: string;
   readonly gateCheck: ConciergeGateCheck;
   readonly suggestedTicket: ConciergeTicketSuggestion | null;
+  readonly handoffRequest: ConciergeHandoffRequest | null;
   readonly source: 'opendev-live' | 'deterministic-local';
   readonly latencyMs: number;
 }
@@ -129,6 +138,51 @@ export interface ParsedConciergeQuery {
   readonly mentionsCurrentSku: boolean;
   readonly asksSolidWood: boolean;
   readonly asksDeliveryOrInstall: boolean;
+  readonly asksHumanHandoff: boolean;
+}
+
+const HUMAN_HANDOFF_RE =
+  /转人工|人工客服|找人工|转接人工|人工介入|找真人|真人回复|真人客服|人工协助|人工接待|转设计师|找设计师|联系设计师|找物流|找客服|找运营|人工处理|live\s*agent|human\s*agent|speak\s*to\s*(?:a\s*)?human|talk\s*to\s*(?:a\s*)?human/i;
+
+export function detectHumanHandoffRequest(
+  rawText: string,
+  market: Market = 'CN',
+  historyText = '',
+): ConciergeHandoffRequest | null {
+  if (!HUMAN_HANDOFF_RE.test(rawText)) return null;
+  const combined = `${rawText} ${historyText}`;
+  const seats: Role[] = ['CS'];
+
+  if (/材质|实木|贴面|桌腿|木蜡油|定制|衣柜|橱柜|套装门|门窗|设计师|主创|尺寸|量尺|wood|veneer|custom/i.test(combined)) {
+    seats.push('DESIGNER');
+  }
+  if (/运费|包邮|电梯|楼梯|楼道|入户|外箱|清迈|普吉|东马|砂拉越|沙巴|物流|搬楼|安装|送货|新加坡|lift|elevator|freight|shipping/i.test(combined) || market === 'TH' || market === 'MY') {
+    seats.push('LOGISTICS');
+  }
+  if (/价格|报价|发票|条款|四地|站点|退款|售后|运营|投诉|改价|discount|invoice/i.test(combined)) {
+    seats.push('OPS');
+  }
+
+  // Always offer at least 2 collaborating seats so multi-seat assistance is immediately actionable
+  if (seats.length === 1) {
+    seats.push('DESIGNER', 'LOGISTICS');
+  }
+
+  const primarySeat: Role = /找设计师|联系设计师|转设计师/.test(rawText)
+    ? 'DESIGNER'
+    : /找物流/.test(rawText)
+      ? 'LOGISTICS'
+      : /找运营/.test(rawText)
+        ? 'OPS'
+        : 'CS';
+
+  const uniqueSeats = Array.from(new Set<Role>([primarySeat, ...seats]));
+  return {
+    triggered: true,
+    reasonZh: `客户主动发起人工协助请求：「${rawText.trim().slice(0, 60)}」`,
+    primarySeat,
+    recommendedSeats: uniqueSeats,
+  };
 }
 
 const SERIES_PATTERNS: readonly { readonly code: MuyeCatalogItem['series']; readonly pattern: RegExp }[] = [
@@ -300,8 +354,12 @@ export function parseConciergeQuery(raw: string, market: Market): ParsedConcierg
       text,
     );
   const mentionsCurrentSku = /这款|这张|当前|MY-DT-140|桌腿|this table|this item/i.test(text);
+  const asksHumanHandoff = HUMAN_HANDOFF_RE.test(text);
 
   // Assign intents
+  if (asksHumanHandoff) {
+    intents.add('HUMAN_HANDOFF');
+  }
   if (/展厅|门店|地址|电话|工厂|验厂|线下看样|去哪看|在哪|showroom|factory|store/i.test(text) || showroomCities.length > 0) {
     intents.add('SHOWROOM');
   }
@@ -358,6 +416,7 @@ export function parseConciergeQuery(raw: string, market: Market): ParsedConcierg
     mentionsCurrentSku,
     asksSolidWood,
     asksDeliveryOrInstall,
+    asksHumanHandoff,
   };
 }
 
@@ -942,8 +1001,23 @@ export function runConciergeLocal(rawQuestion: string, ctx: ConciergeQueryContex
   const quoteCard = buildCustomQuoteCard(parsed);
   const showrooms = selectShowrooms(parsed);
   const suggestedTicket = buildTicketSuggestion(parsed, ctx, products);
+  const historySummary = (ctx.history ?? []).map((h) => h.text).join(' ');
+  const handoffRequest = detectHumanHandoffRequest(parsed.raw, ctx.market, historySummary);
 
   const sections: string[] = [];
+
+  if (handoffRequest) {
+    const roleLabel: Record<Role, string> = {
+      CS: '售前客服席',
+      DESIGNER: '商品主创席',
+      LOGISTICS: '物流核价席',
+      OPS: '电商运营席',
+    };
+    const seatNames = handoffRequest.recommendedSeats.map((r) => roleLabel[r]).join(' + ');
+    sections.push(
+      `【已为您转接多席人工协助】已同步打开 Web 多席协作对话框，并按您的问题自动推荐拉入：${seatNames}。您无需重复描述，当前款号（${ctx.activeMaster.sku}）与实时入户测算上下文已自动带入坐席。`,
+    );
+  }
 
   // 1. Direct answer on current SKU material/care if asked
   if (parsed.intents.includes('MATERIAL_CARE')) {
@@ -1078,6 +1152,7 @@ export function runConciergeLocal(rawQuestion: string, ctx: ConciergeQueryContex
     factsSummaryForLlm,
     gateCheck: gated.gateCheck,
     suggestedTicket,
+    handoffRequest,
     source: 'deterministic-local',
     latencyMs: Math.max(1, Math.round(performance.now() - start)),
   };

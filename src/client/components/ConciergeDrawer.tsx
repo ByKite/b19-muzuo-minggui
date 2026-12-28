@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   Compass,
   Copy,
+  Headphones,
   Loader2,
   MapPin,
   MessageSquare,
@@ -21,6 +22,7 @@ import {
   buildImportPayloadForCatalogItem,
   createTicketFromSuggestion,
   runConciergeLocal,
+  type ConciergeHandoffRequest,
   type ConciergeRecommendedProduct,
   type ConciergeResponse,
   type RouteMeasurements,
@@ -89,6 +91,15 @@ interface ConciergeDrawerProps {
   readonly onChangeFeishuWebhookSecret: (secret: string) => void;
   readonly onLoadCatalogProduct: (sku: string, rawJsonPayload: string | null, goToFit: boolean) => void;
   readonly onCreateTicket: (ticket: WorkflowTicket) => void;
+  readonly onTriggerHumanHandoff: (payload: {
+    readonly triggerQuestion: string;
+    readonly market: Market;
+    readonly sku: string;
+    readonly skuNameZh: string;
+    readonly fitSummaryZh?: string;
+    readonly handoffRequest?: ConciergeHandoffRequest | null;
+    readonly priorHistory: readonly { readonly role: 'user' | 'assistant'; readonly text: string }[];
+  }) => void;
   readonly onOpenOpsFeishu: () => void;
   readonly onOpenOpsFlow: () => void;
 }
@@ -129,8 +140,8 @@ const QUICK_PROMPTS: readonly { readonly tag: string; readonly question: string 
     question: '东马砂拉越和泰国清迈运费怎么算，包邮吗？',
   },
   {
-    tag: '全册体检',
-    question: '2026 年 11 月产品册查出了哪些数据错漏？',
+    tag: '转人工协助',
+    question: '转人工，请主创和物流一起确认桌腿材质和电梯搬运方案',
   },
 ];
 
@@ -164,6 +175,7 @@ export const ConciergeDrawer: React.FC<ConciergeDrawerProps> = ({
   onChangeFeishuWebhookSecret,
   onLoadCatalogProduct,
   onCreateTicket,
+  onTriggerHumanHandoff,
   onOpenOpsFeishu,
   onOpenOpsFlow,
 }) => {
@@ -275,6 +287,19 @@ export const ConciergeDrawer: React.FC<ConciergeDrawerProps> = ({
         pushedToFeishu: false,
       },
     ]);
+
+    if (result.handoffRequest?.triggered) {
+      const matched = result.products[0];
+      onTriggerHumanHandoff({
+        triggerQuestion: question,
+        market,
+        sku: matched?.sku ?? activeMaster.sku,
+        skuNameZh: matched?.nameZh ?? activeMaster.designNameZh,
+        fitSummaryZh: matched?.fitSummaryZh ?? undefined,
+        handoffRequest: result.handoffRequest,
+        priorHistory: history,
+      });
+    }
   };
 
   const handleLoadProduct = (prod: ConciergeRecommendedProduct, goToFit: boolean) => {
@@ -387,22 +412,53 @@ export const ConciergeDrawer: React.FC<ConciergeDrawerProps> = ({
                 ]}
               />
             </div>
-            <button
-              type="button"
-              onClick={() => setFeishuPanelOpen((v) => !v)}
-              className={`btn-press inline-flex min-h-[34px] shrink-0 cursor-pointer items-center gap-1.5 rounded-[var(--radius-md)] border px-2.5 text-[12px] font-medium transition-colors ${
-                feishuReady
-                  ? 'border-[#23533A]/35 bg-[#EDF4EF] text-[#23533A]'
-                  : 'border-[#D6D0C3] bg-[#FFFDF7] text-[#5C5E55] hover:border-[#7C5D43] hover:text-[#1F211C]'
-              }`}
-            >
-              <Webhook className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>{feishuReady ? '飞书已接入' : '飞书机器人'}</span>
-              <span
-                aria-hidden="true"
-                className={`inline-block size-1.5 rounded-full ${feishuReady ? 'bg-[#23533A]' : 'bg-[#7C5D43]'}`}
-              />
-            </button>
+            <div className="flex shrink-0 items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  const history = turns.slice(-4).flatMap((t) => [
+                    { role: 'user' as const, text: t.question },
+                    { role: 'assistant' as const, text: t.response.answerText },
+                  ]);
+                  onTriggerHumanHandoff({
+                    triggerQuestion:
+                      draft.trim() ||
+                      turns[turns.length - 1]?.question ||
+                      '转人工，请人工客服与专业坐席协助核对方案',
+                    market,
+                    sku: activeMaster.sku,
+                    skuNameZh: activeMaster.designNameZh,
+                    handoffRequest: {
+                      triggered: true,
+                      reasonZh: '客户在导购客服窗口点击「转人工」发起多席协助',
+                      primarySeat: 'CS',
+                      recommendedSeats: ['CS', 'DESIGNER', 'LOGISTICS'],
+                    },
+                    priorHistory: history,
+                  });
+                }}
+                className="btn-press inline-flex min-h-[34px] shrink-0 cursor-pointer items-center gap-1 rounded-[var(--radius-md)] border border-[#7C5D43]/40 bg-[#F6EFE6] px-2.5 text-[12px] font-medium text-[#6B4A2F] transition-colors hover:border-[#7C5D43] hover:bg-[#EFE5D7]"
+              >
+                <Headphones className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>转人工</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setFeishuPanelOpen((v) => !v)}
+                className={`btn-press inline-flex min-h-[34px] shrink-0 cursor-pointer items-center gap-1.5 rounded-[var(--radius-md)] border px-2.5 text-[12px] font-medium transition-colors ${
+                  feishuReady
+                    ? 'border-[#23533A]/35 bg-[#EDF4EF] text-[#23533A]'
+                    : 'border-[#D6D0C3] bg-[#FFFDF7] text-[#5C5E55] hover:border-[#7C5D43] hover:text-[#1F211C]'
+                }`}
+              >
+                <Webhook className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{feishuReady ? '飞书已接入' : '飞书机器人'}</span>
+                <span
+                  aria-hidden="true"
+                  className={`inline-block size-1.5 rounded-full ${feishuReady ? 'bg-[#23533A]' : 'bg-[#7C5D43]'}`}
+                />
+              </button>
+            </div>
           </div>
 
           {/* Collapsible quick Feishu bot connector */}
@@ -595,6 +651,33 @@ export const ConciergeDrawer: React.FC<ConciergeDrawerProps> = ({
                         </div>
                       );
                     })()}
+
+                    {turn.response.handoffRequest?.triggered && (
+                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[#23533A]/30 bg-[#EDF4EF] px-3 py-2">
+                        <div className="flex items-center gap-2 text-[12px] text-[#1F2A22]">
+                          <Headphones className="h-4 w-4 shrink-0 text-[#23533A]" aria-hidden="true" />
+                          <span>已触发人工多席协助（支持客服 / 主创 / 物流 / 运营同席回复）</span>
+                        </div>
+                        <Button
+                          type="button"
+                          variant="primary"
+                          size="xs"
+                          onClick={() =>
+                            onTriggerHumanHandoff({
+                              triggerQuestion: turn.question,
+                              market: turn.market,
+                              sku: turn.response.products[0]?.sku ?? activeMaster.sku,
+                              skuNameZh: turn.response.products[0]?.nameZh ?? activeMaster.designNameZh,
+                              fitSummaryZh: turn.response.products[0]?.fitSummaryZh ?? undefined,
+                              handoffRequest: turn.response.handoffRequest,
+                              priorHistory: [],
+                            })
+                          }
+                        >
+                          打开多席对话框
+                        </Button>
+                      </div>
+                    )}
 
                     {/* Matched MUYE products with live geometry check & 1-click load */}
                     {turn.response.products.length > 0 && (
@@ -811,7 +894,7 @@ export const ConciergeDrawer: React.FC<ConciergeDrawerProps> = ({
                     void askQuestion();
                   }
                 }}
-                placeholder="问选品、预算、电梯宽、定制或展厅…"
+                placeholder="问选品、预算、电梯宽、定制、展厅，或说「转人工」…"
                 className="min-w-0 flex-1 resize-none rounded-[var(--radius-md)] border border-[#CFC8B9] bg-[#FAF7F0] p-2.5 text-[16px] text-[#1F211C] placeholder:text-[#8E8A80] focus:border-[#1F2A22] focus:bg-[#FFFDF7] focus:outline-none sm:text-[13px]"
               />
               <Button
