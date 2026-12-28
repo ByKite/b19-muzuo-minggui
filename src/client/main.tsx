@@ -8,8 +8,8 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <App />
     <Toaster
-      position="top-center"
-      offset={52}
+      position="bottom-right"
+      offset={16}
       toastOptions={{
         style: {
           background: '#1F2A22',

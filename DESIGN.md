@@ -17,55 +17,28 @@ colors:
 
 # Design System: 沐野家具 · 木作明规（Aligned to muyejiaju.cn）
 
-> Extracted from the live rendered styles and `:root` custom properties of `https://www.muyejiaju.cn/` and `https://www.muyejiaju.cn/products/`, unified with concentric border-radius tokens (`shadcn/ui` · Linear · Apple HIG) and strict 4-tier visual hierarchy.
+> Aligned to the rendered palette and `:root` tokens of `https://www.muyejiaju.cn/`, unified with concentric border radii (`shadcn/ui` · Radix UI primitives) and pure-Chinese operational chrome.
 
-## 1. Visual Theme & Atmosphere
+## 1. Visual Theme & Navigation Architecture
 
-The visual language mirrors MUYE (`muyejiaju.cn`): a quiet, sunlit eastern timber gallery grounded in natural unbleached raw paper (`#F3F0E8`), warm rice-paper surfaces (`#FFFDF7`), deep pine-forest ink (`#1F2A22`), and walnut joinery linework (`#7C5D43`). Sections breathe through crisp `1px` structural borders (`#D6D0C3`) and soft concentric corners rather than heavy drop shadows or mismatched pill/sharp-box chrome.
+- **Warm Eastern Timber Gallery**: Unbleached raw linen background (`#F3F0E8`), rice-paper working cards (`#FFFDF7`), deep pine-forest ink (`#1F2A22`) strictly reserved for the single primary action per viewport, and walnut joinery accents (`#7C5D43`).
+- **Top-Level Workspace Order**: Strictly **`商品展厅` | `四地对账` | `入户测算`**, paired with a quiet top-right **`运营工具`** slide-over drawer (`Sheet`). No permanent left sidebar and no permanent bottom sticky bar—every viewport (`1440×820`, `1366×768`, `390×844`) opens cleanly with zero CTA clipping.
+- **Language Boundary**: Operational chrome is 100% pure Chinese with zero decorative English suffixes or internal rule codes in default surfaces; inside the Showroom consumer card, each market renders authentic target-language product copy (中国中文 / 新加坡 English / 泰国 ภาษาไทย / 马来西亚 Bahasa Melayu).
 
-Workspace navigation separates tasks into three top-level tabs (`商品展厅` | `入户测算` | `四地对账`). Entering `入户测算` hides the redundant Master Record sidebar and market switcher so buyers and mobile reviewers get an unobstructed, multi-product spatial fit workspace.
+## 2. Color & Radius Tokens
 
-## 2. Color Palette & Roles
+- `--paper: #F3F0E8` · `--paper-deep: #E8E3D8` · `--white: #FFFDF7`
+- `--forest: #1F2A22` · `--wood: #7C5D43` · `--ink: #1F211C` · `--muted: #5C5E55` · `--line: #D6D0C3`
+- `--state-pass: #23533A` · `--state-amber: #9A5B13` · `--state-vermilion: #B8352B`
+- Concentric radius scale: `--radius-xs: 4px`, `--radius-sm: 6px`, `--radius-md: 8px`, `--radius-lg: 10px`, `--radius-card: 12px`, `--radius-modal: 16px`.
 
-### Primary Foundation
-- **Raw Linen Paper (`--paper`: `#F3F0E8`)** — Root page background and translucent sticky header (`rgba(243, 240, 232, 0.94)`).
-- **Warm Rice Paper (`--white`: `#FFFDF7`)** — Primary showroom stage, CAD drawing cards, active segmented items, and modal dialogs.
-- **Deep Paper Stone (`--paper-deep`: `#E8E3D8`)** — Master Record sidebar, segmented tracks, and muted table headers.
-- **Order Hairline (`--line`: `#D5CFC2`)** — `1px` card outlines, dividers, and table hairlines.
+## 3. Unified Radix UI Primitives & Human-First Controls
 
-### Accent & Functional States
-- **Deep Pine Forest (`--forest`: `#1F2A22`)** — Reserved strictly for the single Primary CTA per screen (`#FFFDF7` text) and active top-level tab indicator.
-- **Walnut Timber (`--wood`: `#7C5D43`)** — Material series accents (`净 / 然 / 野`), architectural dimension ticks, and wood-craft callouts.
-- **Charcoal Pine Ink (`--ink`: `#1F211C`)** — Headings, prices, and numeric readouts (`> 11.9:1` WCAG AAA contrast on `#F3F0E8`).
-- **Moss Stone Muted (`--muted`: `#5C5E55`)** — Supporting labels and secondary descriptions (`>= 5.2:1` WCAG AA contrast).
-- **Botanical Pass (`#23533A`)** / **Wood-Wax Amber (`#9A5B13`)** / **Cinnabar Seal Red (`#B8352B`)** — Semantic badges, compliance locks, and CAD collision polygons.
-
-## 3. Concentric Border-Radius System & 4-Tier Visual Hierarchy
-
-### Concentric Radius Scale (`R_inner = R_outer - padding`)
-Eliminates jarring clashes between `9999px` pill buttons and `0px` sharp rectangles:
-- `--radius-xs: 4px` — Micro swatches & progress tracks
-- `--radius-sm: 6px` — Semantic `Badge` chips, active items inside `SegmentedControl` (`10px - 4px`)
-- `--radius-md: 8px` — All `Button` variants, `.ui-select` dropdowns, text/number inputs, popover menu rows
-- `--radius-lg: 10px` — `SegmentedControl` outer track, framed data tables, toast notifications
-- `--radius-card: 12px` — Product cards, CAD canvas shell, decision panels, 4-market comparison frame, popovers
-- `--radius-modal: 16px` — Full-screen/centered dialogs (e.g. `PhotoCalibratorModal`)
-
-### Strict 4-Tier Action Hierarchy (`src/client/components/ui/button.tsx`)
-Implemented with `class-variance-authority` (`joe-bell/cva`) and Radix primitives (`@radix-ui/react-toggle-group`, `@radix-ui/react-dialog`, `@radix-ui/react-popover`):
-1. **`primary`** (`#1F2A22` fill) — **Max 1 per screen**: Showroom buy action or Fit Check final route decision CTA.
-2. **`secondary`** (`#FFFDF7` surface + `#CFC8B9` border) — High-frequency utility controls: header `红队测试` (when idle), Fit Check `拍照标定测宽`, Showroom `去入户测算`.
-3. **`subtle`** (`#F3F0E8` muted surface) — Left sidebar `L3 审校快捷工具` and auxiliary switches.
-4. **`ghost`** (borderless link) — Low-frequency secondary actions (`改字测试`, `记入售前入户追问台账`, `自定义规格`).
-5. **`danger`** (`#B8352B` fill/tint) — Reserved exclusively for Red-Team active alerts and tamper restoration.
-
-## 4. Domain Components & Constraint Engineering
-
-- **Multi-Product Room & Lift Fit Check (`FitCheckWidget.tsx`)**:
-  - **Tier 1 Product Picker**: 4-card selector covering all 3 MUYE SSOT dining tables (`MY-DT-140`, `MY-DT-180`, `MY-DT-240`) with real-time per-building compatibility badges, plus a 4th `自定义家具` card with preset categories (`木作餐边柜 160` / `三人实木框架沙发 220` / `书房长书桌 150`) and arbitrary `L × W × H` inputs + knock-down flat-pack toggle.
-  - **Tier 2 True-Scale CAD Canvas**: Top toolbar cleanly separates Left view mode (`楼道拐角` | `电梯门轿厢`) from Right building standard presets (Singapore HDB, Singapore BCA *Code on Accessibility* `90×120×140 cm`, China `GB 50096-2011` stretcher lift `90×110×210 cm`, Old Walk-up, Villa). Swept-path 0°–90° union envelopes and exact wall-overlap polygons are computed via `mfogel/polygon-clipping` and cross-verified against Sutherland-Hodgman half-plane clipping (`< 1e-6 cm²`).
-  - **Tier 3 Decision Column**: Separates the quantitative pass/block readout, dedicated `搬运方案对比` (`整桌搬运` vs `拆腿两箱 · 推荐`), single `Primary` action button, and low-weight `Ghost` inquiry log button.
-- **Typography & Motion**:
-  - Editorial serif (`--serif`) for `H1`/product names/section titles; humanist sans (`--sans`) with `tabular-nums` for CAD numbers and body copy.
-  - Tactile `:active` scale (`0.985`, `150ms cubic-bezier(0.23, 1, 0.32, 1)`), guarded by `@media (hover: hover)` and `prefers-reduced-motion: reduce`.
-  - Mobile (`360px–430px`): `0px` horizontal overflow, `44px` minimum touch targets, `16px` mobile inputs/selects to avoid iOS zoom, and `pb-16` bottom clearance above the sticky workbench bar.
+- **Zero Native `<select>`, Zero Sliders**: All dropdowns use `@radix-ui/react-select` (MUYE warm-paper portal menu, description subtitles, full keyboard navigation). All clearance inputs use `DimensionField` (`type="text" inputMode="decimal"`, `16px` mobile font, explicit `cm` unit suffix, circled CAD callout badges `①②③`, and `最窄` prefix so buyers measure only the tightest bottleneck once).
+- **Six-Scene Route Fit Workbench (`FitCheckWidget.tsx` + `FitSceneCanvas.tsx`)**:
+  - Top compact furniture switcher (`「净」140` / `「然」180` / `「野」240` / `自定义家具`) + `上楼方式` (`电梯上楼` / `步梯上楼` / `一层直入`) + `填入常用户型` (non-destructive merge guard when manual inputs exist).
+  - 6 independent pure-Chinese Radix tabs: **`门洞与直通道`** | **`电梯门与轿厢`** | **`直角楼道`** | **`丁字走廊`** | **`步梯与平台`** | **`餐厅落位`**.
+  - Desktop 3-column workbench (`276px` numeric inputs | true-scale metric CAD canvas | `316px` unified full-route decision column separating overall route verdict from local scene clearance, preventing any contradictory green pass).
+  - Exact geometric solvers (`src/shared/engine/routeCheck.ts` + `polygon-clipping`) verified by 174 automated Vitest & property tests.
+- **Row-Aligned Four-Market Reconciliation Table (`FourMarketMatrix.tsx`)**: Semantic comparison `<table>` (核对项目 | 主档标准依据 | 中国 | 新加坡 | 泰国 | 马来西亚) with `只看异常` filter and right-side `审校详情` Sheet showing magnified orthographic `SpecSheetPreviewSvg` and one-click restore.
+- **Editorial Showroom (`ShowroomView.tsx`)**: Unobstructed oak dining table photography, full multi-line delivery/material commitments (no single-line truncation), on-demand `查看用料与主档依据` Sheet, and inspectable local delivery plan preview.

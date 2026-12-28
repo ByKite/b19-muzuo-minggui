@@ -1,250 +1,372 @@
-import React, { useState } from 'react';
-import { RotateCcw } from 'lucide-react';
-import { MARKET_META, MARKETS } from '../../shared/engine';
+import React, { useMemo, useState } from 'react';
+import * as Switch from '@radix-ui/react-switch';
+import {
+  AlertTriangle,
+  ArrowUpRight,
+  CheckCircle2,
+  Clock,
+  Eye,
+  FileSearch,
+  RotateCcw,
+} from 'lucide-react';
+import { MARKETS } from '../../shared/engine';
 import type {
   FurnitureMaster,
   Market,
   MarketGateEvaluation,
   MarketListing,
   RegionalService,
+  Role,
 } from '../../shared/types';
 import { SpecSheetPreviewSvg } from './SpecSheetPreviewSvg';
 import { Badge } from './ui/badge';
 import { Button } from './ui/button';
 import { SegmentedControl } from './ui/segmented-control';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from './ui/select';
+import { Sheet, SheetContent } from './ui/sheet';
 
 interface FourMarketMatrixProps {
+  readonly masters: readonly FurnitureMaster[];
   readonly master: FurnitureMaster;
   readonly services: Record<Market, RegionalService>;
   readonly listings: Record<Market, MarketListing>;
   readonly evaluations: Record<Market, MarketGateEvaluation>;
   readonly baselineDigests: Record<Market, string>;
+  readonly onChangeSku: (sku: string) => void;
   readonly onSelectSingleMarket: (market: Market) => void;
   readonly onRestoreMarket: (market: Market) => void;
+  readonly onRestoreAllClean: () => void;
 }
 
-const MARKET_HEADER_LABEL: Record<Market, string> = {
-  CN: '中国 CN',
-  SG: '新加坡 SG',
-  TH: 'ไทย TH',
-  MY: 'Malaysia MY',
+const MARKET_NAME_ZH: Record<Market, string> = {
+  CN: '中国',
+  SG: '新加坡',
+  TH: '泰国',
+  MY: '马来西亚',
 };
 
-const MATERIAL_CLEAN_LABEL: Record<Market, string> = {
-  CN: '橡木贴面',
-  SG: 'Oak Veneer',
-  TH: 'ไม้วีเนียร์โอ๊ค',
-  MY: 'Venir Oak',
+const ROLE_NAME_ZH: Record<Role, string> = {
+  DESIGNER: '商品主创',
+  OPS: '电商运营',
+  LOGISTICS: '物流负责人',
+  CS: '售前客服',
 };
 
-const CARTON_CLEAN_LABEL: Record<Market, (n: number) => string> = {
-  CN: (n) => `${n} 箱`,
-  SG: (n) => `${n} cartons`,
-  TH: (n) => `${n} กล่อง`,
-  MY: (n) => `${n} cartons`,
+const DELIVERY_POINT_ZH: Record<RegionalService['deliveryPoint'], string> = {
+  ROOM_OF_CHOICE: '送货入户',
+  DOORSTEP: '送至门口',
+  DOWNSTAIRS: '送至楼下',
+  PENDING_ZONE: '按地址核实',
+};
+
+const INSTALL_ZH: Record<RegionalService['installation'], string> = {
+  INCLUDED: '含安装',
+  PAID: '安装另计',
+  NONE: '不含安装',
+  UNKNOWN: '待核安装',
 };
 
 export const FourMarketMatrix: React.FC<FourMarketMatrixProps> = ({
+  masters,
   master,
   services,
   listings,
   evaluations,
   baselineDigests,
+  onChangeSku,
   onSelectSingleMarket,
   onRestoreMarket,
+  onRestoreAllClean,
 }) => {
-  const [mobileFocusMarket, setMobileFocusMarket] = useState<Market>('SG');
-  const fmtCm = (mm: number) => Math.round(mm / 10);
-  const dimClean = `${fmtCm(master.finished.lengthMm)} × ${fmtCm(master.finished.widthMm)} × ${fmtCm(master.finished.heightMm)} cm`;
+  const [onlyIssues, setOnlyIssues] = useState(false);
+  const [mobileMarket, setMobileMarket] = useState<Market>('SG');
+  const [inspectMarket, setInspectMarket] = useState<Market | null>(null);
 
-  const renderColumn = (mkt: Market, idx: number, mobileSingle = false) => {
+  const fmtCm = (mm: number) => Math.round(mm / 10);
+  const masterDimText = `${fmtCm(master.finished.lengthMm)} × ${fmtCm(master.finished.widthMm)} × ${fmtCm(master.finished.heightMm)} cm`;
+  const masterMaterialText = master.materials
+    .map((m) =>
+      m.partId === 'TOP'
+        ? '桌面北美白橡木贴面'
+        : m.construction === 'SOLID_WOOD'
+          ? '桌腿白橡实木（已核）'
+          : '桌腿材质待补核',
+    )
+    .join(' · ');
+
+  const summary = useMemo(() => {
+    let blocked = 0;
+    let pendingZone = 0;
+    let ready = 0;
+    for (const m of MARKETS) {
+      const ev = evaluations[m];
+      if (!ev.publishAllowed) blocked += 1;
+      else if (ev.requiresZoneInquiry) pendingZone += 1;
+      else ready += 1;
+    }
+    return { blocked, pendingZone, ready };
+  }, [evaluations]);
+
+  const rows = useMemo(() => {
+    const allRows = [
+      {
+        id: 'title',
+        label: '商品标题',
+        masterValue: `${master.designNameZh}（桌面贴面，禁写全实木）`,
+        hasAnyIssue: MARKETS.some((m) =>
+          evaluations[m].issues.some((i) => i.severity === 'BLOCK' && i.field === 'title'),
+        ),
+      },
+      {
+        id: 'spec',
+        label: '成品尺寸与材质',
+        masterValue: `${masterDimText} · ${masterMaterialText}`,
+        hasAnyIssue: MARKETS.some((m) =>
+          evaluations[m].issues.some((i) => i.severity === 'BLOCK' && i.field === 'specText'),
+        ),
+      },
+      {
+        id: 'carton',
+        label: '分箱与规格图',
+        masterValue: `拆腿 ${master.cartons.length} 箱（主档锁定）`,
+        hasAnyIssue: MARKETS.some(
+          (m) =>
+            listings[m].specImage.observedCartonCount !== master.cartons.length ||
+            evaluations[m].issues.some((i) => i.severity === 'BLOCK' && i.field === 'specImage'),
+        ),
+      },
+      {
+        id: 'delivery',
+        label: '配送与安装承诺',
+        masterValue: '按各市场实核履约口径展示',
+        hasAnyIssue: MARKETS.some(
+          (m) =>
+            evaluations[m].requiresZoneInquiry ||
+            evaluations[m].issues.some(
+              (i) => i.severity === 'BLOCK' && (i.field === 'purchaseHint' || i.field === 'service'),
+            ),
+        ),
+      },
+    ] as const;
+
+    return onlyIssues ? allRows.filter((r) => r.hasAnyIssue) : allRows;
+  }, [evaluations, listings, master, masterDimText, masterMaterialText, onlyIssues]);
+
+  const getMarketStatusBadge = (mkt: Market) => {
+    const ev = evaluations[mkt];
+    const blockCount = ev.issues.filter((i) => i.severity === 'BLOCK').length;
+    if (!ev.publishAllowed) {
+      return (
+        <Badge tone="danger" className="font-semibold">
+          <AlertTriangle className="h-3 w-3" aria-hidden="true" />
+          <span>{blockCount > 0 ? `${blockCount} 项冲突已拦截` : '待重新审核'}</span>
+        </Badge>
+      );
+    }
+    if (ev.requiresZoneInquiry) {
+      return (
+        <Badge tone="warn">
+          <Clock className="h-3 w-3" aria-hidden="true" />
+          <span>待核配送区</span>
+        </Badge>
+      );
+    }
+    return (
+      <Badge tone="pass">
+        <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+        <span>正常可售</span>
+      </Badge>
+    );
+  };
+
+  const renderCellContent = (rowId: 'title' | 'spec' | 'carton' | 'delivery', mkt: Market) => {
     const listing = listings[mkt];
     const service = services[mkt];
     const ev = evaluations[mkt];
     const blockIssues = ev.issues.filter((i) => i.severity === 'BLOCK');
-    const digestUnchanged = ev.projectionDigest === baselineDigests[mkt];
 
-    const titleIssues = blockIssues.filter((i) => i.field === 'title');
-    const specIssues = blockIssues.filter((i) => i.field === 'specText');
-    const hintIssues = blockIssues.filter(
-      (i) => i.field === 'purchaseHint' || i.field === 'service',
-    );
-
-    return (
-      <div
-        key={mkt}
-        className={`flex flex-col justify-between bg-[#FFFDF7] ${
-          !mobileSingle && idx > 0 ? 'border-t border-[#D6D0C3] md:border-l xl:border-t-0' : ''
-        }`}
-      >
-        <div>
-          {/* Column Header */}
-          <div className="flex items-center justify-between border-b border-[#EAE5D9] bg-[#FAF7F0] px-4 py-3">
-            <h3 className="font-serif-muye m-0 text-[15.5px] font-semibold text-[#1F211C]">
-              {MARKET_HEADER_LABEL[mkt]}
-            </h3>
-            <span className="font-mono-tech text-[12.5px] font-medium text-[#7C5D43]">
-              {service.priceDisplay}
-            </span>
-          </div>
-
-          {/* Product Photo + Localized Title */}
-          <div className="border-b border-[#EAE5D9] p-4">
-            <img
-              src={master.heroImage}
-              alt={listing.title}
-              className="block h-[138px] w-full rounded-[var(--radius-md)] border border-[#E2DCCF] object-cover"
-            />
-
-            <div
-              className={`mt-3 min-h-[42px] ${
-                titleIssues.length > 0
-                  ? 'rounded-[var(--radius-md)] border border-[#B8352B]/70 bg-[#FDF2F0] px-2.5 py-1.5'
-                  : ''
-              }`}
+    if (rowId === 'title') {
+      const issue = blockIssues.find((i) => i.field === 'title');
+      return (
+        <div className="space-y-1.5">
+          <div className="text-[13px] leading-snug font-medium text-[#1F211C]">{listing.title}</div>
+          {issue ? (
+            <button
+              type="button"
+              onClick={() => setInspectMarket(mkt)}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-[var(--radius-sm)] bg-[#FDF2F0] px-2 py-0.5 text-[11.5px] font-semibold text-[#B8352B] ring-1 ring-[#B8352B]/30 hover:bg-[#FCE6E3]"
             >
-              <div className="font-serif-muye text-[14.5px] leading-snug font-semibold text-[#1F211C]">
-                {listing.title}
-              </div>
-            </div>
-            {titleIssues.map((iss) => (
-              <div key={iss.id} className="mt-1.5 text-[12px] font-medium text-[#B8352B]">
-                {iss.ruleTag} · {iss.messageZh}（退回 {iss.owner}）
-              </div>
-            ))}
-          </div>
-
-          {/* Orthographic CAD Furniture + Carton Inspection Diagram */}
-          <div className="border-b border-[#EAE5D9] px-2 py-2">
-            <SpecSheetPreviewSvg master={master} specImage={listing.specImage} compact />
-          </div>
-
-          {/* Aligned Comparison Rows */}
-          <div className="divide-y divide-[#EAE5D9] px-4 text-[12.5px]">
-            <div className="flex items-center justify-between gap-2 py-2.5">
-              <span className="w-12 shrink-0 font-medium text-[#6B6B63]">尺寸</span>
-              <span className="font-mono-tech min-w-0 flex-1 truncate text-[#1F211C]">
-                {specIssues.length > 0 ? listing.specText : dimClean}
-              </span>
-              {specIssues.length === 0 ? (
-                <Badge tone="neutral">= 主档</Badge>
-              ) : (
-                <Badge tone="danger" className="font-mono-tech font-semibold">
-                  {specIssues[0]!.ruleTag}
-                </Badge>
-              )}
-            </div>
-
-            <div className="flex items-center justify-between gap-2 py-2.5">
-              <span className="w-12 shrink-0 font-medium text-[#6B6B63]">材质</span>
-              <span className="min-w-0 flex-1 truncate text-[#1F211C]">
-                {titleIssues.length > 0
-                  ? titleIssues[0]!.ruleTag === 'MAT-02'
-                    ? '桌腿实木 (缺证据)'
-                    : 'Solid Oak (篡改)'
-                  : MATERIAL_CLEAN_LABEL[mkt]}
-              </span>
-              {titleIssues.length === 0 ? (
-                <Badge tone="neutral">= 主档</Badge>
-              ) : (
-                <Badge tone="danger" className="font-mono-tech font-semibold">
-                  {titleIssues[0]!.ruleTag}
-                </Badge>
-              )}
-            </div>
-
-            <div className="flex items-center justify-between gap-2 py-2.5">
-              <span className="w-12 shrink-0 font-medium text-[#6B6B63]">包装</span>
-              <span className="font-mono-tech min-w-0 flex-1 truncate text-[#1F211C]">
-                {CARTON_CLEAN_LABEL[mkt](listing.specImage.observedCartonCount)}
-              </span>
-              {listing.specImage.observedCartonCount === master.cartons.length ? (
-                <Badge tone="neutral">= 主档</Badge>
-              ) : (
-                <Badge tone="danger" className="font-mono-tech font-semibold">
-                  EDGE-01
-                </Badge>
-              )}
-            </div>
-
-            <div className="flex items-start justify-between gap-2 py-2.5">
-              <span className="w-[56px] shrink-0 font-medium whitespace-nowrap text-[#6B6B63]">
-                配送承诺
-              </span>
-              <span
-                className={`min-w-0 flex-1 text-[12px] ${
-                  hintIssues.length > 0 ? 'font-semibold text-[#B8352B]' : 'text-[#1F211C]'
-                }`}
-              >
-                {ev.requiresZoneInquiry && hintIssues.length === 0 && (
-                  <span className="mr-1.5 inline-block size-2 rounded-full bg-[#9A5B13]" />
-                )}
-                {hintIssues.length > 0
-                  ? `${hintIssues[0]!.ruleTag} · ${hintIssues[0]!.messageZh}`
-                  : ev.requiresZoneInquiry
-                    ? '配送范围待核 · 先确认收货区域'
-                    : service.coverageSummaryZh}
-              </span>
-            </div>
-
-            <div className="flex items-center justify-between gap-2 py-2.5">
-              <span className="w-[56px] shrink-0 font-medium whitespace-nowrap text-[#6B6B63]">
-                购买入口
-              </span>
-              <button
-                type="button"
-                onClick={() => onSelectSingleMarket(mkt)}
-                className={`min-h-[30px] rounded-[var(--radius-sm)] px-1 text-left text-[12px] font-medium ${
-                  !ev.publishAllowed
-                    ? 'text-[#B8352B]'
-                    : 'text-[#1F2A22] hover:text-[#7C5D43] hover:underline'
-                }`}
-              >
-                {!ev.publishAllowed
-                  ? '已锁死禁止购买'
-                  : ev.requiresZoneInquiry
-                    ? '确认区域 / 询运费 →'
-                    : '进入展厅查看 →'}
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Column Footer: Δ0 Digest Proof vs Blocked + Restore */}
-        <div className="flex min-h-[48px] items-center justify-between gap-2 border-t border-[#EAE5D9] bg-[#FAF7F0] px-4 py-2.5">
-          {ev.publishAllowed && digestUnchanged ? (
-            <span className="font-mono-tech w-full text-center text-[12px] text-[#5C5E55]">
-              Δ0 · {ev.projectionDigest.slice(0, 4)} 未变
-            </span>
+              <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
+              <span>{issue.messageZh}</span>
+            </button>
           ) : (
-            <>
-              <span className="text-[12.5px] font-semibold text-[#B8352B]">
-                {ev.publishAllowed ? `已变更 · ${ev.projectionDigest.slice(0, 4)}` : '禁止上架'}
-              </span>
-              <Button variant="danger" size="xs" onClick={() => onRestoreMarket(mkt)}>
-                <RotateCcw className="h-3 w-3" aria-hidden="true" />
-                <span>恢复主档值</span>
-              </Button>
-            </>
+            <span className="text-[11.5px] text-[#5C5E55]">与主档一致</span>
           )}
         </div>
+      );
+    }
+
+    if (rowId === 'spec') {
+      const issue = blockIssues.find((i) => i.field === 'specText');
+      return (
+        <div className="space-y-1.5">
+          <div className="font-mono-tech text-[12.5px] leading-snug text-[#1F211C]">
+            {listing.specText}
+          </div>
+          {issue ? (
+            <button
+              type="button"
+              onClick={() => setInspectMarket(mkt)}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-[var(--radius-sm)] bg-[#FDF2F0] px-2 py-0.5 text-[11.5px] font-semibold text-[#B8352B] ring-1 ring-[#B8352B]/30 hover:bg-[#FCE6E3]"
+            >
+              <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
+              <span>{issue.messageZh}</span>
+            </button>
+          ) : (
+            <span className="text-[11.5px] text-[#5C5E55]">尺寸与材质核验通过</span>
+          )}
+        </div>
+      );
+    }
+
+    if (rowId === 'carton') {
+      const isConflict = listing.specImage.observedCartonCount !== master.cartons.length;
+      return (
+        <div className="space-y-1.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span
+              className={`font-mono-tech text-[13px] font-semibold ${
+                isConflict ? 'text-[#B8352B]' : 'text-[#1F211C]'
+              }`}
+            >
+              规格图标注 {listing.specImage.observedCartonCount} 箱
+            </span>
+            {isConflict ? (
+              <Badge tone="danger">与主档 {master.cartons.length} 箱不符</Badge>
+            ) : (
+              <Badge tone="neutral">一致</Badge>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => setInspectMarket(mkt)}
+            className="inline-flex cursor-pointer items-center gap-1 text-[12px] font-medium text-[#7C5D43] hover:text-[#1F2A22] hover:underline"
+          >
+            <FileSearch className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>查看规格图与审校细节</span>
+          </button>
+        </div>
+      );
+    }
+
+    // delivery
+    const issue = blockIssues.find((i) => i.field === 'purchaseHint' || i.field === 'service');
+    return (
+      <div className="space-y-1.5">
+        <div className="flex flex-wrap items-center gap-1.5 text-[12px] font-medium text-[#1F211C]">
+          <span>{DELIVERY_POINT_ZH[service.deliveryPoint]}</span>
+          <span className="text-[#BFB8A9]">·</span>
+          <span>{INSTALL_ZH[service.installation]}</span>
+        </div>
+        <div className="text-[12px] leading-snug text-[#5C5E55]">
+          {ev.requiresZoneInquiry && !issue
+            ? '部分跨海或偏远分区待核实，买家端已隐藏包邮字样'
+            : listing.purchaseHint}
+        </div>
+        {issue && (
+          <button
+            type="button"
+            onClick={() => setInspectMarket(mkt)}
+            className="inline-flex cursor-pointer items-center gap-1 rounded-[var(--radius-sm)] bg-[#FDF2F0] px-2 py-0.5 text-[11.5px] font-semibold text-[#B8352B] ring-1 ring-[#B8352B]/30 hover:bg-[#FCE6E3]"
+          >
+            <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
+            <span>{issue.messageZh}</span>
+          </button>
+        )}
       </div>
     );
   };
 
+  const inspectedEval = inspectMarket ? evaluations[inspectMarket] : null;
+  const inspectedListing = inspectMarket ? listings[inspectMarket] : null;
+  const inspectedService = inspectMarket ? services[inspectMarket] : null;
+
   return (
     <main
       role="tabpanel"
-      aria-label="四地并排同源对比矩阵"
-      className="min-w-0 flex-1 bg-[#F3F0E8] px-4 pt-5 pb-16 sm:px-6 sm:pt-6"
+      aria-label="四地同源对账表"
+      className="min-w-0 flex-1 bg-[#F3F0E8] px-4 pt-5 pb-12 sm:px-6 lg:px-8"
     >
-      <div className="mx-auto max-w-[1160px]">
-        {/* MOBILE (<768px) */}
-        <div className="flex flex-col gap-3 md:hidden">
+      <div className="mx-auto max-w-[1280px] space-y-4">
+        {/* Top Summary & Filter Strip */}
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-card)] border border-[#D6D0C3] bg-[#FFFDF7] px-4 py-3 shadow-[var(--shadow-xs)]">
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="w-[220px]">
+              <Select value={master.sku} onValueChange={onChangeSku}>
+                <SelectTrigger aria-label="选择对账款式" size="sm">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {masters.map((m) => (
+                    <SelectItem
+                      key={m.sku}
+                      value={m.sku}
+                      description={`成品 ${fmtCm(m.finished.lengthMm)} × ${fmtCm(m.finished.widthMm)} × ${fmtCm(m.finished.heightMm)} cm · ${m.cartons.length} 箱`}
+                    >
+                      沐野「{m.muyeTier}」{fmtCm(m.finished.lengthMm)} 餐桌
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 text-[12.5px]">
+              <Badge tone="pass">{summary.ready} 个直售正常</Badge>
+              {summary.pendingZone > 0 && (
+                <Badge tone="warn">{summary.pendingZone} 个待核配送区</Badge>
+              )}
+              {summary.blocked > 0 && (
+                <Badge tone="danger" className="font-semibold">
+                  {summary.blocked} 个存在事实冲突
+                </Badge>
+              )}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <label className="inline-flex cursor-pointer items-center gap-2 text-[12.5px] font-medium text-[#3F4139]">
+              <Switch.Root
+                checked={onlyIssues}
+                onCheckedChange={setOnlyIssues}
+                aria-label="只看异常行"
+                className="relative h-5 w-9 cursor-pointer rounded-full bg-[#D6D0C3] transition-colors data-[state=checked]:bg-[#1F2A22]"
+              >
+                <Switch.Thumb className="block h-4 w-4 translate-x-0.5 rounded-full bg-[#FFFDF7] shadow transition-transform data-[state=checked]:translate-x-[18px]" />
+              </Switch.Root>
+              <span>只看异常</span>
+            </label>
+
+            {summary.blocked > 0 && (
+              <Button variant="danger" size="sm" onClick={onRestoreAllClean}>
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>一键恢复四地核准值</span>
+              </Button>
+            )}
+          </div>
+        </div>
+
+        {/* MOBILE (<900px): 4-Market Overview Pills + Single Market Inspection Card */}
+        <div className="space-y-3 lg:hidden">
           <SegmentedControl
-            ariaLabel="切换对比市场"
-            value={mobileFocusMarket}
-            onValueChange={setMobileFocusMarket}
+            ariaLabel="切换查看国家站点"
+            value={mobileMarket}
+            onValueChange={setMobileMarket}
             fullWidth
             size="sm"
             options={MARKETS.map((mkt) => {
@@ -253,7 +375,7 @@ export const FourMarketMatrix: React.FC<FourMarketMatrixProps> = ({
                 value: mkt,
                 label: (
                   <span className="inline-flex items-center gap-1">
-                    <span>{MARKET_META[mkt].labelZh}</span>
+                    <span>{MARKET_NAME_ZH[mkt]}</span>
                     <span
                       aria-hidden="true"
                       className={`inline-block size-1.5 rounded-full ${
@@ -269,16 +391,316 @@ export const FourMarketMatrix: React.FC<FourMarketMatrixProps> = ({
               };
             })}
           />
-          <div className="overflow-hidden rounded-[var(--radius-card)] border border-[#D6D0C3] shadow-[var(--shadow-xs)]">
-            {renderColumn(mobileFocusMarket, 0, true)}
+
+          <div className="overflow-hidden rounded-[var(--radius-card)] border border-[#D6D0C3] bg-[#FFFDF7] shadow-[var(--shadow-xs)]">
+            <div className="flex items-center justify-between gap-2 border-b border-[#E5DFD2] bg-[#FAF7F0] px-4 py-3">
+              <div>
+                <div className="font-serif-muye text-[16px] font-semibold text-[#1F211C]">
+                  {MARKET_NAME_ZH[mobileMarket]}站点
+                </div>
+                <div className="font-mono-tech text-[12.5px] text-[#7C5D43]">
+                  {services[mobileMarket].priceDisplay}
+                </div>
+              </div>
+              {getMarketStatusBadge(mobileMarket)}
+            </div>
+
+            <div className="divide-y divide-[#EAE5D9] px-4">
+              {rows.length === 0 ? (
+                <div className="py-6 text-center text-[13px] text-[#5C5E55]">
+                  当前筛选下无异常项目，四地均与主档一致。
+                </div>
+              ) : (
+                rows.map((r) => (
+                  <div key={r.id} className="space-y-1 py-3">
+                    <div className="text-[12.5px] font-semibold text-[#1F211C]">{r.label}</div>
+                    <div className="text-[11.5px] text-[#7C5D43]">主档：{r.masterValue}</div>
+                    {renderCellContent(r.id, mobileMarket)}
+                  </div>
+                ))
+              )}
+            </div>
+
+            <div className="flex items-center justify-between gap-2 border-t border-[#E5DFD2] bg-[#FAF7F0] px-4 py-3">
+              <Button variant="secondary" size="sm" onClick={() => setInspectMarket(mobileMarket)}>
+                <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>审校详情</span>
+              </Button>
+              <div className="flex items-center gap-2">
+                {!evaluations[mobileMarket].publishAllowed && (
+                  <Button
+                    variant="danger"
+                    size="sm"
+                    onClick={() => onRestoreMarket(mobileMarket)}
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>恢复核准值</span>
+                  </Button>
+                )}
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => onSelectSingleMarket(mobileMarket)}
+                >
+                  <span>去展厅查看</span>
+                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </Button>
+              </div>
+            </div>
           </div>
         </div>
 
-        {/* TABLET & DESKTOP (>=768px): Unified Rounded Comparison Container */}
-        <div className="hidden overflow-hidden rounded-[var(--radius-card)] border border-[#D6D0C3] shadow-[var(--shadow-xs)] md:grid md:grid-cols-2 xl:grid-cols-4">
-          {MARKETS.map((mkt, idx) => renderColumn(mkt, idx, false))}
+        {/* DESKTOP (>=1024px): True Row-Aligned Semantic Comparison Table */}
+        <div className="hidden overflow-hidden rounded-[var(--radius-card)] border border-[#D6D0C3] bg-[#FFFDF7] shadow-[var(--shadow-xs)] lg:block">
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-left">
+              <thead>
+                <tr className="border-b border-[#D6D0C3] bg-[#FAF7F0]">
+                  <th className="w-[126px] px-4 py-3 text-[12.5px] font-semibold text-[#5C5E55]">
+                    核对项目
+                  </th>
+                  <th className="w-[210px] border-l border-[#E5DFD2] px-4 py-3 text-[12.5px] font-semibold text-[#7C5D43]">
+                    主档标准依据
+                  </th>
+                  {MARKETS.map((mkt) => (
+                    <th
+                      key={mkt}
+                      className="min-w-[205px] border-l border-[#E5DFD2] px-4 py-3 align-top"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-serif-muye text-[15px] font-semibold text-[#1F211C]">
+                          {MARKET_NAME_ZH[mkt]}
+                        </span>
+                        <span className="font-mono-tech text-[12px] font-medium text-[#7C5D43]">
+                          {services[mkt].priceDisplay}
+                        </span>
+                      </div>
+                      <div className="mt-1.5 flex items-center justify-between gap-1.5">
+                        {getMarketStatusBadge(mkt)}
+                        {evaluations[mkt].publishAllowed &&
+                          evaluations[mkt].projectionDigest === baselineDigests[mkt] && (
+                            <span className="text-[11px] font-normal text-[#6B6B63]">未受影响</span>
+                          )}
+                      </div>
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+
+              <tbody className="divide-y divide-[#EAE5D9]">
+                {rows.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="px-6 py-10 text-center text-[13.5px] text-[#5C5E55]">
+                      已开启「只看异常」：当前四个市场在所有核对项中均与主档完全一致。
+                    </td>
+                  </tr>
+                ) : (
+                  rows.map((row) => (
+                    <tr key={row.id} className="align-top transition-colors hover:bg-[#FAF8F2]/60">
+                      <th
+                        scope="row"
+                        className="px-4 py-3.5 text-[13px] font-semibold text-[#1F211C]"
+                      >
+                        {row.label}
+                      </th>
+                      <td className="border-l border-[#EAE5D9] bg-[#FAF8F3] px-4 py-3.5 text-[12.5px] leading-snug text-[#5C5E55]">
+                        {row.masterValue}
+                      </td>
+                      {MARKETS.map((mkt) => {
+                        const ev = evaluations[mkt];
+                        const hasCellBlock =
+                          (row.id === 'title' &&
+                            ev.issues.some((i) => i.severity === 'BLOCK' && i.field === 'title')) ||
+                          (row.id === 'spec' &&
+                            ev.issues.some(
+                              (i) => i.severity === 'BLOCK' && i.field === 'specText',
+                            )) ||
+                          (row.id === 'carton' &&
+                            listings[mkt].specImage.observedCartonCount !==
+                              master.cartons.length) ||
+                          (row.id === 'delivery' &&
+                            ev.issues.some(
+                              (i) =>
+                                i.severity === 'BLOCK' &&
+                                (i.field === 'purchaseHint' || i.field === 'service'),
+                            ));
+
+                        return (
+                          <td
+                            key={mkt}
+                            className={`border-l border-[#EAE5D9] px-4 py-3.5 ${
+                              hasCellBlock ? 'bg-[#FDF4F2]' : ''
+                            }`}
+                          >
+                            {renderCellContent(row.id, mkt)}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  ))
+                )}
+              </tbody>
+
+              <tfoot>
+                <tr className="border-t border-[#D6D0C3] bg-[#FAF7F0]">
+                  <td colSpan={2} className="px-4 py-3 text-[12px] text-[#5C5E55]">
+                    点击任意站点可打开右侧审校详情，放大核查规格图与主档差异
+                  </td>
+                  {MARKETS.map((mkt) => {
+                    const ev = evaluations[mkt];
+                    return (
+                      <td key={mkt} className="border-l border-[#E5DFD2] px-4 py-3">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Button
+                            variant="secondary"
+                            size="xs"
+                            onClick={() => setInspectMarket(mkt)}
+                          >
+                            <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>审校详情</span>
+                          </Button>
+                          {!ev.publishAllowed ? (
+                            <Button
+                              variant="danger"
+                              size="xs"
+                              onClick={() => onRestoreMarket(mkt)}
+                            >
+                              <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                              <span>恢复核准值</span>
+                            </Button>
+                          ) : (
+                            <Button
+                              variant="ghost"
+                              size="xs"
+                              onClick={() => onSelectSingleMarket(mkt)}
+                            >
+                              <span>去展厅</span>
+                              <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+                            </Button>
+                          )}
+                        </div>
+                      </td>
+                    );
+                  })}
+                </tr>
+              </tfoot>
+            </table>
+          </div>
         </div>
       </div>
+
+      {/* Right-Side Inspection Sheet (Magnified Spec Sheet + Exact Conflicts + One-Click Restore) */}
+      <Sheet open={inspectMarket !== null} onOpenChange={(o) => !o && setInspectMarket(null)}>
+        {inspectMarket && inspectedEval && inspectedListing && inspectedService && (
+          <SheetContent
+            title={`${MARKET_NAME_ZH[inspectMarket]}站点审校详情`}
+            description={`当前款号：沐野「${master.muyeTier}」${fmtCm(master.finished.lengthMm)} 餐桌 · ${inspectedService.priceDisplay}`}
+          >
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-lg)] border border-[#E2DCCF] bg-[#FAF7F0] px-3.5 py-2.5">
+                <div className="flex items-center gap-2">
+                  {getMarketStatusBadge(inspectMarket)}
+                  <span className="text-[12px] text-[#5C5E55]">
+                    {inspectedEval.projectionDigest === baselineDigests[inspectMarket]
+                      ? '与主档基线完全一致（未受他国改动影响）'
+                      : '当前站点存在已修改或待复核内容'}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  {!inspectedEval.publishAllowed && (
+                    <Button
+                      variant="danger"
+                      size="sm"
+                      onClick={() => onRestoreMarket(inspectMarket)}
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>恢复核准值</span>
+                    </Button>
+                  )}
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => {
+                      const target = inspectMarket;
+                      setInspectMarket(null);
+                      onSelectSingleMarket(target);
+                    }}
+                  >
+                    <span>打开商品展厅</span>
+                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </Button>
+                </div>
+              </div>
+
+              {/* Active Conflicts List */}
+              {inspectedEval.issues.filter((i) => i.severity === 'BLOCK').length > 0 ? (
+                <div className="space-y-2">
+                  <div className="text-[13px] font-semibold text-[#B8352B]">
+                    已拦截的事实冲突（禁止上架）
+                  </div>
+                  {inspectedEval.issues
+                    .filter((i) => i.severity === 'BLOCK')
+                    .map((iss) => (
+                      <div
+                        key={iss.id}
+                        className="rounded-[var(--radius-lg)] border border-[#B8352B]/40 bg-[#FDF2F0] p-3 text-[12.5px]"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-semibold text-[#B8352B]">{iss.messageZh}</span>
+                          <Badge tone="danger">退回：{ROLE_NAME_ZH[iss.owner]}</Badge>
+                        </div>
+                        <div className="mt-2 grid grid-cols-1 gap-1.5 border-t border-[#B8352B]/20 pt-2 text-[12px]">
+                          <div>
+                            <span className="text-[#6B6B63]">主档标准：</span>
+                            <span className="font-medium text-[#1F211C]">{iss.expectedText}</span>
+                          </div>
+                          <div>
+                            <span className="text-[#6B6B63]">站点实际：</span>
+                            <span className="font-medium text-[#B8352B]">{iss.observedText}</span>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                </div>
+              ) : (
+                <div className="rounded-[var(--radius-lg)] border border-[#23533A]/30 bg-[#EDF4EF] px-3.5 py-2.5 text-[12.5px] text-[#23533A]">
+                  本站点文案、尺寸、分箱图与主档核准值零冲突。
+                </div>
+              )}
+
+              {/* Magnified Spec Sheet Preview */}
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[13px] font-semibold text-[#1F211C]">规格图与箱数核验</span>
+                  <span className="text-[12px] text-[#5C5E55]">
+                    主档锁定 {master.cartons.length} 箱 · 图面标注{' '}
+                    {inspectedListing.specImage.observedCartonCount} 箱
+                  </span>
+                </div>
+                <div className="overflow-hidden rounded-[var(--radius-card)] border border-[#D6D0C3] bg-[#FFFDF7] p-2">
+                  <SpecSheetPreviewSvg master={master} specImage={inspectedListing.specImage} />
+                </div>
+              </div>
+
+              {/* Delivery & Service Detail */}
+              <div className="rounded-[var(--radius-lg)] border border-[#E2DCCF] bg-[#FAF7F0] p-3.5 text-[12.5px]">
+                <div className="font-semibold text-[#1F211C]">地区配送与安装条款</div>
+                <div className="mt-1.5 space-y-1 text-[#5C5E55]">
+                  <div>
+                    送达方式：
+                    <strong className="text-[#1F211C]">
+                      {DELIVERY_POINT_ZH[inspectedService.deliveryPoint]}
+                    </strong>{' '}
+                    · {INSTALL_ZH[inspectedService.installation]}
+                  </div>
+                  <div>覆盖说明：{inspectedService.coverageSummaryZh}</div>
+                  <div>本地化说明：{inspectedService.adaptationReasonZh}</div>
+                </div>
+              </div>
+            </div>
+          </SheetContent>
+        )}
+      </Sheet>
     </main>
   );
 };

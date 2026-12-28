@@ -1,21 +1,23 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Compass, LayoutGrid, Store } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { Compass, LayoutGrid, SlidersHorizontal, Store } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   applyRedTeamAttack,
-  BUILDING_PRESETS,
+  applyTemplateToMeasurements,
   cleanListing,
   createInitialCatalog,
+  createMeasurementsFromTemplate,
   draftControlledCopyLocal,
   evaluateAllMarkets,
+  evaluateFullRoute,
   evaluateMarketListing,
-  evaluateRouteFit,
   MARKETS,
   restoreListingFromMaster,
   verifyDesignerSolidWoodLegs,
+  type CustomRouteItem,
+  type RouteMeasurements,
 } from '../shared/engine';
 import type {
-  BuildingPathParams,
   BuyerFaqStats,
   FurnitureMaster,
   Market,
@@ -26,19 +28,18 @@ import type {
 } from '../shared/types';
 import { FitCheckWidget } from './components/FitCheckWidget';
 import { FourMarketMatrix } from './components/FourMarketMatrix';
-import { LeaderLinesOverlay } from './components/LeaderLinesOverlay';
+import { OpsToolsSheet, type OpsSheetTab } from './components/OpsToolsSheet';
 import { PhotoCalibratorModal } from './components/PhotoCalibratorModal';
-import { RedTeamMenu } from './components/RedTeamMenu';
-import { ShowroomView } from './components/ShowroomView';
-import { TitleBlockSidebar, type WorkspaceTabMode } from './components/TitleBlockSidebar';
-import { SegmentedControl } from './components/ui/segmented-control';
-import { WorkbenchDrawer } from './components/WorkbenchDrawer';
+import { ShowroomView, type ShowroomFitSummary } from './components/ShowroomView';
+import { Button } from './components/ui/button';
 
-const NAV_MARKET_LABEL: Record<Market, { desktop: string; short: string }> = {
-  CN: { desktop: '中国 CN', short: 'CN' },
-  SG: { desktop: '新加坡 SG', short: 'SG' },
-  TH: { desktop: 'ไทย TH', short: 'TH' },
-  MY: { desktop: '马来 MY', short: 'MY' },
+export type WorkspaceTabMode = 'SHOWROOM' | 'MATRIX_4' | 'FIT_CHECK';
+
+const MARKET_NAME_ZH: Record<Market, string> = {
+  CN: '中国',
+  SG: '新加坡',
+  TH: '泰国',
+  MY: '马来西亚',
 };
 
 const INITIAL_TICKETS: readonly WorkflowTicket[] = [
@@ -50,7 +51,7 @@ const INITIAL_TICKETS: readonly WorkflowTicket[] = [
     fromRole: 'OPS',
     toRole: 'LOGISTICS',
     ruleTag: 'SHIP-03',
-    summaryZh: '清迈山区与普吉离岛大件木作附加运费待物流伙伴核实回填',
+    summaryZh: '清迈山区与普吉离岛大件木作附加运费待物流负责人核实回填',
     status: 'OPEN',
   },
 ];
@@ -70,6 +71,17 @@ const INITIAL_FAQ_STATS: BuyerFaqStats = {
   ],
 };
 
+const DEFAULT_CUSTOM_ITEM: CustomRouteItem = {
+  labelZh: '自定义边柜',
+  measurementBasis: 'BARE_FURNITURE',
+  lengthCm: 180,
+  widthCm: 45,
+  heightCm: 80,
+  secondBoxLengthCm: null,
+  secondBoxWidthCm: null,
+  secondBoxHeightCm: null,
+};
+
 export const App: React.FC = () => {
   const initial = useMemo(() => createInitialCatalog(), []);
 
@@ -80,40 +92,23 @@ export const App: React.FC = () => {
   const [faqStats, setFaqStats] = useState<BuyerFaqStats>(INITIAL_FAQ_STATS);
 
   const [activeSku, setActiveSku] = useState<string>('MY-DT-140');
+  const [isCustomItem, setIsCustomItem] = useState<boolean>(false);
+  const [customItem, setCustomItem] = useState<CustomRouteItem>(DEFAULT_CUSTOM_ITEM);
   const [activeMarket, setActiveMarket] = useState<Market>('SG');
   const [viewMode, setViewMode] = useState<WorkspaceTabMode>('SHOWROOM');
 
-  const [building, setBuilding] = useState<BuildingPathParams>(BUILDING_PRESETS[0]!);
+  const [measurements, setMeasurements] = useState<RouteMeasurements>(() =>
+    createMeasurementsFromTemplate('sg-hdb'),
+  );
   const [carryMode, setCarryMode] = useState<'WHOLE_TABLE' | 'SPLIT_CARTONS'>('SPLIT_CARTONS');
-  const [inspectAngleDeg, setInspectAngleDeg] = useState<number>(45);
 
-  const [showLeaderLines] = useState<boolean>(true);
-  const [hoveredAnchor, setHoveredAnchor] = useState<string | null>(null);
-  const [drawerOpen, setDrawerOpen] = useState<boolean>(false);
+  const [opsOpen, setOpsOpen] = useState<boolean>(false);
+  const [opsTab, setOpsTab] = useState<OpsSheetTab>('DEMO');
   const [calibratorOpen, setCalibratorOpen] = useState<boolean>(false);
   const [calibratorScene, setCalibratorScene] = useState<'ELEVATOR_FLOOR' | 'CORRIDOR_CORNER'>(
     'ELEVATOR_FLOOR',
   );
   const [aiBusy, setAiBusy] = useState<boolean>(false);
-  const [aiModeLabel, setAiModeLabel] = useState<string>('受控离线兜底');
-
-  useEffect(() => {
-    let cancelled = false;
-    fetch('/api/health')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (cancelled || !data) return;
-        setAiModeLabel(
-          data.aiMode === 'opendev-live' ? 'OpenDev 在线' : '受控离线兜底',
-        );
-      })
-      .catch(() => {
-        if (!cancelled) setAiModeLabel('受控离线兜底');
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   const currentMaster = useMemo(
     () => masters.find((m) => m.sku === activeSku) ?? masters[0]!,
@@ -166,36 +161,47 @@ export const App: React.FC = () => {
   const activeEval = evaluations[activeMarket];
   const anyMarketBlocked = MARKETS.some((m) => !evaluations[m].publishAllowed);
 
-  const wholeFit = useMemo(
+  // Unified 6-Scene Full-Route Report (Single Source of Truth across Showroom & Fit Check!)
+  const fitReport = useMemo(
     () =>
-      evaluateRouteFit(
-        currentMaster,
-        building,
-        'WHOLE_TABLE',
-        activeEval,
-        inspectAngleDeg,
+      evaluateFullRoute(
+        isCustomItem ? customItem : currentMaster,
+        measurements,
+        carryMode,
       ),
-    [currentMaster, building, activeEval, inspectAngleDeg],
+    [isCustomItem, customItem, currentMaster, measurements, carryMode],
   );
-  const splitFit = useMemo(
-    () =>
-      evaluateRouteFit(
-        currentMaster,
-        building,
-        'SPLIT_CARTONS',
-        activeEval,
-        inspectAngleDeg,
-      ),
-    [currentMaster, building, activeEval, inspectAngleDeg],
+
+  // Showroom always reflects the currently selected catalog SKU (never custom item)
+  const showroomFitReport = useMemo(
+    () => evaluateFullRoute(currentMaster, measurements, 'SPLIT_CARTONS'),
+    [currentMaster, measurements],
   );
-  const routeFit = carryMode === 'WHOLE_TABLE' ? wholeFit : splitFit;
+
+  const showroomFitSummary: ShowroomFitSummary = useMemo(() => {
+    const bn = showroomFitReport.bottleneckScene
+      ? showroomFitReport.stages[showroomFitReport.bottleneckScene]
+      : null;
+    return {
+      status: showroomFitReport.overallStatus,
+      marginCm: bn?.marginCm ?? null,
+      wholeBestMarginCm: showroomFitReport.wholeBestMarginCm,
+      splitWorstMarginCm: showroomFitReport.splitWorstMarginCm,
+      hasUserMeasurements: showroomFitReport.hasUserMeasurements,
+      templateLabelZh: measurements.templateLabelZh,
+      bottleneckLabelZh: bn?.labelZh ?? null,
+      headlineZh: showroomFitReport.overallHeadlineZh,
+    };
+  }, [showroomFitReport, measurements.templateLabelZh]);
 
   const fitDotColor =
-    routeFit.overallStatus === 'BLOCKED'
+    fitReport.overallStatus === 'BLOCKED'
       ? 'bg-[#B8352B]'
-      : routeFit.overallStatus === 'REVIEW' || routeFit.overallStatus === 'WARN_TIGHT'
+      : fitReport.overallStatus === 'REVIEW' || fitReport.overallStatus === 'TIGHT'
         ? 'bg-[#9A5B13]'
-        : 'bg-[#23533A]';
+        : fitReport.overallStatus === 'PASS'
+          ? 'bg-[#23533A]'
+          : 'bg-[#8E8A80]';
 
   const legsVerified = useMemo(() => {
     const legFact = currentMaster.materials.find((m) => m.partId === 'LEGS');
@@ -245,7 +251,7 @@ export const App: React.FC = () => {
     );
     toast(
       checked
-        ? '主创已补录「桌腿实木」证据：部位级桌腿实木已放行（整桌全实木仍拦截）'
+        ? '商品主创已补录「桌腿实木」证据：部位级描述已放行（整桌全实木仍拦截）'
         : '已撤销桌腿实木证据：恢复为待核准',
     );
   };
@@ -253,10 +259,10 @@ export const App: React.FC = () => {
   const handleTriggerRedTeam = (attackId: RedTeamAttackId, targetMarket: Market) => {
     setActiveMarket(targetMarket);
     if (viewMode === 'FIT_CHECK') {
-      setViewMode('SHOWROOM');
+      setViewMode('MATRIX_4');
     }
     updateMarketListing(activeSku, targetMarket, (prev) => applyRedTeamAttack(prev, attackId));
-    toast(`已向 ${targetMarket} 注入红队篡改 (${attackId})，其余三国保持 Δ0`);
+    toast(`已向${MARKET_NAME_ZH[targetMarket]}站点注入测试案例，其余三个市场不受影响`);
   };
 
   const handleUpdateRegionalService = (
@@ -286,7 +292,7 @@ export const App: React.FC = () => {
       };
       return stampIfZeroBlocks(currentMaster, nextSrv, nextListing);
     });
-    toast(`已单独更新 ${targetMarket} 配送履约规则（v${nextSrv.revision}），其余三地保持 Δ0`);
+    toast(`已独立更新${MARKET_NAME_ZH[targetMarket]}配送规则，其余三个市场不受影响`);
   };
 
   const handleToggleTamperedSpecImage = async () => {
@@ -320,8 +326,8 @@ export const App: React.FC = () => {
         });
         toast(
           variant === 'tampered-3-cartons'
-            ? `规格图写 3 箱 ≠ 主档 ${currentMaster.cartons.length} 箱：已转入待重审 (${activeMarket})，主档保持锁定`
-            : `已恢复 ${activeMarket} 合规 2 箱规格图（保留现有文案字段）`,
+            ? `规格图误写为 3 箱（主档 ${currentMaster.cartons.length} 箱），已自动拦截`
+            : `已恢复${MARKET_NAME_ZH[activeMarket]}合规 2 箱规格图`,
         );
         return;
       }
@@ -343,12 +349,12 @@ export const App: React.FC = () => {
           specImage: cleanSpec,
         }),
       );
-      toast(`已恢复 ${activeMarket} 合规 2 箱规格图（保留现有文案字段）`);
+      toast(`已恢复${MARKET_NAME_ZH[activeMarket]}合规 2 箱规格图`);
     } else {
       updateMarketListing(activeSku, activeMarket, (prev) =>
         applyRedTeamAttack(prev, 'SG_SPEC_IMAGE_3_CARTONS'),
       );
-      toast(`规格图异常（3 Cartons ≠ 主档 ${currentMaster.cartons.length} 箱），已转入待重审`);
+      toast(`规格图异常（3 箱 ≠ 主档 ${currentMaster.cartons.length} 箱），已转入待复审`);
     }
   };
 
@@ -384,8 +390,8 @@ export const App: React.FC = () => {
         });
         toast(
           mode === 'controlled'
-            ? `已按主档受控词库更新 ${targetMarket} 文案字段 (${data.source})`
-            : `裸模型直译输出了违规实木/包邮词，已被本地引擎 0ms 拦截`,
+            ? `已按主档受控词库更新${MARKET_NAME_ZH[targetMarket]}文案`
+            : `裸模型直译输出的违规实木与包邮词已被即时拦截`,
         );
         return;
       }
@@ -408,8 +414,8 @@ export const App: React.FC = () => {
     });
     toast(
       mode === 'controlled'
-        ? `已按主档受控词库更新 ${targetMarket} 文案字段`
-        : `裸模型直译样本已被本地防伪引擎 0ms 拦截`,
+        ? `已按主档受控词库更新${MARKET_NAME_ZH[targetMarket]}文案`
+        : `裸模型直译样本已被即时拦截`,
     );
   };
 
@@ -423,11 +429,17 @@ export const App: React.FC = () => {
       }
       return restoreListingFromMaster(currentMaster, currentServicesMap[mkt], prev);
     });
-    toast(`已将 ${mkt} 恢复为主档核准基线`);
+    toast(`已将${MARKET_NAME_ZH[mkt]}站点恢复为主档核准值`);
   };
 
+  // Fixed state bug: only restore activeSku services & listings (never wipe other SKUs!)
   const handleRestoreAllClean = () => {
-    setServices(initial.services);
+    setServices((prev) =>
+      prev.map((s) => {
+        if (s.sku !== activeSku) return s;
+        return initial.services.find((initS) => initS.sku === activeSku && initS.market === s.market) ?? s;
+      }),
+    );
     setListings((prev) =>
       prev.map((item) => {
         if (item.sku !== activeSku) return item;
@@ -441,7 +453,7 @@ export const App: React.FC = () => {
         return restoreListingFromMaster(currentMaster, initSrv, item);
       }),
     );
-    toast('四地站点与服务规则已全部恢复为主档合规基线');
+    toast(`已将当前款号（${activeSku}）四地站点与配送规则恢复为核准基线`);
   };
 
   const handleLogBuyerQuestion = (
@@ -469,43 +481,10 @@ export const App: React.FC = () => {
         ...prev.unresolvedLog,
       ],
     }));
-    toast('已记入售前追问台账，并归口至对应责任岗');
+    toast('已记入售前追问台账，并分流至对应责任人');
   };
 
-  const handleTriggerCta = () => {
-    const kind = routeFit.ctaAction.kind;
-    if (kind === 'CONFIRM_DELIVERY_ZONE') {
-      setDrawerOpen(true);
-      toast(`该地区含待核实跨海/离岛分区，已打开 ${activeMarket} 履约分区核对`);
-      return;
-    }
-    if (kind === 'ADD_SPLIT_CARTONS') {
-      setCarryMode('SPLIT_CARTONS');
-      toast('已切换为「拆腿两箱」配送方案，走廊拐角余量转绿');
-      return;
-    }
-    if (kind === 'BOOK_WALKUP_ASSESSMENT') {
-      const newTicket: WorkflowTicket = {
-        ticketId: `TK-${tickets.length + 201}`,
-        sku: activeSku,
-        market: activeMarket,
-        createdAt: new Date().toISOString().slice(11, 16),
-        fromRole: 'CS',
-        toRole: 'LOGISTICS',
-        ruleTag: 'FIT-PRECHECK',
-        summaryZh: `${activeSku} 入户通道预检 (${routeFit.bottleneckStage})，待物流复核净宽或搬楼条款`,
-        status: 'OPEN',
-      };
-      setTickets((prev) => [newTicket, ...prev]);
-      setDrawerOpen(true);
-      toast('已生成售前物流净宽/搬楼预确认工单并展开四岗流转台');
-      return;
-    }
-    if (kind === 'ADD_TO_CART') {
-      toast(`已通过单源主档与入户几何双门禁，可安全下单 (${activeSku} · ${activeMarket})`);
-    }
-  };
-
+  // STRICT TOP-LEVEL TAB ORDER: 商品展厅 | 四地对账 | 入户测算 (入户测算 LAST!)
   const primaryTabs: readonly {
     readonly id: WorkspaceTabMode;
     readonly label: string;
@@ -518,30 +497,30 @@ export const App: React.FC = () => {
       icon: <Store className="h-3.5 w-3.5" aria-hidden="true" />,
     },
     {
-      id: 'FIT_CHECK',
-      label: '入户测算',
-      icon: <Compass className="h-3.5 w-3.5" aria-hidden="true" />,
-      dotColor: fitDotColor,
-    },
-    {
       id: 'MATRIX_4',
       label: '四地对账',
       icon: <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />,
       dotColor: anyMarketBlocked ? 'bg-[#B8352B]' : undefined,
     },
+    {
+      id: 'FIT_CHECK',
+      label: '入户测算',
+      icon: <Compass className="h-3.5 w-3.5" aria-hidden="true" />,
+      dotColor: fitDotColor,
+    },
   ];
 
   return (
     <div className="flex min-h-screen flex-col bg-[#F3F0E8] text-[#1F211C]">
-      {/* MUYE-Aligned Editorial Header (Unified Radius + Clear 3-Tier Hierarchy) */}
+      {/* Pure-Chinese MUYE Header (Zero native <select>, Zero permanent bottom bar!) */}
       <header className="sticky top-0 z-30 border-b border-[#D6D0C3] bg-[#F3F0E8]/95 backdrop-blur-md">
-        <div className="flex h-[56px] items-center justify-between gap-3 px-4 lg:px-6">
-          {/* Left: MUYE Masthead + Mobile Quick SKU Selector (only outside Fit Check, which has its own full picker) */}
+        <div className="mx-auto flex h-[54px] max-w-[1400px] items-center justify-between gap-3 px-4 lg:px-6">
+          {/* Left: MUYE Masthead */}
           <div className="flex min-w-0 items-center gap-2.5">
             <button
               type="button"
               onClick={() => setViewMode('SHOWROOM')}
-              className="flex shrink-0 items-baseline gap-1.5 rounded-[var(--radius-sm)] text-left"
+              className="flex shrink-0 cursor-pointer items-baseline gap-1.5 rounded-[var(--radius-sm)] text-left"
               aria-label="回到沐野商品展厅"
             >
               <span className="font-serif-muye text-[20px] leading-none font-semibold tracking-[0.06em] text-[#1F211C]">
@@ -551,117 +530,72 @@ export const App: React.FC = () => {
                 MUYE
               </span>
             </button>
-
             <span className="hidden h-3.5 w-px bg-[#BFB8A9] sm:inline-block" aria-hidden="true" />
             <span className="hidden text-[12.5px] tracking-[0.04em] text-[#7C5D43] sm:inline">
               木作明规
             </span>
-
-            {viewMode !== 'FIT_CHECK' && (
-              <select
-                aria-label="移动端切换款号"
-                value={activeSku}
-                onChange={(e) => setActiveSku(e.target.value)}
-                className="ui-select font-mono-tech min-h-[34px] max-w-[136px] truncate px-2.5 text-[14px] font-medium text-[#1F211C] sm:text-[13px] lg:hidden"
-              >
-                {masters.map((m) => (
-                  <option key={m.sku} value={m.sku}>
-                    {m.sku}
-                  </option>
-                ))}
-              </select>
-            )}
           </div>
 
-          {/* Desktop Center: L1 Primary Tabs + L2 Secondary Market Switcher */}
-          <div className="hidden h-full items-center gap-5 lg:flex">
-            <div
-              role="tablist"
-              aria-label="主工作区切换"
-              className="flex h-full items-center gap-1"
+          {/* Desktop Center: Strictly Ordered 3-Tab Navigation */}
+          <div
+            role="tablist"
+            aria-label="主功能导航"
+            className="hidden h-full items-center gap-2 lg:flex"
+          >
+            {primaryTabs.map((t) => {
+              const selected = viewMode === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  role="tab"
+                  id={`tab-desktop-${t.id}`}
+                  aria-selected={selected}
+                  onClick={() => setViewMode(t.id)}
+                  className={`relative flex h-full cursor-pointer items-center gap-1.5 px-4 text-[13.5px] tracking-[0.03em] transition-colors ${
+                    selected
+                      ? 'font-semibold text-[#1F2A22] after:absolute after:inset-x-3 after:bottom-0 after:h-[2.5px] after:rounded-full after:bg-[#1F2A22]'
+                      : 'font-normal text-[#5C5E55] hover:text-[#1F211C]'
+                  }`}
+                >
+                  {t.icon}
+                  <span>{t.label}</span>
+                  {t.dotColor && (
+                    <span
+                      aria-hidden="true"
+                      className={`inline-block size-1.5 rounded-full ${t.dotColor}`}
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Right: Quiet Ops & QA Drawer Trigger (Replaces both RedTeamMenu & Bottom Sticky Bar!) */}
+          <div className="flex shrink-0 items-center gap-2">
+            <Button
+              variant={anyMarketBlocked ? 'danger' : 'secondary'}
+              size="sm"
+              onClick={() => {
+                setOpsTab('DEMO');
+                setOpsOpen(true);
+              }}
+              className="gap-1.5"
             >
-              {primaryTabs.map((t) => {
-                const selected = viewMode === t.id;
-                return (
-                  <button
-                    key={t.id}
-                    type="button"
-                    role="tab"
-                    id={`tab-desktop-${t.id}`}
-                    aria-selected={selected}
-                    onClick={() => setViewMode(t.id)}
-                    className={`relative flex h-full items-center gap-1.5 px-3.5 text-[13.5px] tracking-[0.03em] transition-colors ${
-                      selected
-                        ? 'font-semibold text-[#1F2A22] after:absolute after:inset-x-2.5 after:bottom-0 after:h-[2.5px] after:rounded-full after:bg-[#1F2A22]'
-                        : 'font-normal text-[#5C5E55] hover:text-[#1F211C]'
-                    }`}
-                  >
-                    {t.icon}
-                    <span>{t.label}</span>
-                    {t.dotColor && (
-                      <span
-                        aria-hidden="true"
-                        className={`inline-block size-1.5 rounded-full ${t.dotColor}`}
-                      />
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-
-            {viewMode !== 'FIT_CHECK' && (
-              <>
-                <span className="h-4 w-px bg-[#D6D0C3]" aria-hidden="true" />
-                <SegmentedControl
-                  ariaLabel="站点市场切换"
-                  value={activeMarket}
-                  onValueChange={(mkt) => {
-                    setActiveMarket(mkt);
-                    if (viewMode === 'MATRIX_4') {
-                      setViewMode('SHOWROOM');
-                    }
-                  }}
-                  size="sm"
-                  options={MARKETS.map((mkt) => ({
-                    value: mkt,
-                    label: (
-                      <span className="inline-flex items-center gap-1.5">
-                        <span>{NAV_MARKET_LABEL[mkt].desktop}</span>
-                        <span
-                          title={
-                            evaluations[mkt].publishAllowed
-                              ? `${mkt} 主档核验通过`
-                              : `${mkt} 存在冲突已阻断`
-                          }
-                          className={`inline-block size-1.5 rounded-full ${
-                            evaluations[mkt].publishAllowed ? 'bg-[#23533A]' : 'bg-[#B8352B]'
-                          }`}
-                        />
-                      </span>
-                    ),
-                  }))}
-                />
-              </>
-            )}
-          </div>
-
-          {/* Right: L3 Quiet QA Utility (Red-Team Menu) */}
-          <div className="flex shrink-0 items-center gap-2 text-[12px]">
-            <RedTeamMenu
-              hasActiveBlock={anyMarketBlocked}
-              aiBusy={aiBusy}
-              onTriggerAttack={handleTriggerRedTeam}
-              onRunNaiveAiTrap={() => runAiDraft('naive-raw', 'SG')}
-              onRestoreAllClean={handleRestoreAllClean}
-            />
+              <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>运营工具</span>
+              {anyMarketBlocked && (
+                <span className="inline-block size-1.5 rounded-full bg-[#B8352B]" aria-hidden="true" />
+              )}
+            </Button>
           </div>
         </div>
 
-        {/* Mobile Second Row (<1024px): Dedicated 3-Tab Thumb Bar (44px touch height) */}
+        {/* Mobile Second Row (<1024px): Dedicated 3-Tab Thumb Bar */}
         <div
           role="tablist"
-          aria-label="移动端主功能标签"
-          className="grid h-[44px] grid-cols-3 border-t border-[#D6D0C3] bg-[#FFFDF7]/90 lg:hidden"
+          aria-label="移动端主功能导航"
+          className="grid h-[44px] grid-cols-3 border-t border-[#D6D0C3] bg-[#FFFDF7]/92 lg:hidden"
         >
           {primaryTabs.map((t) => {
             const selected = viewMode === t.id;
@@ -673,7 +607,7 @@ export const App: React.FC = () => {
                 id={`tab-mobile-${t.id}`}
                 aria-selected={selected}
                 onClick={() => setViewMode(t.id)}
-                className={`relative flex h-full items-center justify-center gap-1.5 text-[13.5px] tracking-[0.03em] transition-colors ${
+                className={`relative flex h-full cursor-pointer items-center justify-center gap-1.5 text-[13.5px] tracking-[0.03em] transition-colors ${
                   selected
                     ? 'font-semibold text-[#1F2A22] after:absolute after:inset-x-5 after:bottom-0 after:h-[2.5px] after:rounded-full after:bg-[#1F2A22]'
                     : 'font-normal text-[#5C5E55]'
@@ -693,41 +627,28 @@ export const App: React.FC = () => {
         </div>
       </header>
 
-      {/* Main Workspace: Left Master Record Title Block (Showroom & Matrix) + Active Tab Panel */}
-      <div className="relative flex flex-1 flex-col lg:flex-row">
-        {viewMode !== 'FIT_CHECK' && (
-          <TitleBlockSidebar
-            masters={masters}
-            master={currentMaster}
-            activeMarket={activeMarket}
-            viewMode={viewMode}
-            service={currentServicesMap[activeMarket]}
-            listing={currentListingsMap[activeMarket]}
-            evaluation={activeEval}
-            legsVerified={legsVerified}
-            onChangeSku={setActiveSku}
-            onToggleLegsVerified={handleToggleLegsVerified}
-            onToggleTamperedSpecImage={handleToggleTamperedSpecImage}
-            onDraftControlledAll={() => runAiDraft('controlled', activeMarket)}
-            onHoverAnchor={setHoveredAnchor}
-            aiBusy={aiBusy}
-          />
-        )}
-
+      {/* Main Views (No permanent left sidebar, no permanent bottom footer!) */}
+      <div className="flex flex-1 flex-col">
         {viewMode === 'SHOWROOM' && (
           <ShowroomView
+            masters={masters}
             master={currentMaster}
             market={activeMarket}
             service={currentServicesMap[activeMarket]}
             listing={currentListingsMap[activeMarket]}
             evaluation={activeEval}
             evaluations={evaluations}
-            routeFit={routeFit}
-            wholeMarginCm={wholeFit.worstWidthMarginCm}
-            splitMarginCm={splitFit.worstWidthMarginCm}
-            splitOverallStatus={splitFit.overallStatus}
+            fitSummary={showroomFitSummary}
+            onSelectSku={(sku) => {
+              setIsCustomItem(false);
+              setActiveSku(sku);
+            }}
             onSelectMarket={setActiveMarket}
             onOpenFitCheck={() => setViewMode('FIT_CHECK')}
+            onOpenOpsDelivery={() => {
+              setOpsTab('DELIVERY');
+              setOpsOpen(true);
+            }}
             onUpdateListingPatch={(patch) =>
               updateMarketListing(activeSku, activeMarket, (prev) => ({
                 ...prev,
@@ -742,8 +663,27 @@ export const App: React.FC = () => {
               )
             }
             onLogBuyerQuestion={handleLogBuyerQuestion}
-            onTriggerCta={handleTriggerCta}
-            onHoverAnchor={setHoveredAnchor}
+          />
+        )}
+
+        {viewMode === 'MATRIX_4' && (
+          <FourMarketMatrix
+            masters={masters}
+            master={currentMaster}
+            services={currentServicesMap}
+            listings={currentListingsMap}
+            evaluations={evaluations}
+            baselineDigests={baselineDigests}
+            onChangeSku={(sku) => {
+              setIsCustomItem(false);
+              setActiveSku(sku);
+            }}
+            onSelectSingleMarket={(mkt) => {
+              setActiveMarket(mkt);
+              setViewMode('SHOWROOM');
+            }}
+            onRestoreMarket={handleRestoreMarket}
+            onRestoreAllClean={handleRestoreAllClean}
           />
         )}
 
@@ -751,58 +691,62 @@ export const App: React.FC = () => {
           <FitCheckWidget
             masters={masters}
             master={currentMaster}
+            isCustomItem={isCustomItem}
+            customItem={customItem}
             market={activeMarket}
             activeEval={activeEval}
-            building={building}
+            measurements={measurements}
             carryMode={carryMode}
-            inspectAngleDeg={inspectAngleDeg}
-            routeFit={routeFit}
-            wholeMarginCm={wholeFit.worstWidthMarginCm}
-            splitMarginCm={splitFit.worstWidthMarginCm}
-            onSelectSku={setActiveSku}
-            onSelectPreset={(presetId) => {
-              const found = BUILDING_PRESETS.find((p) => p.presetId === presetId);
-              if (found) setBuilding(found);
+            report={fitReport}
+            onSelectSku={(sku) => {
+              setIsCustomItem(false);
+              setActiveSku(sku);
             }}
-            onUpdateBuilding={(patch) => setBuilding((prev) => ({ ...prev, ...patch }))}
+            onSelectCustom={() => setIsCustomItem(true)}
+            onChangeCustomItem={setCustomItem}
+            onChangeMeasurements={setMeasurements}
+            onApplyTemplate={(templateId, mode) => {
+              setMeasurements((prev) => applyTemplateToMeasurements(prev, templateId, mode));
+              toast(
+                mode === 'FILL_EMPTY'
+                  ? '已保留你填写的实测尺寸，并补齐空白参考值'
+                  : '已填入参考户型尺寸，你可以继续按实测逐项修改',
+              );
+            }}
             onChangeCarryMode={setCarryMode}
-            onChangeInspectAngle={setInspectAngleDeg}
             onOpenPhotoCalibrator={(scene) => {
               setCalibratorScene(scene);
               setCalibratorOpen(true);
             }}
-            onTriggerCta={handleTriggerCta}
-            onLogBuyerQuestion={handleLogBuyerQuestion}
-          />
-        )}
-
-        {viewMode === 'MATRIX_4' && (
-          <FourMarketMatrix
-            master={currentMaster}
-            services={currentServicesMap}
-            listings={currentListingsMap}
-            evaluations={evaluations}
-            baselineDigests={baselineDigests}
-            onSelectSingleMarket={(mkt) => {
-              setActiveMarket(mkt);
-              setViewMode('SHOWROOM');
+            onOpenDeliveryZoneSheet={() => {
+              setOpsTab('DELIVERY');
+              setOpsOpen(true);
             }}
-            onRestoreMarket={handleRestoreMarket}
-          />
-        )}
-
-        {viewMode === 'SHOWROOM' && (
-          <LeaderLinesOverlay
-            visible={showLeaderLines}
-            highlightedField={hoveredAnchor}
-            depKey={`${activeSku}-${activeMarket}-${activeEval.projectionDigest}`}
+            onCreateReviewTicket={(summaryZh) => {
+              const newTicket: WorkflowTicket = {
+                ticketId: `TK-${tickets.length + 201}`,
+                sku: isCustomItem ? 'CUSTOM' : activeSku,
+                market: activeMarket,
+                createdAt: new Date().toISOString().slice(11, 16),
+                fromRole: 'CS',
+                toRole: 'LOGISTICS',
+                ruleTag: 'FIT-PRECHECK',
+                summaryZh,
+                status: 'OPEN',
+              };
+              setTickets((prev) => [newTicket, ...prev]);
+              toast('已生成现场入户复核清单并同步给物流负责人');
+            }}
           />
         )}
       </div>
 
-      <WorkbenchDrawer
-        open={drawerOpen}
-        onToggleOpen={() => setDrawerOpen((o) => !o)}
+      {/* On-Demand Right-Side Operations & QA Tools Sheet */}
+      <OpsToolsSheet
+        open={opsOpen}
+        onOpenChange={setOpsOpen}
+        activeTab={opsTab}
+        onTabChange={setOpsTab}
         activeSku={activeSku}
         activeMarket={activeMarket}
         masters={masters}
@@ -810,58 +754,91 @@ export const App: React.FC = () => {
         listings={listings}
         currentEvaluations={evaluations}
         baselineDigests={baselineDigests}
-        routeFit={routeFit}
+        legsVerified={legsVerified}
         tickets={tickets}
         faqStats={faqStats}
-        aiModeLabel={aiModeLabel}
+        aiBusy={aiBusy}
+        onTriggerAttack={handleTriggerRedTeam}
+        onRunNaiveAiTrap={() => runAiDraft('naive-raw', 'SG')}
+        onDraftControlled={() => runAiDraft('controlled', activeMarket)}
+        onToggleLegsVerified={handleToggleLegsVerified}
+        onToggleTamperedSpecImage={handleToggleTamperedSpecImage}
+        onRestoreAllClean={handleRestoreAllClean}
         onUpdateRegionalService={handleUpdateRegionalService}
-        onAppendTicketsAndFaq={(added, nextStats) => {
-          if (added.length > 0) setTickets((prev) => [...added, ...prev]);
+        onAppendTicketsAndFaq={(newTickets, nextStats) => {
+          if (newTickets.length > 0) setTickets((prev) => [...newTickets, ...prev]);
           if (nextStats) setFaqStats(nextStats);
         }}
-        onResolveTicket={(id) =>
+        onResolveTicket={(ticketId) => {
           setTickets((prev) =>
-            prev.map((t) => (t.ticketId === id ? { ...t, status: 'RESOLVED' } : t)),
-          )
-        }
+            prev.map((t) => (t.ticketId === ticketId ? { ...t, status: 'RESOLVED' } : t)),
+          );
+          toast(`工单 ${ticketId} 已标记办结`);
+        }}
       />
 
+      {/* Photo Calibration Modal: Writes back ONLY the actually measured fields with per-field uncertainty! */}
       <PhotoCalibratorModal
         open={calibratorOpen}
         onOpenChange={setCalibratorOpen}
         initialSceneType={calibratorScene}
-        onApplyMeasurement={({
-          sceneType,
-          primaryCm,
-          secondaryCm,
-          verticalHeightCm,
-          uncertaintyCm,
-          secondaryUncertaintyCm,
-          labelZh,
-        }) => {
-          if (sceneType === 'ELEVATOR_FLOOR') {
-            setBuilding((prev) => ({
+        onApplyMeasurement={(payload) => {
+          setMeasurements((prev) => {
+            if (payload.sceneType === 'ELEVATOR_FLOOR') {
+              return {
+                ...prev,
+                elevator: {
+                  ...prev.elevator,
+                  doorWidthCm: {
+                    valueCm: payload.primaryCm,
+                    source: 'photo',
+                    uncertaintyCm: payload.uncertaintyCm,
+                  },
+                  ...(payload.secondaryCm !== null
+                    ? {
+                        cabinDepthCm: {
+                          valueCm: payload.secondaryCm,
+                          source: 'photo',
+                          uncertaintyCm: payload.secondaryUncertaintyCm ?? payload.uncertaintyCm,
+                        },
+                      }
+                    : {}),
+                  ...(payload.verticalHeightCm !== null
+                    ? {
+                        doorHeightCm: {
+                          valueCm: payload.verticalHeightCm,
+                          source: 'photo',
+                          uncertaintyCm: payload.uncertaintyCm,
+                        },
+                      }
+                    : {}),
+                },
+              };
+            }
+            // CORRIDOR_CORNER: ONLY write width1Cm and (if actually measured) width2Cm; NEVER copy W1 into W2!
+            return {
               ...prev,
-              presetId: 'photo-calibrated',
-              presetLabelZh: labelZh,
-              elevatorDoorWidthCm: primaryCm,
-              cabinDepthCm: secondaryCm ?? prev.cabinDepthCm,
-              elevatorDoorHeightCm: verticalHeightCm ?? prev.elevatorDoorHeightCm,
-              measurementUncertaintyCm: uncertaintyCm,
-              secondaryUncertaintyCm: secondaryUncertaintyCm ?? uncertaintyCm,
-            }));
-          } else {
-            setBuilding((prev) => ({
-              ...prev,
-              presetId: 'photo-calibrated',
-              presetLabelZh: labelZh,
-              corridorWidth1Cm: primaryCm,
-              corridorWidth2Cm: secondaryCm ?? primaryCm,
-              measurementUncertaintyCm: uncertaintyCm,
-              secondaryUncertaintyCm: secondaryUncertaintyCm ?? uncertaintyCm,
-            }));
-          }
-          toast(`已将实拍单应标定尺寸 (${labelZh}) 带入几何引擎实时重算`);
+              lCorridor: {
+                ...prev.lCorridor,
+                width1Cm: {
+                  valueCm: payload.primaryCm,
+                  source: 'photo',
+                  uncertaintyCm: payload.uncertaintyCm,
+                },
+                ...(payload.secondaryCm !== null
+                  ? {
+                      width2Cm: {
+                        valueCm: payload.secondaryCm,
+                        source: 'photo',
+                        uncertaintyCm: payload.secondaryUncertaintyCm ?? payload.uncertaintyCm,
+                      },
+                    }
+                  : {}),
+              },
+            };
+          });
+          setViewMode('FIT_CHECK');
+          toast(`已将拍照实测值填入对应字段（误差 ±${payload.uncertaintyCm.toFixed(1)} cm），其余字段未改动`);
         }}
       />
     </div>

@@ -1,1455 +1,1530 @@
 import React, { useMemo, useState } from 'react';
-import * as Slider from '@radix-ui/react-slider';
-import * as Switch from '@radix-ui/react-switch';
+import * as Collapsible from '@radix-ui/react-collapsible';
 import {
   AlertTriangle,
+  ArrowRight,
   Camera,
-  Check,
-  MessageSquarePlus,
+  CheckCircle2,
+  ChevronDown,
+  ChevronRight,
+  Clock,
+  ClipboardCheck,
+  Eraser,
+  HelpCircle,
+  Info,
   Ruler,
   SlidersHorizontal,
 } from 'lucide-react';
 import {
-  BUILDING_PRESETS,
-  computeSweptEnvelopeRings,
-  CUSTOM_FURNITURE_PRESETS,
-  evaluateRouteFit,
+  evaluateFullRoute,
+  ROUTE_TEMPLATES,
+  type AccessMode,
+  type CustomRouteItem,
+  type FieldMeasurement,
+  type FullRouteReport,
+  type RouteMeasurements,
+  type SceneId,
+  type StageStatus,
 } from '../../shared/engine';
-import type {
-  BuildingPathParams,
-  CorridorTurnEvaluation,
-  ElevatorEntryEvaluation,
-  FurnitureMaster,
-  Market,
-  MarketGateEvaluation,
-  Point2D,
-  RouteFitSummary,
-} from '../../shared/types';
-import { cn } from '../lib/utils';
+import type { FurnitureMaster, Market, MarketGateEvaluation } from '../../shared/types';
+import { FitSceneCanvas } from './FitSceneCanvas';
 import { Badge } from './ui/badge';
 import { Button } from './ui/button';
-import { SegmentedControl } from './ui/segmented-control';
+import { DimensionField } from './ui/dimension-field';
+import { RadioGroup, RadioGroupCardItem } from './ui/radio-group';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from './ui/select';
+import { Sheet, SheetContent } from './ui/sheet';
+import { Tabs, TabsList, TabsTrigger } from './ui/tabs';
 
 interface FitCheckWidgetProps {
   readonly masters: readonly FurnitureMaster[];
   readonly master: FurnitureMaster;
+  readonly isCustomItem: boolean;
+  readonly customItem: CustomRouteItem;
   readonly market: Market;
   readonly activeEval: MarketGateEvaluation;
-  readonly building: BuildingPathParams;
+  readonly measurements: RouteMeasurements;
   readonly carryMode: 'WHOLE_TABLE' | 'SPLIT_CARTONS';
-  readonly inspectAngleDeg: number;
-  readonly routeFit: RouteFitSummary;
-  readonly wholeMarginCm: number;
-  readonly splitMarginCm: number;
+  readonly report: FullRouteReport;
   readonly onSelectSku: (sku: string) => void;
-  readonly onSelectPreset: (presetId: string) => void;
-  readonly onUpdateBuilding: (patch: Partial<BuildingPathParams>) => void;
+  readonly onSelectCustom: () => void;
+  readonly onChangeCustomItem: (next: CustomRouteItem) => void;
+  readonly onChangeMeasurements: (next: RouteMeasurements) => void;
+  readonly onApplyTemplate: (templateId: string, mode: 'REPLACE_ALL' | 'FILL_EMPTY') => void;
   readonly onChangeCarryMode: (mode: 'WHOLE_TABLE' | 'SPLIT_CARTONS') => void;
-  readonly onChangeInspectAngle: (deg: number) => void;
   readonly onOpenPhotoCalibrator: (scene: 'ELEVATOR_FLOOR' | 'CORRIDOR_CORNER') => void;
-  readonly onTriggerCta: () => void;
-  readonly onLogBuyerQuestion: (
-    category: 'FIT' | 'MATERIAL' | 'DELIVERY',
-    questionZh: string,
-  ) => void;
+  readonly onOpenDeliveryZoneSheet: () => void;
+  readonly onCreateReviewTicket: (summaryZh: string) => void;
 }
 
-interface CustomItemDraft {
-  readonly presetId: string;
-  readonly labelZh: string;
-  readonly lengthCm: number;
-  readonly widthCm: number;
-  readonly heightCm: number;
-  readonly detachable: boolean;
-}
+const SCENE_TABS: readonly { readonly id: SceneId; readonly label: string }[] = [
+  { id: 'DOORWAY', label: '门洞与直通道' },
+  { id: 'ELEVATOR', label: '电梯门与轿厢' },
+  { id: 'L_CORRIDOR', label: '直角楼道' },
+  { id: 'T_JUNCTION', label: '丁字走廊' },
+  { id: 'STAIR', label: '步梯与平台' },
+  { id: 'PLACEMENT', label: '餐厅落位' },
+];
 
-function buildSyntheticMaster(custom: CustomItemDraft): FurnitureMaster {
-  const l = Math.max(40, Math.min(320, Math.round(custom.lengthCm || 140)));
-  const w = Math.max(20, Math.min(160, Math.round(custom.widthCm || 80)));
-  const h = Math.max(20, Math.min(220, Math.round(custom.heightCm || 75)));
-  const foundPreset = CUSTOM_FURNITURE_PRESETS.find((p) => p.id === custom.presetId);
-  const usePresetBoxes =
-    foundPreset &&
-    foundPreset.lengthCm === l &&
-    foundPreset.widthCm === w &&
-    foundPreset.heightCm === h &&
-    foundPreset.detachable === custom.detachable;
-
-  const boxA = usePresetBoxes
-    ? {
-        lengthMm: foundPreset.boxACm[0] * 10,
-        widthMm: foundPreset.boxACm[1] * 10,
-        heightMm: foundPreset.boxACm[2] * 10,
-      }
-    : custom.detachable
-      ? { lengthMm: (l + 6) * 10, widthMm: (w + 6) * 10, heightMm: 140 }
-      : { lengthMm: (l + 6) * 10, widthMm: (w + 6) * 10, heightMm: (h + 6) * 10 };
-
-  const cartons: FurnitureMaster['cartons'] = custom.detachable
-    ? [
-        {
-          id: 'A',
-          labelZh: 'A 箱 · 主体扁箱',
-          labelEn: 'Carton A',
-          partIds: ['TOP'],
-          outerDimensions: boxA,
-          weightKg: null,
-        },
-        {
-          id: 'B',
-          labelZh: 'B 箱 · 支撑配件',
-          labelEn: 'Carton B',
-          partIds: ['LEGS'],
-          outerDimensions:
-            usePresetBoxes && foundPreset.boxBCm
-              ? {
-                  lengthMm: foundPreset.boxBCm[0] * 10,
-                  widthMm: foundPreset.boxBCm[1] * 10,
-                  heightMm: foundPreset.boxBCm[2] * 10,
-                }
-              : { lengthMm: Math.min(h + 4, 90) * 10, widthMm: 260, heightMm: 180 },
-          weightKg: null,
-        },
-      ]
-    : [
-        {
-          id: 'A',
-          labelZh: '整装单箱',
-          labelEn: 'Single Carton',
-          partIds: ['TOP', 'LEGS'],
-          outerDimensions: boxA,
-          weightKg: null,
-        },
-      ];
-
-  return {
-    sku: 'CUSTOM',
-    revision: 1,
-    muyeTier: '然',
-    designNameZh: custom.labelZh || '自定义家具尺寸',
-    designNameEn: 'Custom Furniture Fit Check',
-    heroImage: '/assets/table-140.webp',
-    spaceSceneZh: '按自定义实测尺寸执行几何通关验算。',
-    finished: { lengthMm: l * 10, widthMm: w * 10, heightMm: h * 10 },
-    displayUnit: 'cm',
-    materials: [],
-    detachablePartsZh: custom.detachable ? '支持拆腿扁箱分装' : '整装不可拆',
-    detachableLegs: custom.detachable,
-    cartons,
-    careNotesZh: '实测尺寸已含外箱护角估算余量（约 +6 cm）。',
-    approval: 'APPROVED',
-    evidenceDoc: '自定义入户验算',
-  };
-}
-
-/**
- * True-scale L-Corridor Plan Drawing powered by `mfogel/polygon-clipping`:
- * - Exact metric scale for corridor (W1, W2) and furniture (L × b)
- * - True 0°–90° swept-path union polygon via polygon-clipping
- * - True rotated pose at inspectAngleDeg + exact red wall-overlap collision polygon
- */
-const CorridorPlanSvg: React.FC<{
-  readonly elevatorDoorCm: number;
-  readonly w1: number;
-  readonly w2: number;
-  readonly inspectAngleDeg: number;
-  readonly evalItem: CorridorTurnEvaluation;
-}> = ({ elevatorDoorCm, w1, w2, inspectAngleDeg, evalItem }) => {
-  const blocked = evalItem.status === 'BLOCKED' || evalItem.status === 'REVIEW';
-  const lenText = `${Math.round(evalItem.lengthCm)} × ${Math.round(evalItem.thicknessCm)} cm`;
-
-  const sweptRings = useMemo(
-    () => computeSweptEnvelopeRings(evalItem.sweptEnvelopePolygons),
-    [evalItem.sweptEnvelopePolygons],
-  );
-
-  // Metric viewport mapping (outer corner (0,0) -> top-right; inner pinch corner -> (w2, w1))
-  // Always extend both corridor arms past the full item length so even 220–248 cm items never overlap callouts.
-  const armX = Math.max(w2 + 115, evalItem.lengthCm + 28);
-  const armY = Math.max(w1 + 95, evalItem.lengthCm + 24);
-  const padLeft = 58;
-  const padRight = 66;
-  const padTop = 38;
-  const padBottom = 34;
-  const availW = 440 - padLeft - padRight;
-  const availH = 256 - padTop - padBottom;
-  const scale = Math.min(availW / armX, availH / armY);
-  const drawW = armX * scale;
-  const drawH = armY * scale;
-
-  const outerRight = padLeft + (availW + drawW) / 2;
-  const leftStart = outerRight - drawW;
-  const outerTop = padTop;
-  const bottomEnd = outerTop + drawH;
-
-  const sx = (xCm: number) => outerRight - xCm * scale;
-  const sy = (yCm: number) => outerTop + yCm * scale;
-  const toSvgPoints = (pts: readonly Point2D[]) =>
-    pts.map(([x, y]) => `${sx(x).toFixed(1)},${sy(y).toFixed(1)}`).join(' ');
-
-  const innerLeft = sx(w2);
-  const innerTop = sy(w1);
-  const wallThick = 6;
-  const poseBlocked = evalItem.poseAtAngle.gapCm < 0;
-  const corners = evalItem.poseAtAngle.corners;
-  const cx = corners.reduce((acc, p) => acc + sx(p[0]), 0) / 4;
-  const cy = corners.reduce((acc, p) => acc + sy(p[1]), 0) / 4;
-
-  return (
-    <svg
-      viewBox="0 0 440 256"
-      className="block h-[224px] w-full sm:h-[256px]"
-      role="img"
-      aria-label="L型直角楼道真尺度几何包络与干涉图"
-    >
-      <defs>
-        <pattern
-          id="collision-hatch"
-          width="6"
-          height="6"
-          patternUnits="userSpaceOnUse"
-          patternTransform="rotate(45)"
-        >
-          <line x1="0" y1="0" x2="0" y2="6" stroke="#B8352B" strokeWidth="1.6" strokeOpacity="0.65" />
-        </pattern>
-      </defs>
-
-      {/* Top max turning length CAD dimension arrow */}
-      <line x1={leftStart} y1="10" x2={leftStart} y2={outerTop - 6} stroke="#7C5D43" strokeWidth="0.9" />
-      <line x1={outerRight} y1="10" x2={outerRight} y2={outerTop - 6} stroke="#7C5D43" strokeWidth="0.9" />
-      <line x1={leftStart + 3} y1="17" x2={outerRight - 3} y2="17" stroke="#7C5D43" strokeWidth="1" />
-      <polygon points={`${leftStart},17 ${leftStart + 5},14.8 ${leftStart + 5},19.2`} fill="#7C5D43" />
-      <polygon points={`${outerRight},17 ${outerRight - 5},14.8 ${outerRight - 5},19.2`} fill="#7C5D43" />
-      <rect x={(leftStart + outerRight) / 2 - 46} y="8" width="92" height="16" rx="4" fill="#FFFDF7" />
-      <text
-        x={(leftStart + outerRight) / 2}
-        y="20"
-        textAnchor="middle"
-        fontSize="10.5"
-        fontFamily="var(--sans)"
-        fontWeight="600"
-        fill="#7C5D43"
-      >
-        限长 {evalItem.maxAllowedLengthCm.toFixed(1)} cm
-      </text>
-
-      {/* Left Lift Entry Width Dimension */}
-      <line x1="36" y1={outerTop} x2={leftStart - 4} y2={outerTop} stroke="#7C5D43" strokeWidth="0.8" />
-      <line x1="36" y1={innerTop} x2={leftStart - 4} y2={innerTop} stroke="#7C5D43" strokeWidth="0.8" />
-      <line x1="48" y1={outerTop + 3} x2="48" y2={innerTop - 3} stroke="#7C5D43" strokeWidth="1" />
-      <polygon points={`48,${outerTop} 45.8,${outerTop + 5} 50.2,${outerTop + 5}`} fill="#7C5D43" />
-      <polygon points={`48,${innerTop} 45.8,${innerTop - 5} 50.2,${innerTop - 5}`} fill="#7C5D43" />
-      <text x="22" y={(outerTop + innerTop) / 2 - 3} textAnchor="middle" fontSize="9.5" fontFamily="var(--sans)" fontWeight="600" fill="#7C5D43">
-        梯门
-      </text>
-      <text x="22" y={(outerTop + innerTop) / 2 + 10} textAnchor="middle" fontSize="9.5" fontFamily="var(--sans)" fontWeight="600" fill="#7C5D43">
-        {elevatorDoorCm} cm
-      </text>
-
-      {/* Right W1 Corridor Width Dimension */}
-      <line x1={outerRight + 8} y1={outerTop} x2={outerRight + 32} y2={outerTop} stroke="#7C5D43" strokeWidth="0.8" />
-      <line x1={outerRight + 8} y1={innerTop} x2={outerRight + 32} y2={innerTop} stroke="#7C5D43" strokeWidth="0.8" />
-      <line x1={outerRight + 24} y1={outerTop + 3} x2={outerRight + 24} y2={innerTop - 3} stroke="#7C5D43" strokeWidth="1" />
-      <polygon points={`${outerRight + 24},${outerTop} ${outerRight + 21.8},${outerTop + 5} ${outerRight + 26.2},${outerTop + 5}`} fill="#7C5D43" />
-      <polygon points={`${outerRight + 24},${innerTop} ${outerRight + 21.8},${innerTop - 5} ${outerRight + 26.2},${innerTop - 5}`} fill="#7C5D43" />
-      <text x={outerRight + 46} y={(outerTop + innerTop) / 2 + 4} textAnchor="middle" fontSize="10" fontFamily="var(--sans)" fontWeight="600" fill="#7C5D43">
-        {w1} cm
-      </text>
-
-      {/* Bottom W2 Corridor Width Dimension */}
-      <line x1={innerLeft} y1={bottomEnd + 4} x2={innerLeft} y2={bottomEnd + 22} stroke="#7C5D43" strokeWidth="0.8" />
-      <line x1={outerRight} y1={bottomEnd + 4} x2={outerRight} y2={bottomEnd + 22} stroke="#7C5D43" strokeWidth="0.8" />
-      <line x1={innerLeft + 3} y1={bottomEnd + 16} x2={outerRight - 3} y2={bottomEnd + 16} stroke="#7C5D43" strokeWidth="1" />
-      <polygon points={`${innerLeft},${bottomEnd + 16} ${innerLeft + 5},${bottomEnd + 13.8} ${innerLeft + 5},${bottomEnd + 18.2}`} fill="#7C5D43" />
-      <polygon points={`${outerRight},${bottomEnd + 16} ${outerRight - 5},${bottomEnd + 13.8} ${outerRight - 5},${bottomEnd + 18.2}`} fill="#7C5D43" />
-      <rect x={(innerLeft + outerRight) / 2 - 22} y={bottomEnd + 9} width="44" height="14" rx="4" fill="#FFFDF7" />
-      <text x={(innerLeft + outerRight) / 2} y={bottomEnd + 20} textAnchor="middle" fontSize="10" fontFamily="var(--sans)" fontWeight="600" fill="#7C5D43">
-        {w2} cm
-      </text>
-
-      {/* Corridor Floor Subtle Tinted Area */}
-      <polygon
-        points={`${leftStart},${outerTop} ${outerRight},${outerTop} ${outerRight},${bottomEnd} ${innerLeft},${bottomEnd} ${innerLeft},${innerTop} ${leftStart},${innerTop}`}
-        fill="#FAF7F0"
-      />
-
-      {/* Exact 0°–90° Swept-Path Envelope Union (computed via mfogel/polygon-clipping) */}
-      {sweptRings.map((ring, idx) => (
-        <polygon
-          key={idx}
-          points={toSvgPoints(ring)}
-          fill={blocked ? 'rgba(184, 53, 43, 0.08)' : 'rgba(35, 83, 58, 0.09)'}
-          stroke={blocked ? 'rgba(184, 53, 43, 0.25)' : 'rgba(35, 83, 58, 0.28)'}
-          strokeWidth="0.9"
-          strokeDasharray="3 2.5"
-        />
-      ))}
-
-      {/* Double-Line Architectural Corridor Walls */}
-      <polygon
-        points={`${leftStart},${outerTop - wallThick} ${outerRight + wallThick},${outerTop - wallThick} ${outerRight + wallThick},${bottomEnd} ${outerRight},${bottomEnd} ${outerRight},${outerTop} ${leftStart},${outerTop}`}
-        fill="#E0D9CA"
-        stroke="#1F211C"
-        strokeWidth="1.2"
-      />
-      <polygon
-        points={`${leftStart},${innerTop} ${innerLeft},${innerTop} ${innerLeft},${bottomEnd} ${innerLeft - wallThick},${bottomEnd} ${innerLeft - wallThick},${innerTop + wallThick} ${leftStart},${innerTop + wallThick}`}
-        fill="#E0D9CA"
-        stroke="#1F211C"
-        strokeWidth="1.2"
-      />
-
-      {/* Exact Furniture Footprint at inspectAngleDeg */}
-      <polygon
-        points={toSvgPoints(corners)}
-        fill={
-          poseBlocked
-            ? 'rgba(184, 53, 43, 0.14)'
-            : blocked
-              ? 'rgba(154, 91, 19, 0.14)'
-              : 'rgba(255, 253, 247, 0.92)'
-        }
-        stroke={poseBlocked ? '#B8352B' : blocked ? '#9A5B13' : '#1F2A22'}
-        strokeWidth="1.6"
-      />
-
-      {/* Exact Wall-Corner Interference Polygon (Sutherland-Hodgman + polygon-clipping verified) */}
-      {evalItem.poseAtAngle.collisionPolygon.length >= 3 && (
-        <g>
-          <polygon
-            points={toSvgPoints(evalItem.poseAtAngle.collisionPolygon)}
-            fill="url(#collision-hatch)"
-            stroke="#B8352B"
-            strokeWidth="1.8"
-          />
-          <circle cx={innerLeft} cy={innerTop} r="4.5" fill="#B8352B" />
-        </g>
-      )}
-
-      {/* Furniture Dimension Callout Pill */}
-      <g transform={`translate(${Math.max(leftStart + 50, Math.min(outerRight - 50, cx))}, ${Math.max(outerTop + 14, Math.min(bottomEnd - 14, cy))})`}>
-        <rect
-          x="-46"
-          y="-10"
-          width="92"
-          height="20"
-          rx="5"
-          fill="#FFFDF7"
-          fillOpacity="0.94"
-          stroke={poseBlocked ? '#B8352B' : '#BFB8A9'}
-          strokeWidth="1"
-        />
-        <text
-          x="0"
-          y="3.5"
-          textAnchor="middle"
-          fontSize="9.5"
-          fontFamily="var(--sans)"
-          fontWeight="600"
-          fill={poseBlocked ? '#B8352B' : '#1F211C'}
-        >
-          {lenText}
-        </text>
-      </g>
-
-      {/* Collision Callout Chip in Inner Quadrant */}
-      {blocked && (
-        <g>
-          <rect
-            x={Math.max(leftStart + 4, innerLeft - 146)}
-            y={Math.min(bottomEnd - 26, innerTop + 14)}
-            width="138"
-            height="22"
-            rx="6"
-            fill="#FDF2F0"
-            stroke="#B8352B"
-            strokeWidth="1"
-          />
-          <text
-            x={Math.max(leftStart + 4, innerLeft - 146) + 69}
-            y={Math.min(bottomEnd - 26, innerTop + 14) + 14.5}
-            textAnchor="middle"
-            fontSize="9.5"
-            fontFamily="var(--sans)"
-            fontWeight="600"
-            fill="#B8352B"
-          >
-            {poseBlocked
-              ? `θ=${inspectAngleDeg}° 干涉 ${evalItem.poseAtAngle.collisionAreaCm2.toFixed(0)} cm²`
-              : `θ=${evalItem.firstCollisionAngleDeg?.toFixed(1) ?? '16.4'}° 起触内拐角`}
-          </text>
-        </g>
-      )}
-    </svg>
-  );
+const MARKET_NAME_ZH: Record<Market, string> = {
+  CN: '中国',
+  SG: '新加坡',
+  TH: '泰国',
+  MY: '马来西亚',
 };
 
-/**
- * Dual-Elevation Architectural Elevator Drawing (Proportional Carton + Unified Radius Chips)
- */
-const ElevatorDualElevationSvg: React.FC<{
-  readonly building: BuildingPathParams;
-  readonly evalItem: ElevatorEntryEvaluation;
-}> = ({ building, evalItem }) => {
-  const [L, , H] = evalItem.dimsCm;
-  const tilt = evalItem.cabinStaticTiltDeg ?? 31;
-  const doorBlocked = evalItem.doorWidthMarginCm < 0;
-  const cabinFits = evalItem.cabinStaticFits;
+const ACCESS_MODE_OPTIONS: readonly { readonly value: AccessMode; readonly label: string }[] = [
+  { value: 'ELEVATOR', label: '电梯上楼' },
+  { value: 'STAIR', label: '步梯上楼' },
+  { value: 'GROUND_FLOOR', label: '一层直入' },
+];
 
-  // Proportional scale for side section inside cabin rect (66..184 = 118px, 24..152 = 128px)
-  const cabPxW = 118;
-  const cabPxH = 128;
-  const pxScale = Math.min(cabPxW / Math.max(100, building.cabinDepthCm), cabPxH / Math.max(180, building.cabinHeightCm));
-  const boxLenPx = Math.min(cabPxH * 1.18, Math.max(36, L * pxScale));
-  const boxThkPx = Math.max(8, Math.min(28, H * pxScale));
-  const radTilt = (tilt * Math.PI) / 180;
-  const boxCx = 66 + cabPxW / 2;
-  const boxCy = 152 - Math.min(cabPxH / 2, (boxLenPx * Math.cos(radTilt) + boxThkPx * Math.sin(radTilt)) / 2 + 4);
+function statusTone(status: StageStatus): 'pass' | 'warn' | 'danger' | 'neutral' {
+  if (status === 'PASS') return 'pass';
+  if (status === 'TIGHT' || status === 'REVIEW') return 'warn';
+  if (status === 'BLOCKED') return 'danger';
+  return 'neutral';
+}
 
-  return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-      {/* Left: Cabin Side Section */}
-      <div className="flex flex-col items-center">
-        <div className="mb-1.5 w-full text-left text-[12.5px] font-semibold text-[#1F211C]">
-          轿厢侧立面 · {evalItem.itemLabelZh}{' '}
-          <span className="font-mono-tech font-normal text-[#5C5E55]">
-            ({building.cabinWidthCm}×{building.cabinDepthCm}×{building.cabinHeightCm} cm)
-          </span>
-        </div>
-        <svg
-          viewBox="0 0 240 182"
-          className="block h-[182px] w-full"
-          role="img"
-          aria-label="电梯轿厢侧立面斜放几何图"
-        >
-          <line x1="66" y1="14" x2="184" y2="14" stroke="#7C5D43" strokeWidth="0.9" />
-          <polygon points="64,14 69,12 69,16" fill="#7C5D43" />
-          <polygon points="186,14 181,12 181,16" fill="#7C5D43" />
-          <rect x="99" y="6" width="52" height="14" rx="4" fill="#FFFDF7" />
-          <text x="125" y="16" textAnchor="middle" fontSize="10" fontFamily="var(--sans)" fill="#7C5D43">
-            {building.cabinWidthCm} cm
-          </text>
+function statusDotClass(status: StageStatus, activeInRoute: boolean, sceneId: SceneId) {
+  if (!activeInRoute && sceneId !== 'PLACEMENT') return 'bg-[#C6BFB1]';
+  if (status === 'PASS') return 'bg-[#23533A]';
+  if (status === 'TIGHT' || status === 'REVIEW') return 'bg-[#9A5B13]';
+  if (status === 'BLOCKED') return 'bg-[#B8352B]';
+  return 'border border-[#8E8A80] bg-transparent';
+}
 
-          <line x1="42" y1="26" x2="42" y2="150" stroke="#7C5D43" strokeWidth="0.9" />
-          <polygon points="42,24 40,29 44,29" fill="#7C5D43" />
-          <polygon points="42,152 40,147 44,147" fill="#7C5D43" />
-          <text x="20" y="92" textAnchor="middle" fontSize="10" fontFamily="var(--sans)" fill="#7C5D43">
-            {building.cabinHeightCm} cm
-          </text>
+function statusShortLabel(status: StageStatus) {
+  if (status === 'PASS') return '可通过';
+  if (status === 'TIGHT') return '偏紧';
+  if (status === 'REVIEW') return '待复核';
+  if (status === 'BLOCKED') return '受阻';
+  return '待补测';
+}
 
-          <rect x="60" y="24" width="6" height="128" fill="#E8E3D8" stroke="#1F211C" strokeWidth="1.2" />
-          <rect x="184" y="24" width="6" height="128" fill="#E8E3D8" stroke="#1F211C" strokeWidth="1.2" />
-          <rect x="66" y="24" width="118" height="128" fill="#FAF7F0" stroke="#1F211C" strokeWidth="1.3" />
+function formatMargin(m: number | null): string {
+  if (m === null || !Number.isFinite(m)) return '待补测';
+  if (m >= 0) return `+${m.toFixed(1)} cm`;
+  return `−${Math.abs(m).toFixed(1)} cm`;
+}
 
-          <line x1="50" y1="152" x2="200" y2="152" stroke="#1F211C" strokeWidth="1.2" />
-          {[56, 68, 80, 92, 104, 116, 128, 140, 152, 164, 176, 188].map((hx) => (
-            <line key={hx} x1={hx} y1="152" x2={hx - 6} y2="159" stroke="#7C5D43" strokeWidth="0.8" />
-          ))}
-
-          {/* Proportional Carton Inside Cabin */}
-          <g transform={`translate(${boxCx.toFixed(1)}, ${boxCy.toFixed(1)}) rotate(${tilt.toFixed(1)})`}>
-            <rect
-              x={-boxThkPx / 2}
-              y={-boxLenPx / 2}
-              width={boxThkPx}
-              height={boxLenPx}
-              rx="2"
-              fill={cabinFits ? '#F3F0E8' : '#FDF2F0'}
-              stroke={cabinFits ? '#1F2A22' : '#B8352B'}
-              strokeWidth="1.4"
-            />
-          </g>
-
-          <rect x="99" y="79" width="52" height="18" rx="5" fill="#FFFDF7" stroke="#BFB8A9" strokeWidth="0.9" />
-          <text x="125" y="91.5" textAnchor="middle" fontSize="10" fontFamily="var(--sans)" fontWeight="600" fill="#7C5D43">
-            {Math.round(L)} cm
-          </text>
-
-          {tilt > 0 ? (
-            <text x="125" y="144" textAnchor="middle" fontSize="9.5" fontFamily="var(--sans)" fontWeight="600" fill="#7C5D43">
-              斜倾 {tilt.toFixed(0)}°
-            </text>
-          ) : (
-            <text x="125" y="144" textAnchor="middle" fontSize="9.5" fontFamily="var(--sans)" fontWeight="600" fill="#23533A">
-              平放 0° 可入
-            </text>
-          )}
-
-          <line x1="68" y1="170" x2="182" y2="170" stroke="#7C5D43" strokeWidth="0.9" />
-          <polygon points="66,170 71,168 71,172" fill="#7C5D43" />
-          <polygon points="184,170 179,168 179,172" fill="#7C5D43" />
-          <rect x="99" y="162" width="52" height="14" rx="4" fill="#FFFDF7" />
-          <text x="125" y="172" textAnchor="middle" fontSize="10" fontFamily="var(--sans)" fill="#7C5D43">
-            {building.cabinDepthCm} cm
-          </text>
-        </svg>
-
-        <div
-          className={cn(
-            'mt-1.5 w-full rounded-[var(--radius-md)] px-3 py-1.5 text-center text-[12px] font-medium',
-            cabinFits ? 'bg-[#EDF4EF] text-[#23533A]' : 'bg-[#FDF2F0] text-[#B8352B]',
-          )}
-        >
-          {cabinFits ? '理论静态可放 · 轿厢对角可容' : '轿厢内部静态尺寸超限'}
-        </div>
-      </div>
-
-      {/* Right: Doorway Front Elevation */}
-      <div className="flex flex-col items-center">
-        <div className="mb-1.5 w-full text-left text-[12.5px] font-semibold text-[#1F211C]">
-          楼栋门洞正立面
-        </div>
-        <svg
-          viewBox="0 0 240 182"
-          className="block h-[182px] w-full"
-          role="img"
-          aria-label="电梯门洞正立面净宽干涉图"
-        >
-          <rect x="44" y="16" width="152" height="136" rx="4" fill="#F3F0E8" stroke="#7C5D43" strokeWidth="0.9" />
-          <rect x="70" y="28" width="96" height="6" fill="#E8E3D8" stroke="#1F211C" strokeWidth="1.2" />
-          <rect x="74" y="34" width="88" height="118" fill="#FFFDF7" stroke="#1F211C" strokeWidth="1.3" />
-          <line x1="118" y1="34" x2="118" y2="152" stroke="#BFB8A9" strokeWidth="1" />
-
-          <rect x="176" y="78" width="11" height="24" rx="2" fill="#FFFDF7" stroke="#1F211C" strokeWidth="1" />
-          <polygon points="181.5,83 179,87 184,87" fill="none" stroke="#1F211C" strokeWidth="0.9" />
-          <polygon points="181.5,97 179,93 184,93" fill="none" stroke="#1F211C" strokeWidth="0.9" />
-
-          {doorBlocked && (
-            <g>
-              <rect x="71" y="34" width="4.5" height="118" fill="rgba(184, 53, 43, 0.35)" stroke="#B8352B" strokeWidth="1" />
-              <rect x="160.5" y="34" width="4.5" height="118" fill="rgba(184, 53, 43, 0.35)" stroke="#B8352B" strokeWidth="1" />
-            </g>
-          )}
-
-          <line x1="77" y1="88" x2="159" y2="88" stroke="#7C5D43" strokeWidth="1" />
-          <polygon points="75,88 80,86 80,90" fill="#7C5D43" />
-          <polygon points="161,88 156,86 156,90" fill="#7C5D43" />
-          <rect x="92" y="76" width="52" height="14" rx="4" fill="#FFFDF7" />
-          <text x="118" y="86" textAnchor="middle" fontSize="10.5" fontFamily="var(--sans)" fontWeight="600" fill="#7C5D43">
-            {building.elevatorDoorWidthCm.toFixed(1)} cm
-          </text>
-
-          <line x1="34" y1="152" x2="206" y2="152" stroke="#1F211C" strokeWidth="1.2" />
-
-          <line x1="71" y1="154" x2="71" y2="173" stroke="#5C5E55" strokeWidth="0.8" />
-          <line x1="165" y1="154" x2="165" y2="173" stroke="#5C5E55" strokeWidth="0.8" />
-          <line x1="74" y1="168" x2="162" y2="168" stroke="#7C5D43" strokeWidth="1" />
-          <polygon points="71,168 76,166 76,170" fill="#7C5D43" />
-          <polygon points="165,168 160,166 160,170" fill="#7C5D43" />
-          <rect x="92" y="160" width="52" height="14" rx="4" fill="#FFFDF7" />
-          <text
-            x="118"
-            y="170"
-            textAnchor="middle"
-            fontSize="10.5"
-            fontFamily="var(--sans)"
-            fontWeight="600"
-            fill={doorBlocked ? '#B8352B' : '#23533A'}
-          >
-            {evalItem.minRequiredDoorWidthCm.toFixed(1)} cm
-          </text>
-        </svg>
-
-        <div
-          className={cn(
-            'mt-1.5 w-full rounded-[var(--radius-md)] px-3 py-1.5 text-center text-[12px] font-medium',
-            doorBlocked ? 'bg-[#FDF2F0] text-[#B8352B]' : 'bg-[#EDF4EF] text-[#23533A]',
-          )}
-        >
-          {doorBlocked
-            ? `门宽差 ${Math.abs(evalItem.doorWidthMarginCm).toFixed(1)} cm · 需 ${evalItem.minRequiredDoorWidthCm.toFixed(1)} cm`
-            : `门洞净宽可过 · 余量 +${evalItem.doorWidthMarginCm.toFixed(1)} cm`}
-        </div>
-      </div>
-    </div>
-  );
-};
+function manualField(valueCm: number | null): FieldMeasurement {
+  return { valueCm, source: 'manual', uncertaintyCm: 0 };
+}
 
 export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
   masters,
   master,
+  isCustomItem,
+  customItem,
   market,
   activeEval,
-  building,
+  measurements,
   carryMode,
-  inspectAngleDeg,
-  routeFit,
-  wholeMarginCm,
-  splitMarginCm,
+  report,
   onSelectSku,
-  onSelectPreset,
-  onUpdateBuilding,
+  onSelectCustom,
+  onChangeCustomItem,
+  onChangeMeasurements,
+  onApplyTemplate,
   onChangeCarryMode,
-  onChangeInspectAngle,
   onOpenPhotoCalibrator,
-  onTriggerCta,
-  onLogBuyerQuestion,
+  onOpenDeliveryZoneSheet,
+  onCreateReviewTicket,
 }) => {
-  const [manualView, setManualView] = useState<'AUTO' | 'CORRIDOR' | 'ELEVATOR'>('AUTO');
-  const [useCustomItem, setUseCustomItem] = useState<boolean>(false);
-  const [showAdvancedDims, setShowAdvancedDims] = useState<boolean>(false);
-  const [customItem, setCustomItem] = useState<CustomItemDraft>({
-    presetId: CUSTOM_FURNITURE_PRESETS[0]!.id,
-    labelZh: CUSTOM_FURNITURE_PRESETS[0]!.labelZh,
-    lengthCm: CUSTOM_FURNITURE_PRESETS[0]!.lengthCm,
-    widthCm: CUSTOM_FURNITURE_PRESETS[0]!.widthCm,
-    heightCm: CUSTOM_FURNITURE_PRESETS[0]!.heightCm,
-    detachable: CUSTOM_FURNITURE_PRESETS[0]!.detachable,
-  });
-
-  const syntheticMaster = useMemo(() => buildSyntheticMaster(customItem), [customItem]);
-  const effectiveMaster = useCustomItem ? syntheticMaster : master;
-
-  const cleanGateForCustom = useMemo<MarketGateEvaluation>(
-    () => ({ ...activeEval, publishAllowed: true, requiresZoneInquiry: false }),
-    [activeEval],
-  );
-
-  // Live per-SKU quick compatibility badges against the currently selected building
-  const catalogQuickFits = useMemo(() => {
-    const map: Record<string, { readonly status: RouteFitSummary['overallStatus']; readonly marginCm: number }> = {};
-    for (const m of masters) {
-      const mode = m.detachableLegs ? 'SPLIT_CARTONS' : 'WHOLE_TABLE';
-      const summary = evaluateRouteFit(m, building, mode, cleanGateForCustom, 45);
-      map[m.sku] = { status: summary.overallStatus, marginCm: summary.worstWidthMarginCm };
-    }
-    return map;
-  }, [masters, building, cleanGateForCustom]);
-
-  const customWholeFit = useMemo(
-    () => evaluateRouteFit(syntheticMaster, building, 'WHOLE_TABLE', cleanGateForCustom, inspectAngleDeg),
-    [syntheticMaster, building, cleanGateForCustom, inspectAngleDeg],
-  );
-  const customSplitFit = useMemo(
-    () => evaluateRouteFit(syntheticMaster, building, 'SPLIT_CARTONS', cleanGateForCustom, inspectAngleDeg),
-    [syntheticMaster, building, cleanGateForCustom, inspectAngleDeg],
-  );
-
-  const effectiveDetachable = effectiveMaster.detachableLegs;
-  const effectiveCarryMode = effectiveDetachable ? carryMode : 'WHOLE_TABLE';
-  const effectiveWholeMargin = useCustomItem ? customWholeFit.worstWidthMarginCm : wholeMarginCm;
-  const effectiveSplitMargin = useCustomItem ? customSplitFit.worstWidthMarginCm : splitMarginCm;
-  const effectiveRouteFit = useCustomItem
-    ? effectiveCarryMode === 'SPLIT_CARTONS'
-      ? customSplitFit
-      : customWholeFit
-    : routeFit;
+  const [activeScene, setActiveScene] = useState<SceneId>('L_CORRIDOR');
+  const [highlightedField, setHighlightedField] = useState<string | null>(null);
+  const [showAdvancedFields, setShowAdvancedFields] = useState(false);
+  const [showBasisDetail, setShowBasisDetail] = useState(false);
+  const [pendingTemplateId, setPendingTemplateId] = useState<string | null>(null);
+  const [mobilePickerOpen, setMobilePickerOpen] = useState(false);
+  const [summarySheetOpen, setSummarySheetOpen] = useState(false);
 
   const fmtCm = (mm: number) => Math.round(mm / 10);
-  const lCm = fmtCm(effectiveMaster.finished.lengthMm);
-  const wCm = fmtCm(effectiveMaster.finished.widthMm);
-  const hCm = fmtCm(effectiveMaster.finished.heightMm);
 
-  const primaryCorridor =
-    effectiveCarryMode === 'WHOLE_TABLE'
-      ? effectiveRouteFit.corridorEvaluations.reduce((best, cur) =>
-          cur.corridorWidthMarginCm > best.corridorWidthMarginCm ? cur : best,
-        )
-      : effectiveRouteFit.corridorEvaluations.reduce((worst, cur) =>
-          cur.corridorWidthMarginCm < worst.corridorWidthMarginCm ? cur : worst,
-        );
-  const primaryElevator = effectiveRouteFit.elevatorEvaluations.reduce((worst, cur) =>
-    cur.doorWidthMarginCm < worst.doorWidthMarginCm ? cur : worst,
-  );
+  // Pre-compute live overall status for each catalog SKU under current route measurements
+  const skuPreviews = useMemo(() => {
+    const mode = carryMode;
+    return masters.map((m) => {
+      const r = evaluateFullRoute(m, measurements, mode);
+      const bottleneckMargin = r.bottleneckScene ? r.stages[r.bottleneckScene].marginCm : null;
+      return {
+        sku: m.sku,
+        status: r.overallStatus,
+        marginCm: bottleneckMargin,
+      };
+    });
+  }, [masters, measurements, carryMode]);
 
-  const elevatorHasBlock =
-    primaryElevator.status === 'BLOCKED' || primaryElevator.status === 'REVIEW';
-  const elevatorHasWarn = primaryElevator.status === 'TOUCH';
-  const corridorHasBlock =
-    primaryCorridor.status === 'BLOCKED' || primaryCorridor.status === 'REVIEW';
-  const corridorHasWarn = primaryCorridor.status === 'TOUCH';
+  const currentStage = report.stages[activeScene];
 
-  const showElevator =
-    manualView === 'ELEVATOR' ||
-    (manualView === 'AUTO' &&
-      (elevatorHasBlock ||
-        (!corridorHasBlock &&
-          (effectiveRouteFit.bottleneckStage === 'ELEVATOR_DOOR' ||
-            effectiveRouteFit.bottleneckStage === 'ELEVATOR_CABIN'))));
+  const otherBlockedOrReview = useMemo(() => {
+    const list: SceneId[] = [...report.blockedScenes, ...report.reviewScenes];
+    return list.filter((id) => id !== activeScene);
+  }, [report.blockedScenes, report.reviewScenes, activeScene]);
 
-  const activeMargin = showElevator
-    ? primaryElevator.doorWidthMarginCm
-    : primaryCorridor.corridorWidthMarginCm;
+  const handleSelectTemplate = (templateId: string) => {
+    if (report.hasUserMeasurements) {
+      setPendingTemplateId(templateId);
+      return;
+    }
+    onApplyTemplate(templateId, 'REPLACE_ALL');
+  };
 
-  const activeItemBlocked = showElevator ? elevatorHasBlock : corridorHasBlock;
-  const activeItemWarn = showElevator ? elevatorHasWarn : corridorHasWarn;
+  const handleAccessModeChange = (nextMode: AccessMode) => {
+    onChangeMeasurements({
+      ...measurements,
+      accessMode: nextMode,
+    });
+    // Only adjust if user is on a scene they just explicitly disabled by changing accessMode
+    if (nextMode === 'STAIR' && activeScene === 'ELEVATOR') {
+      setActiveScene('STAIR');
+    } else if (nextMode === 'ELEVATOR' && activeScene === 'STAIR') {
+      setActiveScene('ELEVATOR');
+    } else if (nextMode === 'GROUND_FLOOR' && (activeScene === 'ELEVATOR' || activeScene === 'STAIR')) {
+      setActiveScene('DOORWAY');
+    }
+  };
 
-  const statusColor = activeItemBlocked
-    ? 'text-[#B8352B]'
-    : activeItemWarn
-      ? 'text-[#9A5B13]'
-      : 'text-[#23533A]';
+  // Field update helpers (NEVER switch activeScene on edit!)
+  const setDoorwayField = (
+    key: 'widthCm' | 'heightCm' | 'corridorBeforeCm' | 'hallAfterCm',
+    valueCm: number | null,
+  ) => {
+    onChangeMeasurements({
+      ...measurements,
+      doorway: { ...measurements.doorway, [key]: manualField(valueCm) },
+    });
+  };
 
-  const statusTone = activeItemBlocked ? 'danger' : activeItemWarn ? 'warn' : 'pass';
-  const statusLabelZh = activeItemBlocked
-    ? showElevator
-      ? '电梯通道受阻'
-      : '楼道转角受阻'
-    : activeItemWarn
-      ? '擦边临界 · 需实测'
-      : '可顺利入户';
+  const setElevatorField = (
+    key: 'doorWidthCm' | 'doorHeightCm' | 'cabinWidthCm' | 'cabinDepthCm' | 'cabinHeightCm',
+    valueCm: number | null,
+  ) => {
+    onChangeMeasurements({
+      ...measurements,
+      elevator: { ...measurements.elevator, [key]: manualField(valueCm) },
+    });
+  };
 
-  const isRouteBlocked =
-    effectiveRouteFit.overallStatus === 'BLOCKED' || effectiveRouteFit.overallStatus === 'REVIEW';
+  const setLCorridorField = (
+    key: 'width1Cm' | 'width2Cm' | 'ceilingHeightCm',
+    valueCm: number | null,
+  ) => {
+    onChangeMeasurements({
+      ...measurements,
+      lCorridor: { ...measurements.lCorridor, [key]: manualField(valueCm) },
+    });
+  };
 
-  const nodes = [
-    { id: 'UNLOAD', label: '卸货点', blocked: false, target: null as 'CORRIDOR' | 'ELEVATOR' | null },
-    {
-      id: 'ELEVATOR',
-      label: `电梯 ${building.elevatorDoorWidthCm}cm`,
-      blocked: elevatorHasBlock,
-      target: 'ELEVATOR' as const,
-    },
-    {
-      id: 'CORRIDOR',
-      label: `拐角 ${building.corridorWidth1Cm}cm`,
-      blocked: corridorHasBlock,
-      target: 'CORRIDOR' as const,
-    },
-    {
-      id: 'ROOM',
-      label: `入室 ${building.roomDoorWidthCm}cm`,
-      blocked: isRouteBlocked && effectiveRouteFit.bottleneckStage === 'ROOM_DOOR',
-      target: null as 'CORRIDOR' | 'ELEVATOR' | null,
-    },
-  ] as const;
+  const setTJunctionField = (
+    key: 'mainWidthCm' | 'branchWidthCm' | 'leftRunCm' | 'rightRunCm' | 'branchDepthCm' | 'ceilingHeightCm',
+    valueCm: number | null,
+  ) => {
+    onChangeMeasurements({
+      ...measurements,
+      tJunction: { ...measurements.tJunction, [key]: manualField(valueCm) },
+    });
+  };
 
-  const formatSigned = (v: number) => (v >= 0 ? `+${v.toFixed(1)}` : `−${Math.abs(v).toFixed(1)}`);
+  const setStairField = (
+    key: 'lowerWidthCm' | 'upperWidthCm' | 'stepRiseCm' | 'stepRunCm' | 'landingWidthCm' | 'landingDepthCm' | 'headroomCm',
+    valueCm: number | null,
+  ) => {
+    onChangeMeasurements({
+      ...measurements,
+      stair: { ...measurements.stair, [key]: manualField(valueCm) },
+    });
+  };
+
+  const setPlacementField = (
+    key: 'roomLengthCm' | 'roomWidthCm' | 'clearanceSideCm' | 'clearanceEndCm',
+    valueCm: number | null,
+  ) => {
+    onChangeMeasurements({
+      ...measurements,
+      placement: { ...measurements.placement, [key]: manualField(valueCm) },
+    });
+  };
+
+  const handleClearCurrentScene = () => {
+    if (activeScene === 'DOORWAY') {
+      onChangeMeasurements({
+        ...measurements,
+        doorway: {
+          widthCm: manualField(null),
+          heightCm: manualField(null),
+          corridorBeforeCm: manualField(null),
+          hallAfterCm: manualField(null),
+        },
+      });
+    } else if (activeScene === 'ELEVATOR') {
+      onChangeMeasurements({
+        ...measurements,
+        elevator: {
+          doorWidthCm: manualField(null),
+          doorHeightCm: manualField(null),
+          cabinWidthCm: manualField(null),
+          cabinDepthCm: manualField(null),
+          cabinHeightCm: manualField(null),
+        },
+      });
+    } else if (activeScene === 'L_CORRIDOR') {
+      onChangeMeasurements({
+        ...measurements,
+        lCorridor: {
+          ...measurements.lCorridor,
+          width1Cm: manualField(null),
+          width2Cm: manualField(null),
+          ceilingHeightCm: manualField(null),
+        },
+      });
+    } else if (activeScene === 'T_JUNCTION') {
+      onChangeMeasurements({
+        ...measurements,
+        tJunction: {
+          ...measurements.tJunction,
+          mainWidthCm: manualField(null),
+          branchWidthCm: manualField(null),
+          leftRunCm: manualField(null),
+          rightRunCm: manualField(null),
+          branchDepthCm: manualField(null),
+          ceilingHeightCm: manualField(null),
+        },
+      });
+    } else if (activeScene === 'STAIR') {
+      onChangeMeasurements({
+        ...measurements,
+        stair: {
+          ...measurements.stair,
+          lowerWidthCm: manualField(null),
+          upperWidthCm: manualField(null),
+          headroomCm: manualField(null),
+          landingWidthCm: manualField(null),
+          landingDepthCm: manualField(null),
+        },
+      });
+    } else if (activeScene === 'PLACEMENT') {
+      onChangeMeasurements({
+        ...measurements,
+        placement: {
+          ...measurements.placement,
+          roomLengthCm: manualField(null),
+          roomWidthCm: manualField(null),
+        },
+      });
+    }
+  };
+
+  // Unified Primary CTA determination (Single source of truth from FullRouteReport!)
+  const primaryCta = useMemo(() => {
+    if (!isCustomItem && carryMode === 'WHOLE_TABLE' && report.overallStatus === 'BLOCKED') {
+      if (report.splitOverallStatus === 'PASS' || report.splitOverallStatus === 'TIGHT') {
+        return {
+          label: '改用拆腿分箱方案',
+          variant: 'primary' as const,
+          action: () => onChangeCarryMode('SPLIT_CARTONS'),
+        };
+      }
+    }
+    if (report.overallStatus === 'BLOCKED' && report.bottleneckScene && report.bottleneckScene !== activeScene) {
+      const bn = report.stages[report.bottleneckScene];
+      return {
+        label: `查看受阻环节（${bn.labelZh}）`,
+        variant: 'primary' as const,
+        action: () => setActiveScene(report.bottleneckScene!),
+      };
+    }
+    if (report.overallStatus === 'BLOCKED' || report.overallStatus === 'REVIEW') {
+      return {
+        label: '生成现场复核清单',
+        variant: 'primary' as const,
+        action: () => {
+          onCreateReviewTicket(
+            `${isCustomItem ? customItem.labelZh : master.sku} ${report.overallHeadlineZh}（${report.overallSubZh}）`,
+          );
+          setSummarySheetOpen(true);
+        },
+      };
+    }
+    if (report.overallStatus === 'UNKNOWN') {
+      return {
+        label: '补齐缺失的最窄尺寸',
+        variant: 'secondary' as const,
+        action: () => {
+          if (report.unknownScenes.length > 0 && !report.unknownScenes.includes(activeScene)) {
+            setActiveScene(report.unknownScenes[0]!);
+          }
+        },
+      };
+    }
+    if (activeEval.requiresZoneInquiry) {
+      return {
+        label: `核实${MARKET_NAME_ZH[market]}配送区域`,
+        variant: 'primary' as const,
+        action: onOpenDeliveryZoneSheet,
+      };
+    }
+    return {
+      label: report.overallStatus === 'TIGHT' ? '查看偏紧余量确认单' : '生成入户通过确认单',
+      variant: 'primary' as const,
+      action: () => setSummarySheetOpen(true),
+    };
+  }, [
+    isCustomItem,
+    customItem.labelZh,
+    master.sku,
+    carryMode,
+    report,
+    activeScene,
+    activeEval.requiresZoneInquiry,
+    market,
+    onChangeCarryMode,
+    onCreateReviewTicket,
+    onOpenDeliveryZoneSheet,
+  ]);
+
+  const activeFurnitureTitle = isCustomItem
+    ? customItem.labelZh || '自定义家具'
+    : `沐野「${master.muyeTier}」${fmtCm(master.finished.lengthMm)} 餐桌`;
+
+  const activeFurnitureDims = isCustomItem
+    ? customItem.lengthCm && customItem.widthCm && customItem.heightCm
+      ? `${customItem.lengthCm} × ${customItem.widthCm} × ${customItem.heightCm} cm`
+      : '请填写实测尺寸'
+    : `${fmtCm(master.finished.lengthMm)} × ${fmtCm(master.finished.widthMm)} × ${fmtCm(master.finished.heightMm)} cm · ${master.cartons.length} 箱`;
 
   return (
     <main
       role="tabpanel"
-      aria-label="入户测算 Room & Lift Fit Check"
-      className="min-w-0 flex-1 bg-[#F3F0E8] px-4 pt-5 pb-16 sm:px-6 sm:pt-6 lg:px-10 lg:pt-7"
+      aria-label="入户测算工作台"
+      className="min-w-0 flex-1 bg-[#F3F0E8] px-3.5 pt-3.5 pb-20 sm:px-5 lg:px-6 lg:pb-8"
     >
-      <div className="mx-auto max-w-[1120px]">
-        {/* Header Row: Title on left, Secondary Photo Calibration tool on right (NOT competing with Primary CTA) */}
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div className="min-w-0">
-            <h1 className="font-serif-muye m-0 text-[24px] leading-tight font-semibold text-[#1F211C] sm:text-[28px]">
-              入户与电梯测算
-            </h1>
-            <p className="mt-1 mb-0 text-[13px] text-[#5C5E55]">
-              先选家具款式，再按小区户型或实拍照片验算电梯门洞与 L 型楼道余量
-            </p>
+      <div className="mx-auto max-w-[1360px] space-y-3">
+        {/* ROW 1: Compact Furniture & Route Strip (Fits tight on 1440×820 & 1366×768!) */}
+        <div className="flex flex-col gap-2.5 rounded-[var(--radius-card)] border border-[#D6D0C3] bg-[#FFFDF7] px-3.5 py-2.5 shadow-[var(--shadow-xs)] lg:flex-row lg:items-center lg:justify-between">
+          {/* Mobile 1-row furniture trigger */}
+          <div className="flex items-center justify-between gap-2 lg:hidden">
+            <button
+              type="button"
+              onClick={() => setMobilePickerOpen(true)}
+              className="flex min-w-0 flex-1 cursor-pointer items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[#D6D0C3] bg-[#FAF7F0] px-3 py-2 text-left"
+            >
+              <div className="min-w-0">
+                <div className="truncate text-[13.5px] font-semibold text-[#1F211C]">
+                  {activeFurnitureTitle}
+                </div>
+                <div className="font-mono-tech text-[11.5px] text-[#5C5E55]">
+                  {activeFurnitureDims}
+                </div>
+              </div>
+              <span className="inline-flex shrink-0 items-center gap-0.5 text-[12px] font-medium text-[#7C5D43]">
+                <span>切换家具</span>
+                <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </span>
+            </button>
           </div>
 
-          <Button
-            variant="secondary"
-            size="md"
-            onClick={() =>
-              onOpenPhotoCalibrator(showElevator ? 'ELEVATOR_FLOOR' : 'CORRIDOR_CORNER')
-            }
-            className="w-full sm:w-auto"
+          {/* Desktop 4-item inline product strip */}
+          <div
+            className="hidden flex-wrap items-center gap-1.5 lg:flex"
+            role="group"
+            aria-label="选择待测算家具"
           >
-            <Camera className="h-4 w-4 text-[#7C5D43]" aria-hidden="true" />
-            <span>拍照标定测宽</span>
-          </Button>
+            {masters.map((m, idx) => {
+              const selected = !isCustomItem && m.sku === master.sku;
+              const prev = skuPreviews[idx]!;
+              return (
+                <button
+                  key={m.sku}
+                  type="button"
+                  onClick={() => onSelectSku(m.sku)}
+                  className={`btn-press inline-flex h-9 cursor-pointer items-center gap-2 rounded-[var(--radius-md)] border px-2.5 text-[12.5px] transition-colors ${
+                    selected
+                      ? 'border-[#1F2A22] bg-[#1F2A22] font-semibold text-[#FFFDF7]'
+                      : 'border-[#D6D0C3] bg-[#FAF7F0] font-medium text-[#1F211C] hover:border-[#9E9585]'
+                  }`}
+                >
+                  <img
+                    src={m.heroImage}
+                    alt=""
+                    className="h-5 w-7 rounded-[3px] object-cover"
+                    aria-hidden="true"
+                  />
+                  <span>
+                    「{m.muyeTier}」{fmtCm(m.finished.lengthMm)}
+                  </span>
+                  <span
+                    className={`font-mono-tech rounded-[4px] px-1.5 py-0.5 text-[11px] font-semibold ${
+                      selected
+                        ? 'bg-[#FFFDF7]/15 text-[#FFFDF7]'
+                        : prev.status === 'BLOCKED'
+                          ? 'bg-[#FDF2F0] text-[#B8352B]'
+                          : prev.status === 'REVIEW' || prev.status === 'TIGHT'
+                            ? 'bg-[#FBF4E6] text-[#9A5B13]'
+                            : 'bg-[#EDF4EF] text-[#23533A]'
+                    }`}
+                  >
+                    {prev.status === 'PASS' || prev.status === 'TIGHT' || prev.status === 'BLOCKED'
+                      ? formatMargin(prev.marginCm)
+                      : statusShortLabel(prev.status)}
+                  </span>
+                </button>
+              );
+            })}
+
+            <button
+              type="button"
+              onClick={onSelectCustom}
+              className={`btn-press inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[var(--radius-md)] border px-3 text-[12.5px] transition-colors ${
+                isCustomItem
+                  ? 'border-[#1F2A22] bg-[#1F2A22] font-semibold text-[#FFFDF7]'
+                  : 'border-dashed border-[#BFB8A9] bg-[#FAF7F0] font-medium text-[#5C5E55] hover:border-[#7C5D43] hover:text-[#1F211C]'
+              }`}
+            >
+              <Ruler className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>自定义家具</span>
+            </button>
+          </div>
+
+          {/* Right Controls: Access Mode + Template Picker */}
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="flex items-center gap-1.5">
+              <span className="shrink-0 text-[12px] font-medium text-[#5C5E55]">上楼方式</span>
+              <div className="w-[116px]">
+                <Select
+                  value={measurements.accessMode}
+                  onValueChange={(v) => handleAccessModeChange(v as AccessMode)}
+                >
+                  <SelectTrigger size="sm" aria-label="选择上楼方式">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {ACCESS_MODE_OPTIONS.map((opt) => (
+                      <SelectItem key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              <span className="shrink-0 text-[12px] font-medium text-[#5C5E55]">填入常用户型</span>
+              <div className="w-[186px]">
+                <Select
+                  value={measurements.templateId ?? ''}
+                  onValueChange={handleSelectTemplate}
+                >
+                  <SelectTrigger size="sm" aria-label="选择参考户型模板">
+                    <SelectValue placeholder="选择参考户型" />
+                  </SelectTrigger>
+                  <SelectContent align="end" className="w-[264px]">
+                    {ROUTE_TEMPLATES.map((tpl) => (
+                      <SelectItem
+                        key={tpl.id}
+                        value={tpl.id}
+                        description={tpl.summaryZh}
+                      >
+                        {tpl.labelZh}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() =>
+                onOpenPhotoCalibrator(
+                  activeScene === 'L_CORRIDOR' ? 'CORRIDOR_CORNER' : 'ELEVATOR_FLOOR',
+                )
+              }
+              className="hidden sm:inline-flex"
+            >
+              <Camera className="h-3.5 w-3.5 text-[#7C5D43]" aria-hidden="true" />
+              <span>拍照测宽</span>
+            </Button>
+          </div>
         </div>
 
-        {/* TIER 1 · Multi-Product Selector (All MUYE SKUs + Custom Furniture Dimensions) */}
-        <section aria-label="选择测算家具" className="mt-5">
-          <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-            <span className="shrink-0 whitespace-nowrap text-[12.5px] font-semibold text-[#5C5E55]">
-              选择家具
+        {/* Non-destructive template overwrite guard when user already typed manual measurements */}
+        {pendingTemplateId && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-lg)] border border-[#9A5B13]/45 bg-[#FBF4E6] px-3.5 py-2 text-[12.5px]">
+            <span className="text-[#1F211C]">
+              你已填写部分实测尺寸，应用「
+              {ROUTE_TEMPLATES.find((t) => t.id === pendingTemplateId)?.labelZh}」时希望如何处理？
             </span>
-            <span className="font-mono-tech min-w-0 truncate text-[12px] text-[#7C5D43]">
-              已选：{effectiveMaster.designNameZh}（{lCm} × {wCm} × {hCm} cm）
+            <div className="flex items-center gap-2">
+              <Button
+                variant="primary"
+                size="xs"
+                onClick={() => {
+                  onApplyTemplate(pendingTemplateId, 'FILL_EMPTY');
+                  setPendingTemplateId(null);
+                }}
+              >
+                保留实测，仅补空白
+              </Button>
+              <Button
+                variant="secondary"
+                size="xs"
+                onClick={() => {
+                  onApplyTemplate(pendingTemplateId, 'REPLACE_ALL');
+                  setPendingTemplateId(null);
+                }}
+              >
+                全部替换为示例
+              </Button>
+              <Button variant="ghost" size="xs" onClick={() => setPendingTemplateId(null)}>
+                取消
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {/* Custom Furniture Honest Dimension Bar (ZERO fabricated packaging!) */}
+        {isCustomItem && (
+          <div className="rounded-[var(--radius-card)] border border-[#C6BFB1] bg-[#FFFDF7] p-3.5 shadow-[var(--shadow-xs)]">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[13px] font-semibold text-[#1F211C]">自定义家具实测尺寸</span>
+                <div className="w-[172px]">
+                  <Select
+                    value={customItem.measurementBasis}
+                    onValueChange={(v) =>
+                      onChangeCustomItem({
+                        ...customItem,
+                        measurementBasis: v as CustomRouteItem['measurementBasis'],
+                      })
+                    }
+                  >
+                    <SelectTrigger size="sm" aria-label="选择尺寸口径">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="BARE_FURNITURE" description="尚未包含运输外箱">
+                        裸件成品尺寸
+                      </SelectItem>
+                      <SelectItem value="PACKED_SINGLE" description="含纸箱整件外尺寸">
+                        含包装整件尺寸
+                      </SelectItem>
+                      <SelectItem value="SPLIT_CARTONS" description="自行输入两箱实测外箱">
+                        拆箱两箱实测
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              {report.basisNoticeZh && (
+                <span className="text-[12px] text-[#9A5B13]">{report.basisNoticeZh}</span>
+              )}
+            </div>
+
+            <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-6">
+              <DimensionField
+                compact
+                label={customItem.measurementBasis === 'SPLIT_CARTONS' ? '第一箱长' : '家具总长'}
+                valueCm={customItem.lengthCm}
+                onChangeCm={(v) => onChangeCustomItem({ ...customItem, lengthCm: v })}
+              />
+              <DimensionField
+                compact
+                label={customItem.measurementBasis === 'SPLIT_CARTONS' ? '第一箱宽' : '家具总宽'}
+                valueCm={customItem.widthCm}
+                onChangeCm={(v) => onChangeCustomItem({ ...customItem, widthCm: v })}
+              />
+              <DimensionField
+                compact
+                label={customItem.measurementBasis === 'SPLIT_CARTONS' ? '第一箱高' : '家具总高'}
+                valueCm={customItem.heightCm}
+                onChangeCm={(v) => onChangeCustomItem({ ...customItem, heightCm: v })}
+              />
+              {customItem.measurementBasis === 'SPLIT_CARTONS' && (
+                <>
+                  <DimensionField
+                    compact
+                    label="第二箱长"
+                    valueCm={customItem.secondBoxLengthCm ?? null}
+                    onChangeCm={(v) => onChangeCustomItem({ ...customItem, secondBoxLengthCm: v })}
+                  />
+                  <DimensionField
+                    compact
+                    label="第二箱宽"
+                    valueCm={customItem.secondBoxWidthCm ?? null}
+                    onChangeCm={(v) => onChangeCustomItem({ ...customItem, secondBoxWidthCm: v })}
+                  />
+                  <DimensionField
+                    compact
+                    label="第二箱高"
+                    valueCm={customItem.secondBoxHeightCm ?? null}
+                    onChangeCm={(v) => onChangeCustomItem({ ...customItem, secondBoxHeightCm: v })}
+                  />
+                </>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* ROW 2: 6 Pure-Chinese Physical Scenario Tabs (Radix Tabs) */}
+        <Tabs value={activeScene} onValueChange={(v) => setActiveScene(v as SceneId)}>
+          <TabsList
+            aria-label="入户物理场景切换"
+            className="grid w-full grid-cols-2 gap-1.5 rounded-[var(--radius-card)] border border-[#D6D0C3] bg-[#EAE5D9]/80 p-1.5 sm:grid-cols-3 lg:grid-cols-6"
+          >
+            {SCENE_TABS.map((sc) => {
+              const st = report.stages[sc.id];
+              const inactive = !st.activeInRoute && sc.id !== 'PLACEMENT';
+              return (
+                <TabsTrigger
+                  key={sc.id}
+                  value={sc.id}
+                  className={`flex min-h-[38px] items-center justify-between gap-1.5 rounded-[var(--radius-md)] px-3 text-[12.5px] font-medium transition-all data-[state=active]:bg-[#FFFDF7] data-[state=active]:font-semibold data-[state=active]:text-[#1F211C] data-[state=active]:shadow-[var(--shadow-xs)] ${
+                    inactive
+                      ? 'text-[#86867E] opacity-75'
+                      : 'text-[#4E5047] hover:text-[#1F211C]'
+                  }`}
+                >
+                  <span className="inline-flex min-w-0 items-center gap-1.5 truncate">
+                    <span
+                      aria-hidden="true"
+                      className={`inline-block size-2 shrink-0 rounded-full ${statusDotClass(st.status, st.activeInRoute, sc.id)}`}
+                    />
+                    <span className="truncate">{sc.label}</span>
+                  </span>
+                  <span className="shrink-0 text-[11px] font-normal text-[#6B6B63]">
+                    {inactive
+                      ? '未经过'
+                      : st.status === 'PASS' || st.status === 'TIGHT' || st.status === 'BLOCKED'
+                        ? formatMargin(st.marginCm)
+                        : statusShortLabel(st.status)}
+                  </span>
+                </TabsTrigger>
+              );
+            })}
+          </TabsList>
+        </Tabs>
+
+        {/* ROW 3: Compact 3-Column Workbench (Inputs 276px | True-Scale CAD | Unified Decision 316px) */}
+        <div className="grid grid-cols-1 gap-3.5 lg:grid-cols-[276px_minmax(0,1fr)_316px] lg:items-start">
+          {/* COLUMN 1 (LEFT): Direct Numeric Inputs — ALL Prefixed with "最窄", ZERO Sliders! */}
+          <section
+            aria-label={`${currentStage.labelZh}最窄尺寸输入`}
+            className="order-2 rounded-[var(--radius-card)] border border-[#D6D0C3] bg-[#FFFDF7] p-3.5 shadow-[var(--shadow-xs)] lg:order-1"
+          >
+            <div className="mb-3 flex items-center justify-between gap-2 border-b border-[#EAE4D7] pb-2">
+              <div>
+                <h2 className="font-serif-muye m-0 text-[15px] font-semibold text-[#1F211C]">
+                  填写最窄净尺寸
+                </h2>
+                <p className="m-0 text-[11.5px] text-[#6B6B63]">
+                  只量每一处最窄瓶颈，免多次测量
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleClearCurrentScene}
+                title="清空当前场景数值"
+                className="inline-flex cursor-pointer items-center gap-1 rounded-[var(--radius-sm)] px-2 py-1 text-[11.5px] text-[#6B6B63] hover:bg-[#F3F0E8] hover:text-[#1F211C]"
+              >
+                <Eraser className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>清空</span>
+              </button>
+            </div>
+
+            {!currentStage.activeInRoute && activeScene !== 'PLACEMENT' && (
+              <div className="mb-3 rounded-[var(--radius-md)] border border-[#D6D0C3] bg-[#FAF7F0] px-2.5 py-2 text-[12px] text-[#5C5E55]">
+                当前上楼方式（
+                {ACCESS_MODE_OPTIONS.find((o) => o.value === measurements.accessMode)?.label}
+                ）不经过此环节，下方测算仅供单独参考，不影响全程判定。
+              </div>
+            )}
+
+            <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-1">
+              {activeScene === 'DOORWAY' && (
+                <>
+                  <DimensionField
+                    compact
+                    indexTag="①"
+                    label="最窄门洞宽"
+                    valueCm={measurements.doorway.widthCm.valueCm}
+                    source={measurements.doorway.widthCm.source}
+                    uncertaintyCm={measurements.doorway.widthCm.uncertaintyCm}
+                    highlighted={highlightedField === 'doorway.widthCm'}
+                    onFocusField={() => setHighlightedField('doorway.widthCm')}
+                    onBlurField={() => setHighlightedField(null)}
+                    onChangeCm={(v) => setDoorwayField('widthCm', v)}
+                    onOpenCamera={() => onOpenPhotoCalibrator('ELEVATOR_FLOOR')}
+                  />
+                  <DimensionField
+                    compact
+                    indexTag="②"
+                    label="最窄门洞高"
+                    valueCm={measurements.doorway.heightCm.valueCm}
+                    source={measurements.doorway.heightCm.source}
+                    uncertaintyCm={measurements.doorway.heightCm.uncertaintyCm}
+                    highlighted={highlightedField === 'doorway.heightCm'}
+                    onFocusField={() => setHighlightedField('doorway.heightCm')}
+                    onBlurField={() => setHighlightedField(null)}
+                    onChangeCm={(v) => setDoorwayField('heightCm', v)}
+                  />
+                  <div className="col-span-2 lg:col-span-1">
+                    <Collapsible.Root
+                      open={showAdvancedFields}
+                      onOpenChange={setShowAdvancedFields}
+                    >
+                      <Collapsible.Trigger className="flex w-full cursor-pointer items-center justify-between rounded-[var(--radius-sm)] py-1 text-[12px] font-medium text-[#7C5D43] hover:text-[#1F2A22]">
+                        <span className="inline-flex items-center gap-1">
+                          <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>门前与玄关进深（进阶）</span>
+                        </span>
+                        <ChevronDown
+                          className={`h-3.5 w-3.5 transition-transform ${showAdvancedFields ? 'rotate-180' : ''}`}
+                          aria-hidden="true"
+                        />
+                      </Collapsible.Trigger>
+                      <Collapsible.Content className="mt-2 grid grid-cols-2 gap-2.5 lg:grid-cols-1">
+                        <DimensionField
+                          compact
+                          indexTag="③"
+                          label="最窄门前进深"
+                          valueCm={measurements.doorway.corridorBeforeCm.valueCm}
+                          source={measurements.doorway.corridorBeforeCm.source}
+                          uncertaintyCm={measurements.doorway.corridorBeforeCm.uncertaintyCm}
+                          onChangeCm={(v) => setDoorwayField('corridorBeforeCm', v)}
+                        />
+                        <DimensionField
+                          compact
+                          indexTag="④"
+                          label="最窄门后进深"
+                          valueCm={measurements.doorway.hallAfterCm.valueCm}
+                          source={measurements.doorway.hallAfterCm.source}
+                          uncertaintyCm={measurements.doorway.hallAfterCm.uncertaintyCm}
+                          onChangeCm={(v) => setDoorwayField('hallAfterCm', v)}
+                        />
+                      </Collapsible.Content>
+                    </Collapsible.Root>
+                  </div>
+                </>
+              )}
+
+              {activeScene === 'ELEVATOR' && (
+                <>
+                  <DimensionField
+                    compact
+                    indexTag="①"
+                    label="最窄电梯门宽"
+                    valueCm={measurements.elevator.doorWidthCm.valueCm}
+                    source={measurements.elevator.doorWidthCm.source}
+                    uncertaintyCm={measurements.elevator.doorWidthCm.uncertaintyCm}
+                    highlighted={highlightedField === 'elevator.doorWidthCm'}
+                    onFocusField={() => setHighlightedField('elevator.doorWidthCm')}
+                    onBlurField={() => setHighlightedField(null)}
+                    onChangeCm={(v) => setElevatorField('doorWidthCm', v)}
+                    onOpenCamera={() => onOpenPhotoCalibrator('ELEVATOR_FLOOR')}
+                  />
+                  <DimensionField
+                    compact
+                    indexTag="②"
+                    label="最窄电梯门高"
+                    valueCm={measurements.elevator.doorHeightCm.valueCm}
+                    source={measurements.elevator.doorHeightCm.source}
+                    uncertaintyCm={measurements.elevator.doorHeightCm.uncertaintyCm}
+                    highlighted={highlightedField === 'elevator.doorHeightCm'}
+                    onFocusField={() => setHighlightedField('elevator.doorHeightCm')}
+                    onBlurField={() => setHighlightedField(null)}
+                    onChangeCm={(v) => setElevatorField('doorHeightCm', v)}
+                  />
+                  <DimensionField
+                    compact
+                    indexTag="③"
+                    label="最窄轿厢宽"
+                    valueCm={measurements.elevator.cabinWidthCm.valueCm}
+                    source={measurements.elevator.cabinWidthCm.source}
+                    uncertaintyCm={measurements.elevator.cabinWidthCm.uncertaintyCm}
+                    onChangeCm={(v) => setElevatorField('cabinWidthCm', v)}
+                  />
+                  <DimensionField
+                    compact
+                    indexTag="④"
+                    label="最窄轿厢深"
+                    valueCm={measurements.elevator.cabinDepthCm.valueCm}
+                    source={measurements.elevator.cabinDepthCm.source}
+                    uncertaintyCm={measurements.elevator.cabinDepthCm.uncertaintyCm}
+                    highlighted={highlightedField === 'elevator.cabinDepthCm'}
+                    onFocusField={() => setHighlightedField('elevator.cabinDepthCm')}
+                    onBlurField={() => setHighlightedField(null)}
+                    onChangeCm={(v) => setElevatorField('cabinDepthCm', v)}
+                    onOpenCamera={() => onOpenPhotoCalibrator('ELEVATOR_FLOOR')}
+                  />
+                  <div className="col-span-2 lg:col-span-1">
+                    <DimensionField
+                      compact
+                      indexTag="⑤"
+                      label="最窄轿厢高"
+                      valueCm={measurements.elevator.cabinHeightCm.valueCm}
+                      source={measurements.elevator.cabinHeightCm.source}
+                      uncertaintyCm={measurements.elevator.cabinHeightCm.uncertaintyCm}
+                      highlighted={highlightedField === 'elevator.cabinHeightCm'}
+                      onFocusField={() => setHighlightedField('elevator.cabinHeightCm')}
+                      onBlurField={() => setHighlightedField(null)}
+                      onChangeCm={(v) => setElevatorField('cabinHeightCm', v)}
+                    />
+                  </div>
+                </>
+              )}
+
+              {activeScene === 'L_CORRIDOR' && (
+                <>
+                  <DimensionField
+                    compact
+                    indexTag="①"
+                    label="最窄转弯前廊宽"
+                    valueCm={measurements.lCorridor.width1Cm.valueCm}
+                    source={measurements.lCorridor.width1Cm.source}
+                    uncertaintyCm={measurements.lCorridor.width1Cm.uncertaintyCm}
+                    highlighted={highlightedField === 'lCorridor.width1Cm'}
+                    onFocusField={() => setHighlightedField('lCorridor.width1Cm')}
+                    onBlurField={() => setHighlightedField(null)}
+                    onChangeCm={(v) => setLCorridorField('width1Cm', v)}
+                    onOpenCamera={() => onOpenPhotoCalibrator('CORRIDOR_CORNER')}
+                  />
+                  <DimensionField
+                    compact
+                    indexTag="②"
+                    label="最窄转弯后廊宽"
+                    valueCm={measurements.lCorridor.width2Cm.valueCm}
+                    source={measurements.lCorridor.width2Cm.source}
+                    uncertaintyCm={measurements.lCorridor.width2Cm.uncertaintyCm}
+                    highlighted={highlightedField === 'lCorridor.width2Cm'}
+                    onFocusField={() => setHighlightedField('lCorridor.width2Cm')}
+                    onBlurField={() => setHighlightedField(null)}
+                    onChangeCm={(v) => setLCorridorField('width2Cm', v)}
+                    onOpenCamera={() => onOpenPhotoCalibrator('CORRIDOR_CORNER')}
+                  />
+                  <div className="col-span-2 lg:col-span-1">
+                    <DimensionField
+                      compact
+                      indexTag="③"
+                      label="最窄顶面净高"
+                      valueCm={measurements.lCorridor.ceilingHeightCm.valueCm}
+                      source={measurements.lCorridor.ceilingHeightCm.source}
+                      uncertaintyCm={measurements.lCorridor.ceilingHeightCm.uncertaintyCm}
+                      onChangeCm={(v) => setLCorridorField('ceilingHeightCm', v)}
+                    />
+                  </div>
+                </>
+              )}
+
+              {activeScene === 'T_JUNCTION' && (
+                <>
+                  <DimensionField
+                    compact
+                    indexTag="①"
+                    label="最窄主走廊宽"
+                    valueCm={measurements.tJunction.mainWidthCm.valueCm}
+                    source={measurements.tJunction.mainWidthCm.source}
+                    uncertaintyCm={measurements.tJunction.mainWidthCm.uncertaintyCm}
+                    highlighted={highlightedField === 'tJunction.mainWidthCm'}
+                    onFocusField={() => setHighlightedField('tJunction.mainWidthCm')}
+                    onBlurField={() => setHighlightedField(null)}
+                    onChangeCm={(v) => setTJunctionField('mainWidthCm', v)}
+                  />
+                  <DimensionField
+                    compact
+                    indexTag="②"
+                    label="最窄支路入口宽"
+                    valueCm={measurements.tJunction.branchWidthCm.valueCm}
+                    source={measurements.tJunction.branchWidthCm.source}
+                    uncertaintyCm={measurements.tJunction.branchWidthCm.uncertaintyCm}
+                    highlighted={highlightedField === 'tJunction.branchWidthCm'}
+                    onFocusField={() => setHighlightedField('tJunction.branchWidthCm')}
+                    onBlurField={() => setHighlightedField(null)}
+                    onChangeCm={(v) => setTJunctionField('branchWidthCm', v)}
+                  />
+                  <div className="col-span-2 lg:col-span-1">
+                    <DimensionField
+                      compact
+                      indexTag="③"
+                      label="最窄支路进深"
+                      valueCm={measurements.tJunction.branchDepthCm.valueCm}
+                      source={measurements.tJunction.branchDepthCm.source}
+                      uncertaintyCm={measurements.tJunction.branchDepthCm.uncertaintyCm}
+                      onChangeCm={(v) => setTJunctionField('branchDepthCm', v)}
+                    />
+                  </div>
+                  <div className="col-span-2 lg:col-span-1">
+                    <Collapsible.Root
+                      open={showAdvancedFields}
+                      onOpenChange={setShowAdvancedFields}
+                    >
+                      <Collapsible.Trigger className="flex w-full cursor-pointer items-center justify-between rounded-[var(--radius-sm)] py-1 text-[12px] font-medium text-[#7C5D43] hover:text-[#1F2A22]">
+                        <span>主道两侧长度与顶高（进阶）</span>
+                        <ChevronDown
+                          className={`h-3.5 w-3.5 transition-transform ${showAdvancedFields ? 'rotate-180' : ''}`}
+                          aria-hidden="true"
+                        />
+                      </Collapsible.Trigger>
+                      <Collapsible.Content className="mt-2 grid grid-cols-2 gap-2.5 lg:grid-cols-1">
+                        <DimensionField
+                          compact
+                          label="最窄左侧通长"
+                          valueCm={measurements.tJunction.leftRunCm.valueCm}
+                          source={measurements.tJunction.leftRunCm.source}
+                          onChangeCm={(v) => setTJunctionField('leftRunCm', v)}
+                        />
+                        <DimensionField
+                          compact
+                          label="最窄右侧通长"
+                          valueCm={measurements.tJunction.rightRunCm.valueCm}
+                          source={measurements.tJunction.rightRunCm.source}
+                          onChangeCm={(v) => setTJunctionField('rightRunCm', v)}
+                        />
+                        <DimensionField
+                          compact
+                          label="最窄顶面净高"
+                          valueCm={measurements.tJunction.ceilingHeightCm.valueCm}
+                          source={measurements.tJunction.ceilingHeightCm.source}
+                          onChangeCm={(v) => setTJunctionField('ceilingHeightCm', v)}
+                        />
+                      </Collapsible.Content>
+                    </Collapsible.Root>
+                  </div>
+                </>
+              )}
+
+              {activeScene === 'STAIR' && (
+                <>
+                  <div className="col-span-2 lg:col-span-1">
+                    <label className="mb-1 block text-[12px] font-medium text-[#3F4139]">
+                      楼梯转弯形式
+                    </label>
+                    <Select
+                      value={measurements.stair.turnType}
+                      onValueChange={(v) =>
+                        onChangeMeasurements({
+                          ...measurements,
+                          stair: {
+                            ...measurements.stair,
+                            turnType: v as RouteMeasurements['stair']['turnType'],
+                          },
+                        })
+                      }
+                    >
+                      <SelectTrigger size="sm" aria-label="选择楼梯转弯形式">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="STRAIGHT">直跑无转弯</SelectItem>
+                        <SelectItem value="QUARTER_90">90° 直角转弯平台</SelectItem>
+                        <SelectItem value="HALF_180">180° 折返平台</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <DimensionField
+                    compact
+                    indexTag="①"
+                    label="最窄下梯段宽"
+                    valueCm={measurements.stair.lowerWidthCm.valueCm}
+                    source={measurements.stair.lowerWidthCm.source}
+                    onChangeCm={(v) => setStairField('lowerWidthCm', v)}
+                  />
+                  <DimensionField
+                    compact
+                    indexTag="②"
+                    label="最窄上梯段宽"
+                    valueCm={measurements.stair.upperWidthCm.valueCm}
+                    source={measurements.stair.upperWidthCm.source}
+                    onChangeCm={(v) => setStairField('upperWidthCm', v)}
+                  />
+                  <DimensionField
+                    compact
+                    indexTag="③"
+                    label="最窄垂直净空"
+                    valueCm={measurements.stair.headroomCm.valueCm}
+                    source={measurements.stair.headroomCm.source}
+                    highlighted={highlightedField === 'stair.headroomCm'}
+                    onFocusField={() => setHighlightedField('stair.headroomCm')}
+                    onBlurField={() => setHighlightedField(null)}
+                    onChangeCm={(v) => setStairField('headroomCm', v)}
+                  />
+                  <DimensionField
+                    compact
+                    indexTag="④"
+                    label="最窄平台宽"
+                    valueCm={measurements.stair.landingWidthCm.valueCm}
+                    source={measurements.stair.landingWidthCm.source}
+                    highlighted={highlightedField === 'stair.landingWidthCm'}
+                    onFocusField={() => setHighlightedField('stair.landingWidthCm')}
+                    onBlurField={() => setHighlightedField(null)}
+                    onChangeCm={(v) => setStairField('landingWidthCm', v)}
+                  />
+                  <div className="col-span-2 lg:col-span-1">
+                    <DimensionField
+                      compact
+                      indexTag="⑤"
+                      label="最窄平台深"
+                      valueCm={measurements.stair.landingDepthCm.valueCm}
+                      source={measurements.stair.landingDepthCm.source}
+                      highlighted={highlightedField === 'stair.landingDepthCm'}
+                      onFocusField={() => setHighlightedField('stair.landingDepthCm')}
+                      onBlurField={() => setHighlightedField(null)}
+                      onChangeCm={(v) => setStairField('landingDepthCm', v)}
+                    />
+                  </div>
+                </>
+              )}
+
+              {activeScene === 'PLACEMENT' && (
+                <>
+                  <DimensionField
+                    compact
+                    indexTag="①"
+                    label="最窄可用长"
+                    valueCm={measurements.placement.roomLengthCm.valueCm}
+                    source={measurements.placement.roomLengthCm.source}
+                    highlighted={highlightedField === 'placement.roomLengthCm'}
+                    onFocusField={() => setHighlightedField('placement.roomLengthCm')}
+                    onBlurField={() => setHighlightedField(null)}
+                    onChangeCm={(v) => setPlacementField('roomLengthCm', v)}
+                  />
+                  <DimensionField
+                    compact
+                    indexTag="②"
+                    label="最窄可用宽"
+                    valueCm={measurements.placement.roomWidthCm.valueCm}
+                    source={measurements.placement.roomWidthCm.source}
+                    highlighted={highlightedField === 'placement.roomWidthCm'}
+                    onFocusField={() => setHighlightedField('placement.roomWidthCm')}
+                    onBlurField={() => setHighlightedField(null)}
+                    onChangeCm={(v) => setPlacementField('roomWidthCm', v)}
+                  />
+                  <DimensionField
+                    compact
+                    indexTag="③"
+                    label="最窄桌侧抽椅预留"
+                    valueCm={measurements.placement.clearanceSideCm.valueCm}
+                    source={measurements.placement.clearanceSideCm.source}
+                    onChangeCm={(v) => setPlacementField('clearanceSideCm', v)}
+                  />
+                  <DimensionField
+                    compact
+                    indexTag="④"
+                    label="最窄桌端通行预留"
+                    valueCm={measurements.placement.clearanceEndCm.valueCm}
+                    source={measurements.placement.clearanceEndCm.source}
+                    onChangeCm={(v) => setPlacementField('clearanceEndCm', v)}
+                  />
+                </>
+              )}
+            </div>
+          </section>
+
+          {/* COLUMN 2 (CENTER): True-Scale Architectural CAD Drawing + Physical Spec Strip */}
+          <section
+            aria-label={`${currentStage.labelZh}工程图纸`}
+            className="order-1 space-y-2.5 lg:order-2"
+          >
+            <FitSceneCanvas
+              sceneId={activeScene}
+              stage={currentStage}
+              measurements={measurements}
+              highlightedField={highlightedField}
+              onChangeInspectMode={(mode) =>
+                onChangeMeasurements({
+                  ...measurements,
+                  lCorridor: { ...measurements.lCorridor, inspectMode: mode },
+                })
+              }
+              onChangeTEntrySide={(side) =>
+                onChangeMeasurements({
+                  ...measurements,
+                  tJunction: { ...measurements.tJunction, entrySide: side },
+                })
+              }
+            />
+
+            {/* Compact Physical Facts Strip under CAD */}
+            <div className="grid grid-cols-1 gap-2 rounded-[var(--radius-card)] border border-[#D6D0C3] bg-[#FFFDF7] px-3.5 py-2.5 text-[12px] sm:grid-cols-3">
+              <div>
+                <div className="text-[#6B6B63]">最紧限制件</div>
+                <div className="mt-0.5 font-semibold text-[#1F211C]">
+                  {currentStage.limitingItemZh ?? activeFurnitureTitle}
+                </div>
+              </div>
+              <div>
+                <div className="text-[#6B6B63]">通过所需尺寸</div>
+                <div className="font-mono-tech mt-0.5 font-medium text-[#1F211C]">
+                  {currentStage.requiredValueZh ?? '待补齐尺寸'}
+                </div>
+              </div>
+              <div>
+                <div className="text-[#6B6B63]">当前输入最窄值</div>
+                <div className="font-mono-tech mt-0.5 font-medium text-[#1F211C]">
+                  {currentStage.observedValueZh ?? '待补齐尺寸'}
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* COLUMN 3 (RIGHT): Unified Route Decision Column (ZERO Contradictions!) */}
+          <aside
+            aria-label="全程路线判定与搬运方案"
+            className="order-3 flex flex-col gap-3 rounded-[var(--radius-card)] border border-[#D6D0C3] bg-[#FFFDF7] p-3.5 shadow-[var(--shadow-xs)]"
+          >
+            {/* 1. Overall Full-Route Verdict Banner (NEVER overridden by local scene PASS!) */}
+            <div
+              className={`rounded-[var(--radius-lg)] border px-3 py-2.5 ${
+                report.overallStatus === 'BLOCKED'
+                  ? 'border-[#B8352B]/40 bg-[#FDF2F0]'
+                  : report.overallStatus === 'REVIEW' || report.overallStatus === 'TIGHT'
+                    ? 'border-[#9A5B13]/35 bg-[#FBF4E6]'
+                    : report.overallStatus === 'PASS'
+                      ? 'border-[#23533A]/35 bg-[#EDF4EF]'
+                      : 'border-[#D6D0C3] bg-[#FAF7F0]'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#3F4139]">
+                  {report.overallStatus === 'PASS' ? (
+                    <CheckCircle2 className="h-3.5 w-3.5 text-[#23533A]" aria-hidden="true" />
+                  ) : report.overallStatus === 'UNKNOWN' ? (
+                    <HelpCircle className="h-3.5 w-3.5 text-[#5C5E55]" aria-hidden="true" />
+                  ) : report.overallStatus === 'BLOCKED' ? (
+                    <AlertTriangle className="h-3.5 w-3.5 text-[#B8352B]" aria-hidden="true" />
+                  ) : (
+                    <Clock className="h-3.5 w-3.5 text-[#9A5B13]" aria-hidden="true" />
+                  )}
+                  <span>全程路线判定</span>
+                </span>
+                <Badge tone={statusTone(report.overallStatus)} className="font-semibold">
+                  {report.overallHeadlineZh}
+                </Badge>
+              </div>
+              <p className="mt-1 mb-0 text-[12px] leading-snug text-[#3F4139]">
+                {report.overallSubZh}
+              </p>
+
+              {/* Non-intrusive jump link if another scene is blocked/review (NEVER auto-switches tab!) */}
+              {otherBlockedOrReview.length > 0 && (
+                <div className="mt-2 flex flex-wrap gap-1.5 border-t border-[#1F211C]/10 pt-2">
+                  {otherBlockedOrReview.map((id) => (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => setActiveScene(id)}
+                      className="inline-flex cursor-pointer items-center gap-1 rounded-[var(--radius-sm)] bg-[#FFFDF7] px-2 py-0.5 text-[11.5px] font-semibold text-[#B8352B] ring-1 ring-[#B8352B]/30 hover:bg-[#FDF2F0]"
+                    >
+                      <span>另见{statusShortLabel(report.stages[id].status)}：{report.stages[id].labelZh}</span>
+                      <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* 2. Current Scene Margin KPI */}
+            <div className="border-b border-[#EAE4D7] pb-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[12.5px] font-medium text-[#5C5E55]">
+                  当前环节：{currentStage.labelZh}
+                </span>
+                <Badge tone={statusTone(currentStage.status)}>
+                  {statusShortLabel(currentStage.status)}
+                </Badge>
+              </div>
+
+              <div
+                className={`font-mono-tech mt-1 text-[30px] leading-none font-semibold tracking-tight ${
+                  currentStage.status === 'BLOCKED'
+                    ? 'text-[#B8352B]'
+                    : currentStage.status === 'TIGHT' || currentStage.status === 'REVIEW'
+                      ? 'text-[#9A5B13]'
+                      : currentStage.status === 'PASS'
+                        ? 'text-[#23533A]'
+                        : 'text-[#5C5E55]'
+                }`}
+              >
+                {formatMargin(currentStage.marginCm)}
+              </div>
+
+              <p className="mt-1.5 mb-0 text-[12px] leading-snug text-[#5C5E55]">
+                {currentStage.detailZh}
+              </p>
+            </div>
+
+            {/* 3. Carry Mode Comparison (Radix RadioGroup — shows both flat & side margins!) */}
+            {!isCustomItem && (
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[12.5px] font-semibold text-[#1F211C]">搬运方案对比</span>
+                  <span className="text-[11.5px] text-[#6B6B63]">点击切换实时重算</span>
+                </div>
+
+                <RadioGroup
+                  value={carryMode}
+                  onValueChange={(v) => onChangeCarryMode(v as 'WHOLE_TABLE' | 'SPLIT_CARTONS')}
+                  className="grid-cols-2"
+                  aria-label="选择搬运方案"
+                >
+                  <RadioGroupCardItem value="WHOLE_TABLE">
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="text-[12.5px] font-semibold text-[#1F211C]">整桌搬运</span>
+                      <span
+                        className={`inline-block size-2 rounded-full ${
+                          report.wholeOverallStatus === 'BLOCKED'
+                            ? 'bg-[#B8352B]'
+                            : report.wholeOverallStatus === 'PASS'
+                              ? 'bg-[#23533A]'
+                              : 'bg-[#9A5B13]'
+                        }`}
+                      />
+                    </div>
+                    <div
+                      className={`font-mono-tech mt-1 text-[14px] font-semibold ${
+                        (report.wholeBestMarginCm ?? 0) < 0 ? 'text-[#B8352B]' : 'text-[#23533A]'
+                      }`}
+                    >
+                      {formatMargin(report.wholeBestMarginCm)}
+                    </div>
+                    <div className="font-mono-tech mt-0.5 text-[10.5px] text-[#6B6B63]">
+                      侧立 {formatMargin(report.wholeSideMarginCm)} · 平搬{' '}
+                      {formatMargin(report.wholeFlatMarginCm)}
+                    </div>
+                  </RadioGroupCardItem>
+
+                  <RadioGroupCardItem value="SPLIT_CARTONS">
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="text-[12.5px] font-semibold text-[#1F211C]">
+                        拆腿 {master.cartons.length} 箱
+                      </span>
+                      {(report.splitOverallStatus === 'PASS' ||
+                        report.splitOverallStatus === 'TIGHT') && (
+                        <Badge tone="pass" className="px-1.5 py-0 text-[10px]">
+                          推荐
+                        </Badge>
+                      )}
+                    </div>
+                    <div
+                      className={`font-mono-tech mt-1 text-[14px] font-semibold ${
+                        report.splitOverallStatus === 'BLOCKED'
+                          ? 'text-[#B8352B]'
+                          : report.splitOverallStatus === 'REVIEW' ||
+                              report.splitOverallStatus === 'TIGHT'
+                            ? 'text-[#9A5B13]'
+                            : 'text-[#23533A]'
+                      }`}
+                    >
+                      {formatMargin(report.splitWorstMarginCm)}
+                    </div>
+                    <div className="mt-0.5 text-[10.5px] text-[#6B6B63]">
+                      全程：{statusShortLabel(report.splitOverallStatus ?? 'UNKNOWN')}
+                    </div>
+                  </RadioGroupCardItem>
+                </RadioGroup>
+              </div>
+            )}
+
+            {/* 4. Single Deep-Forest Primary CTA */}
+            <Button
+              variant={primaryCta.variant}
+              size="lg"
+              onClick={primaryCta.action}
+              className="w-full"
+            >
+              <span>{primaryCta.label}</span>
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Button>
+
+            {/* 5. Collapsible Calculation & Verification Basis */}
+            <Collapsible.Root open={showBasisDetail} onOpenChange={setShowBasisDetail}>
+              <Collapsible.Trigger className="flex w-full cursor-pointer items-center justify-between rounded-[var(--radius-sm)] py-0.5 text-[12px] text-[#5C5E55] hover:text-[#1F211C]">
+                <span className="inline-flex items-center gap-1">
+                  <Info className="h-3.5 w-3.5 text-[#7C5D43]" aria-hidden="true" />
+                  <span>查看计算依据与尺寸来源</span>
+                </span>
+                <ChevronDown
+                  className={`h-3.5 w-3.5 transition-transform ${showBasisDetail ? 'rotate-180' : ''}`}
+                  aria-hidden="true"
+                />
+              </Collapsible.Trigger>
+              <Collapsible.Content className="mt-2 space-y-1 rounded-[var(--radius-md)] border border-[#E5DFD2] bg-[#FAF7F0] p-2.5 text-[11.5px] text-[#5C5E55]">
+                <div>
+                  数据来源：
+                  {report.hasUserMeasurements
+                    ? '已包含你的手动或拍照实测值'
+                    : `示例参考（${measurements.templateLabelZh}）`}
+                </div>
+                {currentStage.safeMarginCm !== null &&
+                  currentStage.marginCm !== null &&
+                  Math.abs(currentStage.safeMarginCm - currentStage.marginCm) > 0.05 && (
+                    <div>
+                      计入测量误差后的保守余量：{formatMargin(currentStage.safeMarginCm)}
+                    </div>
+                  )}
+                <div>
+                  全程判定取当前上楼路线所有必经环节的最紧瓶颈；任一环节受阻即整体标阻，绝不被局部通过覆盖。
+                </div>
+              </Collapsible.Content>
+            </Collapsible.Root>
+          </aside>
+        </div>
+      </div>
+
+      {/* Mobile Sticky Bottom Verdict & Single Primary Action Bar (<1024px) */}
+      <div className="safe-pb fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-3 border-t border-[#D6D0C3] bg-[#FFFDF7]/95 px-4 py-2.5 backdrop-blur-md lg:hidden">
+        <div className="min-w-0">
+          <div className="flex items-center gap-1.5 text-[12px] font-semibold text-[#1F211C]">
+            <span>{report.overallHeadlineZh}</span>
+            <span className="font-mono-tech text-[#7C5D43]">
+              {formatMargin(currentStage.marginCm)}
             </span>
           </div>
+          <div className="truncate text-[11px] text-[#5C5E55]">
+            {currentStage.labelZh} · {activeFurnitureTitle}
+          </div>
+        </div>
+        <Button variant={primaryCta.variant} size="md" onClick={primaryCta.action}>
+          {primaryCta.label}
+        </Button>
+      </div>
 
-          <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
-            {masters.map((m) => {
-              const selected = !useCustomItem && m.sku === master.sku;
-              const quick = catalogQuickFits[m.sku];
-              const mLen = fmtCm(m.finished.lengthMm);
-              const mWid = fmtCm(m.finished.widthMm);
-              const quickTone =
-                quick?.status === 'BLOCKED'
-                  ? 'danger'
-                  : quick?.status === 'REVIEW' || quick?.status === 'WARN_TIGHT'
-                    ? 'warn'
-                    : 'pass';
-
+      {/* Mobile Bottom Sheet Furniture Picker */}
+      <Sheet open={mobilePickerOpen} onOpenChange={setMobilePickerOpen}>
+        <SheetContent side="bottom" title="选择待测算家具" description="按你已填的通道最窄尺寸实时评估">
+          <div className="space-y-2">
+            {masters.map((m, idx) => {
+              const selected = !isCustomItem && m.sku === master.sku;
+              const prev = skuPreviews[idx]!;
               return (
                 <button
                   key={m.sku}
                   type="button"
                   onClick={() => {
-                    setUseCustomItem(false);
-                    setManualView('AUTO');
                     onSelectSku(m.sku);
+                    setMobilePickerOpen(false);
                   }}
-                  aria-pressed={selected}
-                  className={cn(
-                    'btn-press flex items-center gap-2.5 rounded-[var(--radius-card)] border p-2.5 text-left transition-all',
+                  className={`flex w-full cursor-pointer items-center justify-between gap-3 rounded-[var(--radius-lg)] border p-3 text-left ${
                     selected
-                      ? 'border-[#1F2A22] bg-[#FFFDF7] ring-1 ring-[#1F2A22] shadow-[var(--shadow-sm)]'
-                      : 'border-[#D6D0C3] bg-[#FFFDF7]/65 hover:border-[#A69E8E] hover:bg-[#FFFDF7]',
-                  )}
+                      ? 'border-[#1F2A22] bg-[#FAF7F0] ring-1 ring-[#1F2A22]'
+                      : 'border-[#D6D0C3] bg-[#FFFDF7]'
+                  }`}
                 >
-                  <img
-                    src={m.heroImage}
-                    alt={m.designNameZh}
-                    className="h-12 w-12 shrink-0 rounded-[var(--radius-md)] border border-[#E2DCCF] object-cover sm:h-13 sm:w-13"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-1">
-                      <span className="truncate text-[13px] font-semibold text-[#1F211C]">
-                        「{m.muyeTier}」{mLen} 餐桌
-                      </span>
-                      {selected && (
-                        <Check className="h-3.5 w-3.5 shrink-0 text-[#1F2A22]" aria-hidden="true" />
-                      )}
+                  <div className="flex items-center gap-3">
+                    <img
+                      src={m.heroImage}
+                      alt=""
+                      className="h-11 w-14 rounded-[var(--radius-sm)] object-cover"
+                    />
+                    <div>
+                      <div className="text-[14px] font-semibold text-[#1F211C]">
+                        沐野「{m.muyeTier}」{fmtCm(m.finished.lengthMm)} 餐桌
+                      </div>
+                      <div className="font-mono-tech text-[12px] text-[#5C5E55]">
+                        {fmtCm(m.finished.lengthMm)} × {fmtCm(m.finished.widthMm)} ×{' '}
+                        {fmtCm(m.finished.heightMm)} cm · {m.cartons.length} 箱
+                      </div>
                     </div>
-                    <div className="font-mono-tech mt-0.5 text-[11.5px] text-[#5C5E55]">
-                      {mLen}×{mWid} · {m.cartons.length} 箱
-                    </div>
-                    {quick && (
-                      <Badge tone={quickTone} className="font-mono-tech mt-1 px-1.5 py-0 text-[10.5px]">
-                        {quick.status === 'BLOCKED'
-                          ? `受阻 ${formatSigned(quick.marginCm)}cm`
-                          : `可入 ${formatSigned(quick.marginCm)}cm`}
-                      </Badge>
-                    )}
                   </div>
+                  <Badge tone={statusTone(prev.status)}>
+                    {formatMargin(prev.marginCm)}
+                  </Badge>
                 </button>
               );
             })}
 
-            {/* 4th Card: Custom Furniture Dimensions */}
             <button
               type="button"
               onClick={() => {
-                setUseCustomItem(true);
-                setManualView('AUTO');
+                onSelectCustom();
+                setMobilePickerOpen(false);
               }}
-              aria-pressed={useCustomItem}
-              className={cn(
-                'btn-press flex items-center gap-2.5 rounded-[var(--radius-card)] border p-2.5 text-left transition-all',
-                useCustomItem
-                  ? 'border-[#1F2A22] bg-[#FFFDF7] ring-1 ring-[#1F2A22] shadow-[var(--shadow-sm)]'
-                  : 'border-dashed border-[#BFB8A9] bg-[#FFFDF7]/45 hover:border-[#7C5D43] hover:bg-[#FFFDF7]',
-              )}
+              className={`flex w-full cursor-pointer items-center justify-between rounded-[var(--radius-lg)] border border-dashed p-3 text-left ${
+                isCustomItem
+                  ? 'border-[#1F2A22] bg-[#FAF7F0]'
+                  : 'border-[#BFB8A9] bg-[#FFFDF7]'
+              }`}
             >
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[var(--radius-md)] bg-[#E8E3D8] text-[#7C5D43] sm:h-13 sm:w-13">
-                <Ruler className="h-5 w-5" aria-hidden="true" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center justify-between gap-1">
-                  <span className="truncate text-[13px] font-semibold text-[#1F211C]">
-                    自定义家具
-                  </span>
-                  {useCustomItem && (
-                    <Check className="h-3.5 w-3.5 shrink-0 text-[#1F2A22]" aria-hidden="true" />
-                  )}
-                </div>
-                <div className="mt-0.5 truncate text-[11.5px] text-[#5C5E55]">
-                  边柜 · 沙发 · 任意尺寸
-                </div>
-                <Badge tone="wood" className="mt-1 px-1.5 py-0 text-[10.5px]">
-                  自由输入 cm
-                </Badge>
-              </div>
+              <span className="inline-flex items-center gap-2 text-[14px] font-semibold text-[#1F211C]">
+                <Ruler className="h-4 w-4 text-[#7C5D43]" aria-hidden="true" />
+                <span>自定义家具尺寸（自由输入 cm）</span>
+              </span>
+              <ChevronRight className="h-4 w-4 text-[#6B6B63]" aria-hidden="true" />
             </button>
           </div>
+        </SheetContent>
+      </Sheet>
 
-          {/* Inline Custom Dimensions Drawer (Only shown when Custom Furniture is selected) */}
-          {useCustomItem && (
-            <div className="mt-2.5 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-card)] border border-[#D6D0C3] bg-[#FFFDF7] p-3.5 shadow-[var(--shadow-xs)]">
-              <div className="flex flex-wrap items-center gap-1.5">
-                {CUSTOM_FURNITURE_PRESETS.map((p) => {
-                  const isActivePreset = customItem.presetId === p.id;
-                  return (
-                    <Button
-                      key={p.id}
-                      variant={isActivePreset ? 'secondary' : 'subtle'}
-                      size="xs"
-                      className={
-                        isActivePreset
-                          ? 'border-[#1F2A22] font-semibold text-[#1F211C] ring-1 ring-[#1F2A22]'
-                          : ''
-                      }
-                      onClick={() =>
-                        setCustomItem({
-                          presetId: p.id,
-                          labelZh: p.labelZh,
-                          lengthCm: p.lengthCm,
-                          widthCm: p.widthCm,
-                          heightCm: p.heightCm,
-                          detachable: p.detachable,
-                        })
-                      }
-                    >
-                      {p.labelZh}
-                    </Button>
-                  );
-                })}
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2.5 text-[12.5px]">
-                {(
-                  [
-                    ['lengthCm', '长'],
-                    ['widthCm', '宽'],
-                    ['heightCm', '高'],
-                  ] as const
-                ).map(([field, label]) => (
-                  <label key={field} className="flex items-center gap-1 text-[#5C5E55]">
-                    <span>{label}</span>
-                    <input
-                      type="number"
-                      min={20}
-                      max={320}
-                      value={customItem[field]}
-                      onChange={(e) =>
-                        setCustomItem((prev) => ({
-                          ...prev,
-                          presetId: 'manual',
-                          labelZh: '自定义实测家具',
-                          [field]: Number(e.target.value) || 0,
-                        }))
-                      }
-                      className="font-mono-tech w-[68px] rounded-[var(--radius-md)] border border-[#C6BFB1] bg-[#FFFDF7] px-2 py-1 text-right text-[14px] font-medium text-[#1F211C] sm:text-[13px]"
-                    />
-                  </label>
-                ))}
-
-                <label className="ml-1 flex cursor-pointer items-center gap-2 text-[#1F211C]">
-                  <span>可拆扁箱</span>
-                  <Switch.Root
-                    checked={customItem.detachable}
-                    onCheckedChange={(checked) =>
-                      setCustomItem((prev) => ({ ...prev, detachable: checked }))
-                    }
-                    className="relative h-5 w-9 shrink-0 cursor-pointer rounded-full border border-[#B5AE9E] bg-[#E8E3D8] transition-colors data-[state=checked]:border-[#1F2A22] data-[state=checked]:bg-[#1F2A22]"
-                  >
-                    <Switch.Thumb className="block h-3.5 w-3.5 translate-x-0.5 rounded-full bg-[#FFFDF7] shadow-xs transition-transform data-[state=checked]:translate-x-4" />
-                  </Switch.Root>
-                </label>
-              </div>
-            </div>
-          )}
-        </section>
-
-        {/* TIER 2 · Main Drafting Card (Unified 12px Radius, Clear Separation of View / Building / Decision) */}
-        <section
-          aria-label="几何包络与余量测算图纸"
-          className="mt-4 overflow-hidden rounded-[var(--radius-card)] border border-[#D6D0C3] bg-[#FFFDF7] shadow-[var(--shadow-xs)]"
+      {/* Inspectable Pre-Check / Delivery Confirmation Summary Sheet */}
+      <Sheet open={summarySheetOpen} onOpenChange={setSummarySheetOpen}>
+        <SheetContent
+          title={
+            report.overallStatus === 'BLOCKED' || report.overallStatus === 'REVIEW'
+              ? '现场入户复核清单'
+              : '入户测算确认单'
+          }
+          description={`${activeFurnitureTitle} · ${ACCESS_MODE_OPTIONS.find((o) => o.value === measurements.accessMode)?.label} · ${carryMode === 'SPLIT_CARTONS' ? '拆腿分箱' : '整桌搬运'}`}
+          widthClass="sm:max-w-[500px]"
         >
-          {/* Canvas Top Bar: Left = Primary View Switch, Right = Building Standard Preset */}
-          <div className="flex flex-col gap-2.5 border-b border-[#EAE5D9] bg-[#FAF7F0] px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-            <SegmentedControl
-              ariaLabel="切换测算剖面视角"
-              value={showElevator ? 'ELEVATOR' : 'CORRIDOR'}
-              onValueChange={(v) => setManualView(v)}
-              options={[
-                { value: 'CORRIDOR', label: '楼道拐角 · Room' },
-                { value: 'ELEVATOR', label: '电梯门轿厢 · Lift' },
-              ]}
-              className="w-full sm:w-auto"
-              fullWidth={false}
-            />
-
-            <div className="flex items-center gap-2">
-              <label
-                htmlFor="building-preset-select"
-                className="hidden shrink-0 text-[12px] font-medium text-[#5C5E55] md:inline"
-              >
-                建筑标准
-              </label>
-              <select
-                id="building-preset-select"
-                aria-label="选择户型建筑预设"
-                value={building.presetId}
-                onChange={(e) => {
-                  setManualView('AUTO');
-                  onSelectPreset(e.target.value);
-                }}
-                className="ui-select min-h-[38px] w-full px-3 text-[14px] font-medium text-[#1F211C] sm:w-[300px] sm:text-[13px]"
-              >
-                {BUILDING_PRESETS.map((p) => (
-                  <option key={p.presetId} value={p.presetId}>
-                    {p.presetLabelZh}
-                  </option>
-                ))}
-                {!BUILDING_PRESETS.some((p) => p.presetId === building.presetId) && (
-                  <option value={building.presetId}>{building.presetLabelZh}</option>
-                )}
-              </select>
-            </div>
-          </div>
-
-          <div className="p-4 sm:p-6">
-            {/* 4-Stage Interactive Route Stepper */}
-            <div className="relative mx-auto mb-5 max-w-[680px] px-1 sm:px-4" aria-label="入户四段路径状态">
-              <div className="absolute top-[7px] right-8 left-8 h-[1.5px] bg-[#D6D0C3]" />
-              <div className="relative flex items-start justify-between">
-                {nodes.map((nd) => {
-                  const isFocused =
-                    (nd.target === 'ELEVATOR' && showElevator) ||
-                    (nd.target === 'CORRIDOR' && !showElevator);
-                  const inner = (
-                    <>
-                      <span
-                        className={cn(
-                          'block h-3.5 w-3.5 rounded-full border-2 transition-colors',
-                          nd.blocked
-                            ? 'border-[#B8352B] bg-[#B8352B]'
-                            : isFocused
-                              ? 'border-[#1F2A22] bg-[#1F2A22]'
-                              : 'border-[#7C5D43] bg-[#FFFDF7]',
-                        )}
-                      />
-                      <span
-                        className={cn(
-                          'font-mono-tech text-[11.5px] sm:text-[12.5px]',
-                          nd.blocked
-                            ? 'font-semibold text-[#B8352B]'
-                            : isFocused
-                              ? 'font-semibold text-[#1F2A22]'
-                              : 'text-[#5C5E55]',
-                        )}
-                      >
-                        {nd.label}
-                      </span>
-                    </>
-                  );
-                  return nd.target ? (
-                    <button
-                      key={nd.id}
-                      type="button"
-                      onClick={() => setManualView(nd.target!)}
-                      className="flex flex-col items-center gap-1 rounded-[var(--radius-sm)] px-1.5 py-0.5 text-center transition-opacity hover:opacity-80"
-                    >
-                      {inner}
-                    </button>
-                  ) : (
-                    <div key={nd.id} className="flex flex-col items-center gap-1 px-1.5 py-0.5 text-center">
-                      {inner}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Mobile Quick Verdict Strip (<768px) */}
+          <div className="space-y-4 text-[13px]">
             <div
-              className={cn(
-                'mb-4 flex items-center justify-between gap-3 rounded-[var(--radius-lg)] border px-3.5 py-3 md:hidden',
-                activeItemBlocked
-                  ? 'border-[#B8352B]/35 bg-[#FDF2F0]'
-                  : activeItemWarn
-                    ? 'border-[#9A5B13]/35 bg-[#FBF4E6]'
-                    : 'border-[#23533A]/30 bg-[#EDF4EF]',
-              )}
+              className={`flex items-start gap-2.5 rounded-[var(--radius-lg)] border p-3.5 ${
+                report.overallStatus === 'PASS'
+                  ? 'border-[#23533A]/35 bg-[#EDF4EF] text-[#23533A]'
+                  : report.overallStatus === 'BLOCKED'
+                    ? 'border-[#B8352B]/35 bg-[#FDF2F0] text-[#B8352B]'
+                    : 'border-[#9A5B13]/35 bg-[#FBF4E6] text-[#9A5B13]'
+              }`}
             >
+              <ClipboardCheck className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
               <div>
-                <div className="flex items-center gap-2">
-                  <span className={cn('font-mono-tech text-[26px] leading-none font-bold', statusColor)}>
-                    {formatSigned(activeMargin)} cm
-                  </span>
-                  <Badge tone={statusTone}>{statusLabelZh}</Badge>
-                </div>
-                <div className="mt-1 text-[12px] text-[#5C5E55]">
-                  {showElevator
-                    ? `电梯门净宽余量（需 ${primaryElevator.minRequiredDoorWidthCm.toFixed(1)} cm）`
-                    : `楼道拐角净宽余量（限长 ${primaryCorridor.maxAllowedLengthCm.toFixed(1)} cm）`}
-                </div>
+                <div className="font-semibold">{report.overallHeadlineZh}</div>
+                <div className="mt-0.5 text-[12px] text-[#3F4139]">{report.overallSubZh}</div>
               </div>
             </div>
 
-            {/* Main 8:4 Split: Left = True-Scale CAD Drawing + Sliders, Right = Verdict + Carry Strategy + Single Primary CTA */}
-            <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-12">
-              <div className="md:col-span-8">
-                {showElevator ? (
-                  <ElevatorDualElevationSvg building={building} evalItem={primaryElevator} />
-                ) : (
-                  <CorridorPlanSvg
-                    elevatorDoorCm={building.elevatorDoorWidthCm}
-                    w1={building.corridorWidth1Cm}
-                    w2={building.corridorWidth2Cm}
-                    inspectAngleDeg={inspectAngleDeg}
-                    evalItem={primaryCorridor}
-                  />
-                )}
-
-                {/* Quiet Interactive Sliders */}
-                <div className="mt-4 flex flex-col gap-3 border-t border-[#EAE5D9] pt-4">
-                  <div className="flex items-center gap-3">
-                    <span className="w-[74px] shrink-0 text-[12.5px] font-medium text-[#5C5E55]">
-                      {showElevator ? '门宽 Dw' : '走廊宽 W'}
-                    </span>
-                    <Slider.Root
-                      className="relative flex h-8 flex-1 touch-none items-center select-none"
-                      value={[
-                        showElevator ? building.elevatorDoorWidthCm : building.corridorWidth1Cm,
-                      ]}
-                      min={showElevator ? 75 : 72}
-                      max={showElevator ? 120 : 140}
-                      step={1}
-                      aria-label={showElevator ? '调节电梯门净宽' : '调节走廊双侧净宽'}
-                      onValueChange={([val]) => {
-                        if (val === undefined) return;
-                        if (showElevator) {
-                          onUpdateBuilding({
-                            elevatorDoorWidthCm: val,
-                            presetId: 'custom',
-                            presetLabelZh: `手动调宽 (电梯 ${val}cm)`,
-                          });
-                        } else {
-                          onUpdateBuilding({
-                            corridorWidth1Cm: val,
-                            corridorWidth2Cm: val,
-                            presetId: 'custom',
-                            presetLabelZh: `手动调宽 (楼道 ${val}cm)`,
-                          });
-                        }
-                      }}
-                    >
-                      <Slider.Track className="relative h-1.5 grow rounded-full bg-[#E2DCCF]">
-                        <Slider.Range className="absolute h-full rounded-full bg-[#7C5D43]" />
-                      </Slider.Track>
-                      <Slider.Thumb className="block size-5 cursor-grab rounded-full border-2 border-[#FFFDF7] bg-[#1F2A22] shadow-sm" />
-                    </Slider.Root>
-                    <span className="font-mono-tech w-16 shrink-0 text-right text-[13px] font-semibold text-[#1F211C]">
-                      {showElevator ? building.elevatorDoorWidthCm : building.corridorWidth1Cm} cm
-                    </span>
-                  </div>
-
-                  {showElevator ? (
-                    <div className="flex items-center gap-3">
-                      <span className="w-[74px] shrink-0 text-[12.5px] font-medium text-[#5C5E55]">
-                        轿厢深 Cd
-                      </span>
-                      <Slider.Root
-                        className="relative flex h-8 flex-1 touch-none items-center select-none"
-                        value={[building.cabinDepthCm]}
-                        min={115}
-                        max={220}
-                        step={1}
-                        aria-label="调节电梯轿厢净深"
-                        onValueChange={([val]) => {
-                          if (val === undefined) return;
-                          onUpdateBuilding({
-                            cabinDepthCm: val,
-                            presetId: 'custom',
-                            presetLabelZh: `手动调深 (轿厢 ${val}cm)`,
-                          });
-                        }}
-                      >
-                        <Slider.Track className="relative h-1.5 grow rounded-full bg-[#E2DCCF]">
-                          <Slider.Range className="absolute h-full rounded-full bg-[#7C5D43]/75" />
-                        </Slider.Track>
-                        <Slider.Thumb className="block size-5 cursor-grab rounded-full border-2 border-[#FFFDF7] bg-[#7C5D43] shadow-sm" />
-                      </Slider.Root>
-                      <span className="font-mono-tech w-16 shrink-0 text-right text-[13px] font-semibold text-[#1F211C]">
-                        {building.cabinDepthCm} cm
-                      </span>
+            <div className="divide-y divide-[#EAE5D9] rounded-[var(--radius-lg)] border border-[#D6D0C3] bg-[#FFFDF7]">
+              {SCENE_TABS.map((sc) => {
+                const st = report.stages[sc.id];
+                const inactive = !st.activeInRoute && sc.id !== 'PLACEMENT';
+                return (
+                  <div key={sc.id} className="flex items-center justify-between gap-2 px-3.5 py-2.5">
+                    <div>
+                      <div className="font-medium text-[#1F211C]">{sc.label}</div>
+                      <div className="text-[11.5px] text-[#5C5E55]">
+                        {inactive ? '本次路线不经过' : st.observedValueZh ?? '待补测'}
+                      </div>
                     </div>
-                  ) : (
-                    <div className="flex items-center gap-3">
-                      <span className="w-[74px] shrink-0 text-[12.5px] font-medium text-[#5C5E55]">
-                        转角验算 θ
-                      </span>
-                      <Slider.Root
-                        className="relative flex h-8 flex-1 touch-none items-center select-none"
-                        value={[inspectAngleDeg]}
-                        min={5}
-                        max={85}
-                        step={1}
-                        aria-label="调节楼道转弯检验角度"
-                        onValueChange={([val]) => {
-                          if (val !== undefined) onChangeInspectAngle(val);
-                        }}
-                      >
-                        <Slider.Track className="relative h-1.5 grow rounded-full bg-[#E2DCCF]">
-                          <Slider.Range className="absolute h-full rounded-full bg-[#7C5D43]/75" />
-                        </Slider.Track>
-                        <Slider.Thumb className="block size-5 cursor-grab rounded-full border-2 border-[#FFFDF7] bg-[#7C5D43] shadow-sm" />
-                      </Slider.Root>
-                      <span className="font-mono-tech w-16 shrink-0 text-right text-[13px] font-semibold text-[#1F211C]">
-                        {inspectAngleDeg}°
-                      </span>
-                    </div>
-                  )}
-
-                  {/* Progressive Disclosure: Fine-tune asymmetric corridor W2 / room door / lift height */}
-                  <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
-                    <Button
-                      variant="ghost"
-                      size="xs"
-                      onClick={() => setShowAdvancedDims((v) => !v)}
-                      className="-ml-2 text-[#7C5D43]"
-                    >
-                      <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>{showAdvancedDims ? '收起建筑细项' : '微调出弯宽 / 门高 / 房门'}</span>
-                    </Button>
-                    <span className="font-mono-tech whitespace-nowrap text-[11.5px] text-[#787870]">
-                      包络求解：解析边界 + polygon-clipping
-                    </span>
+                    {inactive ? (
+                      <Badge tone="neutral">未经过</Badge>
+                    ) : (
+                      <Badge tone={statusTone(st.status)}>
+                        {statusShortLabel(st.status)} · {formatMargin(st.marginCm)}
+                      </Badge>
+                    )}
                   </div>
+                );
+              })}
+            </div>
 
-                  {showAdvancedDims && (
-                    <div className="grid grid-cols-3 gap-2 rounded-[var(--radius-lg)] border border-[#E8E3D8] bg-[#FAF7F0] p-3 text-[12px]">
-                      <label className="flex flex-col gap-1 text-[#5C5E55]">
-                        <span>出弯走廊 W2 (cm)</span>
-                        <input
-                          type="number"
-                          min={65}
-                          max={200}
-                          value={building.corridorWidth2Cm}
-                          onChange={(e) =>
-                            onUpdateBuilding({
-                              corridorWidth2Cm: Math.max(65, Number(e.target.value) || 95),
-                              presetId: 'custom',
-                              presetLabelZh: '手动细调建筑参数',
-                            })
-                          }
-                          className="font-mono-tech rounded-[var(--radius-md)] border border-[#C6BFB1] bg-[#FFFDF7] px-2.5 py-1.5 text-[13px] font-medium text-[#1F211C]"
-                        />
-                      </label>
-                      <label className="flex flex-col gap-1 text-[#5C5E55]">
-                        <span>梯门高 Dh (cm)</span>
-                        <input
-                          type="number"
-                          min={180}
-                          max={260}
-                          value={building.elevatorDoorHeightCm}
-                          onChange={(e) =>
-                            onUpdateBuilding({
-                              elevatorDoorHeightCm: Math.max(180, Number(e.target.value) || 205),
-                              presetId: 'custom',
-                              presetLabelZh: '手动细调建筑参数',
-                            })
-                          }
-                          className="font-mono-tech rounded-[var(--radius-md)] border border-[#C6BFB1] bg-[#FFFDF7] px-2.5 py-1.5 text-[13px] font-medium text-[#1F211C]"
-                        />
-                      </label>
-                      <label className="flex flex-col gap-1 text-[#5C5E55]">
-                        <span>入室房门 (cm)</span>
-                        <input
-                          type="number"
-                          min={60}
-                          max={140}
-                          value={building.roomDoorWidthCm}
-                          onChange={(e) =>
-                            onUpdateBuilding({
-                              roomDoorWidthCm: Math.max(60, Number(e.target.value) || 82),
-                              presetId: 'custom',
-                              presetLabelZh: '手动细调建筑参数',
-                            })
-                          }
-                          className="font-mono-tech rounded-[var(--radius-md)] border border-[#C6BFB1] bg-[#FFFDF7] px-2.5 py-1.5 text-[13px] font-medium text-[#1F211C]"
-                        />
-                      </label>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Right 4-Col Decision Column: L1 Verdict -> L2 Carry Strategy -> L1 Primary CTA -> L4 Ghost */}
-              <div className="flex flex-col gap-4 border-t border-[#EAE5D9] pt-4 md:col-span-4 md:border-t-0 md:border-l md:pt-0 md:pl-6">
-                {/* Desktop Verdict Readout */}
-                <div className="hidden md:block">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[12px] font-medium text-[#7C5D43]">
-                      {showElevator ? '电梯穿门与轿厢验算' : 'L 型直角楼道包络验算'}
-                    </span>
-                    <Badge tone={statusTone}>{statusLabelZh}</Badge>
-                  </div>
-                  <div className={cn('font-mono-tech mt-2 text-[38px] leading-none font-semibold', statusColor)}>
-                    {formatSigned(activeMargin)} cm
-                  </div>
-                  <div className="mt-1.5 text-[13px] text-[#5C5E55]">
-                    {showElevator
-                      ? `电梯门净宽余量（需 ${primaryElevator.minRequiredDoorWidthCm.toFixed(1)} cm）`
-                      : `走廊净宽余量（限长 ${primaryCorridor.maxAllowedLengthCm.toFixed(1)} cm）`}
-                  </div>
-                </div>
-
-                <div className="text-[12.5px] leading-relaxed text-[#5C5E55]">
-                  {!showElevator ? (
-                    <span className="font-mono-tech">
-                      当前 {inspectAngleDeg}° 角净隙：{formatSigned(primaryCorridor.poseAtAngle.gapCm)} cm
-                    </span>
-                  ) : (
-                    primaryElevator.explanationZh
-                  )}
-                </div>
-
-                {/* L2 Decision Sub-Panel: Carry Mode Comparison (Clearly subordinate to View Tabs, tied directly to Verdict!) */}
-                {effectiveDetachable && (
-                  <div className="border-t border-[#EAE5D9] pt-3.5">
-                    <div className="mb-2 flex items-center justify-between">
-                      <span className="text-[12px] font-semibold text-[#5C5E55]">搬运方案对比</span>
-                      <span className="text-[11.5px] text-[#7C5D43]">点击切换实时重算</span>
-                    </div>
-                    <div role="radiogroup" aria-label="搬运方案选择" className="grid grid-cols-2 gap-2">
-                      {(
-                        [
-                          {
-                            mode: 'WHOLE_TABLE' as const,
-                            title: '整桌搬运',
-                            margin: effectiveWholeMargin,
-                            recommended: false,
-                          },
-                          {
-                            mode: 'SPLIT_CARTONS' as const,
-                            title: '拆腿两箱',
-                            margin: effectiveSplitMargin,
-                            recommended: effectiveWholeMargin < 0 && effectiveSplitMargin >= 0,
-                          },
-                        ] as const
-                      ).map((opt) => {
-                        const checked = effectiveCarryMode === opt.mode;
-                        return (
-                          <button
-                            key={opt.mode}
-                            type="button"
-                            role="radio"
-                            aria-checked={checked}
-                            onClick={() => onChangeCarryMode(opt.mode)}
-                            className={cn(
-                              'btn-press flex flex-col items-start rounded-[var(--radius-md)] border px-3 py-2 text-left transition-all',
-                              checked
-                                ? 'border-[#1F2A22] bg-[#F3F0E8]/80 ring-1 ring-[#1F2A22]/20'
-                                : 'border-[#E2DCCF] bg-[#FFFDF7] hover:border-[#BFB8A9]',
-                            )}
-                          >
-                            <div className="flex w-full items-center justify-between gap-1">
-                              <span
-                                className={cn(
-                                  'text-[12.5px]',
-                                  checked ? 'font-semibold text-[#1F211C]' : 'font-medium text-[#5C5E55]',
-                                )}
-                              >
-                                {opt.title}
-                              </span>
-                              {opt.recommended && (
-                                <span className="rounded-[var(--radius-xs)] bg-[#23533A]/12 px-1 py-0.2 text-[10px] font-semibold text-[#23533A]">
-                                  推荐
-                                </span>
-                              )}
-                            </div>
-                            <span
-                              className={cn(
-                                'font-mono-tech mt-0.5 text-[13px] font-semibold',
-                                opt.margin < 0 ? 'text-[#B8352B]' : 'text-[#23533A]',
-                              )}
-                            >
-                              {formatSigned(opt.margin)} cm
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-
-                {building.measurementUncertaintyCm > 0 && (
-                  <div className="font-mono-tech rounded-[var(--radius-md)] border border-[#9A5B13]/30 bg-[#FBF4E6] px-3 py-2 text-[12px] text-[#9A5B13]">
-                    已计入实拍误差带 ±{building.measurementUncertaintyCm.toFixed(1)} cm
-                  </div>
-                )}
-
-                {effectiveRouteFit.ctaAction.subNoteZh && (
-                  <div className="flex items-start gap-1.5 text-[12.5px] text-[#B8352B]">
-                    <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                    <span>{effectiveRouteFit.ctaAction.subNoteZh}</span>
-                  </div>
-                )}
-
-                {/* Single Primary CTA + Quiet Ghost Follow-up */}
-                <div className="flex flex-col gap-2 pt-1">
-                  {useCustomItem ? (
-                    <Button
-                      variant="primary"
-                      size="lg"
-                      onClick={() =>
-                        onLogBuyerQuestion(
-                          'FIT',
-                          `${market} 买家自定义家具 ${effectiveMaster.designNameZh} (${lCm}×${wCm}×${hCm}cm) 验算结果 ${formatSigned(activeMargin)}cm`,
-                        )
-                      }
-                      className="w-full"
-                    >
-                      保存自测结论并提交物流复核
-                    </Button>
-                  ) : (
-                    <>
-                      <Button
-                        variant={
-                          effectiveRouteFit.ctaAction.kind === 'BLOCKED_BY_COMPLIANCE'
-                            ? 'danger'
-                            : 'primary'
-                        }
-                        size="lg"
-                        disabled={effectiveRouteFit.ctaAction.kind === 'BLOCKED_BY_COMPLIANCE'}
-                        onClick={onTriggerCta}
-                        className="w-full"
-                      >
-                        {effectiveRouteFit.ctaAction.labelZh}
-                      </Button>
-
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() =>
-                          onLogBuyerQuestion(
-                            'FIT',
-                            `${market} 买家就 ${effectiveMaster.sku} 入户通道 (${building.presetLabelZh}) 发起人工核宽`,
-                          )
-                        }
-                        className="w-full text-[#5C5E55]"
-                      >
-                        <MessageSquarePlus className="h-3.5 w-3.5 text-[#7C5D43]" aria-hidden="true" />
-                        <span>记入售前入户追问台账</span>
-                      </Button>
-                    </>
-                  )}
-                </div>
-              </div>
+            <div className="flex justify-end gap-2">
+              <Button variant="primary" size="sm" onClick={() => setSummarySheetOpen(false)}>
+                完成查看
+              </Button>
             </div>
           </div>
-        </section>
-
-        {/* TIER 3 · Quiet Architectural Reference Footnotes */}
-        <div className="mt-5 grid grid-cols-1 gap-4 border-t border-[#D6D0C3] pt-5 sm:grid-cols-2 sm:gap-8">
-          <div>
-            <h2 className="font-serif-muye m-0 text-[14.5px] font-semibold text-[#1F211C]">
-              餐厅建议落位空间
-            </h2>
-            <div className="font-mono-tech mt-1 text-[15px] font-semibold text-[#1F211C]">
-              ≥ {lCm + 160} × {wCm + 160} cm
-              <span className="ml-2 text-[12.5px] font-normal text-[#5C5E55]">
-                （成品 {lCm} × {wCm} cm，四周各留 80 cm 抽椅位）
-              </span>
-            </div>
-          </div>
-
-          <div>
-            <h2 className="font-serif-muye m-0 text-[14.5px] font-semibold text-[#1F211C]">
-              送装前置止损判断
-            </h2>
-            <p className="mt-1 mb-0 text-[13px] text-[#5C5E55]">
-              {effectiveRouteFit.deliveryDecision.cohortLabelZh} · 首次成功率{' '}
-              <span className="font-mono-tech font-semibold text-[#1F211C]">
-                {(effectiveRouteFit.deliveryDecision.smoothedSuccessRate * 100).toFixed(1)}%
-              </span>
-              ，
-              {effectiveRouteFit.deliveryDecision.triggerPreConfirmTicket ? (
-                <span className="font-medium text-[#B8352B]">
-                  建议提前确认拆装/搬楼（单均净止损 +S$
-                  {effectiveRouteFit.deliveryDecision.netSavingPerOrderSgd.toFixed(1)}）
-                </span>
-              ) : (
-                <span className="font-medium text-[#23533A]">绿灯直发 · 按常规配送</span>
-              )}
-            </p>
-          </div>
-        </div>
-      </div>
+        </SheetContent>
+      </Sheet>
     </main>
   );
 };

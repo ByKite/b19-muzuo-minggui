@@ -1,5 +1,14 @@
 import React, { useState } from 'react';
-import { AlertTriangle, ArrowRight, Compass, Edit3, RotateCcw } from 'lucide-react';
+import {
+  AlertTriangle,
+  ArrowRight,
+  CheckCircle2,
+  Compass,
+  Edit3,
+  FileText,
+  Package,
+  RotateCcw,
+} from 'lucide-react';
 import { MARKETS } from '../../shared/engine';
 import type {
   FurnitureMaster,
@@ -7,24 +16,38 @@ import type {
   MarketGateEvaluation,
   MarketListing,
   RegionalService,
-  RouteFitSummary,
+  Role,
 } from '../../shared/types';
+import { SpecSheetPreviewSvg } from './SpecSheetPreviewSvg';
+import { Badge } from './ui/badge';
 import { Button } from './ui/button';
 import { SegmentedControl } from './ui/segmented-control';
+import { Sheet, SheetContent } from './ui/sheet';
+
+export interface ShowroomFitSummary {
+  readonly status: 'UNKNOWN' | 'PASS' | 'TIGHT' | 'REVIEW' | 'BLOCKED';
+  readonly marginCm: number | null;
+  readonly wholeBestMarginCm: number | null;
+  readonly splitWorstMarginCm: number | null;
+  readonly hasUserMeasurements: boolean;
+  readonly templateLabelZh: string;
+  readonly bottleneckLabelZh: string | null;
+  readonly headlineZh: string;
+}
 
 interface ShowroomViewProps {
+  readonly masters: readonly FurnitureMaster[];
   readonly master: FurnitureMaster;
   readonly market: Market;
   readonly service: RegionalService;
   readonly listing: MarketListing;
   readonly evaluation: MarketGateEvaluation;
   readonly evaluations: Record<Market, MarketGateEvaluation>;
-  readonly routeFit: RouteFitSummary;
-  readonly wholeMarginCm: number;
-  readonly splitMarginCm: number;
-  readonly splitOverallStatus: RouteFitSummary['overallStatus'];
+  readonly fitSummary: ShowroomFitSummary;
+  readonly onSelectSku: (sku: string) => void;
   readonly onSelectMarket: (market: Market) => void;
   readonly onOpenFitCheck: () => void;
+  readonly onOpenOpsDelivery: () => void;
   readonly onUpdateListingPatch: (
     patch: Partial<Pick<MarketListing, 'title' | 'specText' | 'purchaseHint'>>,
   ) => void;
@@ -34,15 +57,20 @@ interface ShowroomViewProps {
     category: 'FIT' | 'MATERIAL' | 'DELIVERY',
     questionZh: string,
   ) => void;
-  readonly onTriggerCta: () => void;
-  readonly onHoverAnchor: (field: string | null) => void;
 }
 
-const MOBILE_MARKET_LABEL: Record<Market, string> = {
+const MARKET_TAB_LABEL: Record<Market, string> = {
   CN: '中国',
   SG: '新加坡',
   TH: '泰国',
-  MY: '马来',
+  MY: '马来西亚',
+};
+
+const ROLE_NAME_ZH: Record<Role, string> = {
+  DESIGNER: '商品主创',
+  OPS: '电商运营',
+  LOGISTICS: '物流负责人',
+  CS: '售前客服',
 };
 
 const TIER_DESCRIPTION: Record<
@@ -51,39 +79,115 @@ const TIER_DESCRIPTION: Record<
 > = {
   净: {
     title: '控制差异',
-    note: '优先考虑稳定、协调与秩序感，精选浅色均匀木理，让桌面与空间界面保持克制。',
+    note: '精选浅色均匀木理，强调克制、稳定与空间的秩序感，适合明亮极简的日常餐厅。',
   },
   然: {
     title: '接受差异',
-    note: '保留天然木材合理的色差、纹理与结疤，让每件木作拥有真实而不过度张扬的自然变化。',
+    note: '保留天然木材合理的色差、纹理与结疤，让每件木作拥有真实不过度的自然呼吸感。',
   },
   野: {
     title: '放大差异',
-    note: '主动呈现长板大尺度木理与自然肌理，让材料的触感与时间痕迹成为空间的主角。',
+    note: '主动呈现长尺度板材的木理走向与触感肌理，让材料的生长痕迹成为空间主角。',
+  },
+};
+
+/** Full target-market buyer card copy (Chrome stays 100% pure Chinese; inside product card uses true local language!) */
+const LOCALIZED_CARD_COPY: Record<
+  Market,
+  {
+    readonly qHeader: string;
+    readonly qFit: string;
+    readonly qSurface: string;
+    readonly qDelivery: string;
+    readonly surfaceAnswer: string;
+    readonly fitCheckCta: string;
+    readonly askLabel: string;
+    readonly pendingZoneText: string;
+    readonly ctaDirect: (cartons: number) => string;
+    readonly ctaCheckZone: string;
+    readonly ctaCheckFit: string;
+    readonly ctaBlocked: string;
+  }
+> = {
+  CN: {
+    qHeader: '下单前确认',
+    qFit: '入户条件',
+    qSurface: '桌面材质',
+    qDelivery: '配送承诺',
+    surfaceAnswer: '北美白橡木贴面桌面（非整板实木）',
+    fitCheckCta: '去测算',
+    askLabel: '记录追问',
+    pendingZoneText: '部分地区需按地址核实运费与配送范围',
+    ctaDirect: (n) => `查看演示下单方案（拆腿 ${n} 箱配送）`,
+    ctaCheckZone: '先核实配送区域与运费',
+    ctaCheckFit: '先核验入户通道再下单',
+    ctaBlocked: '文案与主档存在冲突 · 暂不可下单',
+  },
+  SG: {
+    qHeader: 'Before you order',
+    qFit: 'Access check',
+    qSurface: 'Tabletop',
+    qDelivery: 'Delivery',
+    surfaceAnswer: 'Natural North American oak veneer tabletop (not full solid slab)',
+    fitCheckCta: 'Measure',
+    askLabel: 'Ask',
+    pendingZoneText: 'Delivery zone pending confirmation — check postal code before ordering',
+    ctaDirect: (n) => `Preview delivery plan (${n}-carton split)`,
+    ctaCheckZone: 'Confirm delivery zone first',
+    ctaCheckFit: 'Review lift & corridor fit first',
+    ctaBlocked: 'Listing blocked by spec mismatch',
+  },
+  TH: {
+    qHeader: 'ตรวจสอบก่อนสั่งซื้อ',
+    qFit: 'การขนย้ายเข้าห้อง',
+    qSurface: 'วัสดุหน้าโต๊ะ',
+    qDelivery: 'การจัดส่ง',
+    surfaceAnswer: 'หน้าโต๊ะไม้วีเนียร์โอ๊คอเมริกาเหนือ (ไม่ใช่ไม้จริงทั้งแผ่น)',
+    fitCheckCta: 'คำนวณทางเข้า',
+    askLabel: 'สอบถาม',
+    pendingZoneText: 'พื้นที่จัดส่งรอตรวจสอบ กรุณายืนยันเขตพื้นที่และค่าขนส่งก่อนสั่งซื้อ',
+    ctaDirect: (n) => `ดูแผนการจัดส่ง (${n} กล่องแยกขา)`,
+    ctaCheckZone: 'ตรวจสอบเขตพื้นที่จัดส่งก่อนสั่งซื้อ',
+    ctaCheckFit: 'ตรวจสอบลิฟต์และทางเดินก่อนสั่งซื้อ',
+    ctaBlocked: 'ระงับการขายชั่วคราว (ข้อมูลไม่ตรงมาตรฐาน)',
+  },
+  MY: {
+    qHeader: 'Semakan sebelum tempahan',
+    qFit: 'Laluan masuk',
+    qSurface: 'Permukaan meja',
+    qDelivery: 'Penghantaran',
+    surfaceAnswer: 'Permukaan venir kayu oak Amerika Utara (bukan kayu padu penuh)',
+    fitCheckCta: 'Ukur laluan',
+    askLabel: 'Tanya',
+    pendingZoneText: 'Zon penghantaran belum disahkan — semak poskod dan caj terlebih dahulu',
+    ctaDirect: (n) => `Lihat pelan penghantaran (${n} kotak)`,
+    ctaCheckZone: 'Semak zon penghantaran dahulu',
+    ctaCheckFit: 'Semak saiz lif & koridor dahulu',
+    ctaBlocked: 'Penyenaraian disekat (percanggahan spesifikasi)',
   },
 };
 
 export const ShowroomView: React.FC<ShowroomViewProps> = ({
+  masters,
   master,
   market,
   service,
   listing,
   evaluation,
   evaluations,
-  routeFit,
-  wholeMarginCm,
-  splitMarginCm,
-  splitOverallStatus,
+  fitSummary,
+  onSelectSku,
   onSelectMarket,
   onOpenFitCheck,
+  onOpenOpsDelivery,
   onUpdateListingPatch,
   onRestoreMarket,
   onApproveCleanEdit,
   onLogBuyerQuestion,
-  onTriggerCta,
-  onHoverAnchor,
 }) => {
   const [editingCopy, setEditingCopy] = useState(false);
+  const [masterSheetOpen, setMasterSheetOpen] = useState(false);
+  const [orderPreviewOpen, setOrderPreviewOpen] = useState(false);
 
   const fmtCm = (mm: number) => Math.round(mm / 10);
   const lCm = fmtCm(master.finished.lengthMm);
@@ -99,96 +203,166 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
     (i) => i.field === 'purchaseHint' || i.field === 'service',
   );
 
-  const cta = routeFit.ctaAction;
-  const ctaBlocked = cta.kind === 'BLOCKED_BY_COMPLIANCE';
-  const isRouteWarning =
-    cta.kind === 'BOOK_WALKUP_ASSESSMENT' || cta.kind === 'CONFIRM_DELIVERY_ZONE';
+  const localCopy = LOCALIZED_CARD_COPY[market];
+  const tierInfo = TIER_DESCRIPTION[master.muyeTier];
 
-  const isEnMarket = market === 'SG' || market === 'MY';
-  const qLabels = isEnMarket
-    ? { fit: 'Will it fit?', surface: 'Surface?', delivery: 'Delivery?', ask: 'Ask us' }
-    : { fit: '能进梯吗?', surface: '表面材质?', delivery: '配送范围?', ask: '追问' };
-
-  const fitAnswer =
-    splitOverallStatus === 'REVIEW'
-      ? isEnMarket
-        ? 'Re-measure needed · uncertainty covers margin'
-        : '误差覆盖余量 · 需复测电梯/楼道净宽'
-      : splitOverallStatus === 'WARN_TIGHT'
-        ? isEnMarket
-          ? `Tight (+${splitMarginCm.toFixed(1)} cm) · pre-confirm width`
-          : `余量偏紧 (+${splitMarginCm.toFixed(1)} cm) · 发货前建议复核`
-        : splitOverallStatus === 'BLOCKED' || splitMarginCm < 0
-          ? isEnMarket
-            ? `Lift/turn −${Math.abs(splitMarginCm).toFixed(1)} cm · carry-up check`
-            : `电梯/拐角差 ${Math.abs(splitMarginCm).toFixed(1)} cm · 需评估搬楼`
-          : wholeMarginCm < 0
-            ? isEnMarket
-              ? `${master.cartons.length} cartons +${splitMarginCm.toFixed(1)}cm (whole −${Math.abs(wholeMarginCm).toFixed(1)}cm)`
-              : `拆腿 ${master.cartons.length} 箱 +${splitMarginCm.toFixed(1)}cm（整桌 −${Math.abs(wholeMarginCm).toFixed(1)}cm）`
-            : isEnMarket
-              ? `Yes · +${splitMarginCm.toFixed(1)} cm (${master.cartons.length} cartons)`
-              : `可进 · 余量 +${splitMarginCm.toFixed(1)} cm (${master.cartons.length} 箱)`;
-
-  const fitBadgeText =
-    splitMarginCm >= 0
-      ? `+${splitMarginCm.toFixed(1)} cm`
-      : `−${Math.abs(splitMarginCm).toFixed(1)} cm`;
+  const isComplianceBlocked = !evaluation.publishAllowed;
+  const isRouteBlocked =
+    fitSummary.status === 'BLOCKED' || fitSummary.status === 'REVIEW';
+  const isRouteTight = fitSummary.status === 'TIGHT';
 
   const fitStatusTone =
-    splitOverallStatus === 'BLOCKED' || splitMarginCm < 0
+    fitSummary.status === 'BLOCKED'
       ? 'text-[#B8352B]'
-      : splitOverallStatus === 'REVIEW' || splitOverallStatus === 'WARN_TIGHT'
+      : fitSummary.status === 'REVIEW' || fitSummary.status === 'TIGHT'
         ? 'text-[#9A5B13]'
-        : 'text-[#23533A]';
+        : fitSummary.status === 'PASS'
+          ? 'text-[#23533A]'
+          : 'text-[#5C5E55]';
 
-  const surfaceAnswer = isEnMarket
-    ? 'Natural oak veneer tabletop'
-    : '北美白橡木贴面桌面 (非整板实木)';
+  const fitMarginBadge =
+    fitSummary.marginCm === null
+      ? '待填尺寸'
+      : fitSummary.marginCm >= 0
+        ? `+${fitSummary.marginCm.toFixed(1)} cm`
+        : `−${Math.abs(fitSummary.marginCm).toFixed(1)} cm`;
 
-  const controlledZoneDeliveryText =
-    market === 'TH'
-      ? 'พื้นที่จัดส่งรอตรวจสอบ · เช็กโซนจัดส่งก่อนสั่งซื้อ'
-      : market === 'MY'
-        ? 'Zon penghantaran belum disahkan · Semak poskod dahulu'
-        : '配送范围待核 · 请先确认收货区域与运费';
+  const localizedFitAnswer = (() => {
+    const mStr =
+      fitSummary.marginCm === null
+        ? ''
+        : fitSummary.marginCm >= 0
+          ? `+${fitSummary.marginCm.toFixed(1)} cm`
+          : `−${Math.abs(fitSummary.marginCm).toFixed(1)} cm`;
+
+    if (market === 'SG') {
+      if (fitSummary.status === 'BLOCKED') return `Blocked (${mStr}) — verify corridor or lift dimensions`;
+      if (fitSummary.status === 'REVIEW') return 'Needs manual confirmation on narrow turning/lift clearances';
+      if (fitSummary.status === 'TIGHT') return `Tight clearance (${mStr}) — double-check narrowest door & lift`;
+      if (fitSummary.status === 'PASS') return `Fits (${mStr}) in ${master.cartons.length} split cartons`;
+      return 'Enter your door & lift measurements to verify';
+    }
+    if (market === 'TH') {
+      if (fitSummary.status === 'BLOCKED') return `ติดขัด (${mStr}) — ควรตรวจขนาดลิฟต์หรือทางเดินก่อนสั่งซื้อ`;
+      if (fitSummary.status === 'REVIEW') return 'ควรตรวจสอบระยะหมุนและลิฟต์หน้างานเพิ่มเติม';
+      if (fitSummary.status === 'TIGHT') return `ระยะผ่านค่อนข้างแคบ (${mStr}) — แนะนำวัดซ้ำก่อนส่ง`;
+      if (fitSummary.status === 'PASS') return `เข้าพื้นที่ได้ (${mStr}) แบบแยกขา ${master.cartons.length} กล่อง`;
+      return 'กรุณากรอกขนาดประตูและลิฟต์เพื่อตรวจสอบ';
+    }
+    if (market === 'MY') {
+      if (fitSummary.status === 'BLOCKED') return `Sekatan laluan (${mStr}) — semak saiz lif atau koridor dahulu`;
+      if (fitSummary.status === 'REVIEW') return 'Perlu semakan tapak bagi ruang pusingan & lif';
+      if (fitSummary.status === 'TIGHT') return `Ruang agak sempit (${mStr}) — sahkan ukuran paling sempit`;
+      if (fitSummary.status === 'PASS') return `Boleh masuk (${mStr}) dalam ${master.cartons.length} kotak`;
+      return 'Masukkan ukuran pintu & lif anda untuk semakan';
+    }
+    // CN
+    if (fitSummary.status === 'BLOCKED') {
+      return `${fitSummary.bottleneckLabelZh ?? '通道'}受阻（${mStr}），需实测复核`;
+    }
+    if (fitSummary.status === 'REVIEW') {
+      return `${fitSummary.bottleneckLabelZh ?? '通道'}待复核，建议测实尺确认`;
+    }
+    if (fitSummary.status === 'TIGHT') {
+      return `余量偏紧（${mStr}），发货前建议二次复核`;
+    }
+    if (fitSummary.status === 'PASS') {
+      return `拆腿 ${master.cartons.length} 箱可入户（余量 ${mStr}）`;
+    }
+    return '填写门洞与通道最窄尺寸即可实时测算';
+  })();
 
   const safeConsumerDeliveryText = evaluation.requiresZoneInquiry
-    ? controlledZoneDeliveryText
+    ? localCopy.pendingZoneText
     : listing.purchaseHint;
 
-  const tierInfo = TIER_DESCRIPTION[master.muyeTier];
+  const primaryCtaLabel = isComplianceBlocked
+    ? localCopy.ctaBlocked
+    : evaluation.requiresZoneInquiry
+      ? localCopy.ctaCheckZone
+      : isRouteBlocked
+        ? localCopy.ctaCheckFit
+        : localCopy.ctaDirect(master.cartons.length);
+
+  const handlePrimaryCtaClick = () => {
+    if (isComplianceBlocked) return;
+    if (evaluation.requiresZoneInquiry) {
+      onOpenOpsDelivery();
+      return;
+    }
+    if (isRouteBlocked) {
+      onOpenFitCheck();
+      return;
+    }
+    setOrderPreviewOpen(true);
+  };
 
   return (
     <main
       role="tabpanel"
       aria-label="商品展厅"
-      className="min-w-0 flex-1 bg-[#F3F0E8] px-4 pt-5 pb-16 sm:px-6 sm:pt-7 lg:px-10 lg:pt-8"
+      className="min-w-0 flex-1 bg-[#F3F0E8] px-4 pt-5 pb-14 sm:px-6 lg:px-10 lg:pt-7"
     >
-      <div className="mx-auto max-w-[1040px]">
-        {/* Mobile-only 4-Market Switcher */}
-        <div className="mb-4 lg:hidden">
-          <SegmentedControl
-            ariaLabel="切换销售国家站点"
-            value={market}
-            onValueChange={onSelectMarket}
-            fullWidth
-            size="sm"
-            options={MARKETS.map((mkt) => ({
-              value: mkt,
-              label: (
-                <span className="inline-flex items-center gap-1">
-                  <span>{MOBILE_MARKET_LABEL[mkt]}</span>
-                  <span
-                    aria-hidden="true"
-                    className={`inline-block size-1.5 rounded-full ${
-                      evaluations[mkt].publishAllowed ? 'bg-[#23533A]' : 'bg-[#B8352B]'
-                    }`}
-                  />
-                </span>
-              ),
-            }))}
-          />
+      <div className="mx-auto max-w-[1120px]">
+        {/* Top Clean Switcher Row: Product Selection + 4-Market Switcher + On-Demand Master Spec Sheet */}
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-[#D6D0C3] pb-3.5">
+          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="选择餐桌款式">
+            {masters.map((m) => {
+              const selected = m.sku === master.sku;
+              const lenCm = fmtCm(m.finished.lengthMm);
+              return (
+                <button
+                  key={m.sku}
+                  type="button"
+                  onClick={() => onSelectSku(m.sku)}
+                  className={`btn-press inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-[var(--radius-md)] border px-3 text-[13px] transition-colors ${
+                    selected
+                      ? 'border-[#1F2A22] bg-[#1F2A22] font-semibold text-[#FFFDF7]'
+                      : 'border-[#D6D0C3] bg-[#FFFDF7] font-medium text-[#3F4139] hover:border-[#9A9282]'
+                  }`}
+                >
+                  <span className="font-serif-muye">「{m.muyeTier}」</span>
+                  <span className="font-mono-tech">{lenCm} 餐桌</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5">
+            <SegmentedControl
+              ariaLabel="切换销售国家站点"
+              value={market}
+              onValueChange={onSelectMarket}
+              size="sm"
+              options={MARKETS.map((mkt) => ({
+                value: mkt,
+                label: (
+                  <span className="inline-flex items-center gap-1.5">
+                    <span>{MARKET_TAB_LABEL[mkt]}</span>
+                    <span
+                      aria-hidden="true"
+                      className={`inline-block size-1.5 rounded-full ${
+                        !evaluations[mkt].publishAllowed
+                          ? 'bg-[#B8352B]'
+                          : evaluations[mkt].requiresZoneInquiry
+                            ? 'bg-[#9A5B13]'
+                            : 'bg-[#23533A]'
+                      }`}
+                    />
+                  </span>
+                ),
+              }))}
+            />
+
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setMasterSheetOpen(true)}
+            >
+              <FileText className="h-3.5 w-3.5 text-[#7C5D43]" aria-hidden="true" />
+              <span>查看用料与主档依据</span>
+            </Button>
+          </div>
         </div>
 
         {/* Hard Compliance Block Alert Banner */}
@@ -201,10 +375,12 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#B8352B]" aria-hidden="true" />
               <div>
                 <span className="font-semibold text-[#B8352B]">
-                  上架已阻断 ({blockIssues.length} 项与单源主档冲突 · {evaluation.effectiveReviewState})：
+                  当前站点已阻断上架（{blockIssues.length} 项与主档冲突）：
                 </span>
                 <span className="ml-1 text-[#1F211C]">
-                  {blockIssues.map((i) => `[${i.ruleTag}] ${i.messageZh}`).join('；')}
+                  {blockIssues
+                    .map((i) => `${i.messageZh}（退回${ROLE_NAME_ZH[i.owner]}）`)
+                    .join('；')}
                 </span>
               </div>
             </div>
@@ -219,45 +395,46 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
         {blockIssues.length === 0 && !evaluation.publishAllowed && warnIssues.length > 0 && (
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-card)] border border-[#9A5B13]/50 bg-[#FBF4E6] px-4 py-2.5">
             <span className="text-[13px] text-[#1F211C]">
-              版本已更新（零事实冲突），待签发审批戳 ({evaluation.effectiveReviewState})。
+              文案已更新且与主档零冲突，确认无误后可重新生效。
             </span>
             <Button variant="primary" size="sm" onClick={onApproveCleanEdit}>
-              签发审批戳
+              确认生效
             </Button>
           </div>
         )}
 
-        {/* MUYE Editorial Showroom Split: Natural-Light Timber Photo + Consumer Buy Box */}
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-10">
-          {/* Left: Gallery Photograph */}
+        {/* MUYE Full-Width Editorial Gallery Split (Clean Unobstructed Photo + Honest Localized Buy Box) */}
+        <div className="grid grid-cols-1 gap-7 lg:grid-cols-12 lg:gap-10">
+          {/* Left: Unobstructed Natural-Light Timber Photograph */}
           <div className="lg:col-span-7">
             <figure className="m-0">
               <div className="overflow-hidden rounded-[var(--radius-card)] border border-[#D6D0C3] bg-[#E8E3D8] shadow-[var(--shadow-xs)]">
                 <img
                   src={master.heroImage}
                   alt={listing.title}
-                  className="block h-[240px] w-full object-cover sm:h-[340px] lg:h-[388px]"
+                  className="block h-[250px] w-full object-cover sm:h-[360px] lg:h-[430px]"
                 />
               </div>
               <figcaption className="mt-2.5 flex flex-wrap items-baseline justify-between gap-2 text-[12.5px] text-[#5C5E55]">
                 <span>
-                  沐野「<strong className="font-serif-muye font-semibold text-[#1F211C]">{master.muyeTier}</strong>」· {master.spaceSceneZh}
+                  沐野「
+                  <strong className="font-serif-muye font-semibold text-[#1F211C]">
+                    {master.muyeTier}
+                  </strong>
+                  」· {master.spaceSceneZh}
                 </span>
                 <span className="font-mono-tech text-[#7C5D43]">
-                  成品 {lCm} × {wCm} × {hCm} cm
+                  成品 {lCm} × {wCm} × {hCm} cm · 拆腿 {master.cartons.length} 箱
                 </span>
               </figcaption>
             </figure>
           </div>
 
-          {/* Right: MUYE Consumer Buy Box */}
+          {/* Right: Localized Buyer Buy Box (Zero single-line truncation on commitments!) */}
           <div className="flex flex-col justify-between lg:col-span-5">
             <div>
-              {/* Product Title + Quiet Ghost Inline Tamper Trigger */}
+              {/* Title + Inline Edit Test */}
               <div
-                data-claim-anchor="materials"
-                onMouseEnter={() => onHoverAnchor('materials')}
-                onMouseLeave={() => onHoverAnchor(null)}
                 className={
                   titleIssue
                     ? 'rounded-[var(--radius-lg)] border border-[#B8352B]/70 bg-[#FDF2F0] p-2.5'
@@ -274,7 +451,7 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
                       className="w-full rounded-[var(--radius-md)] border border-[#7C5D43] bg-[#FFFDF7] px-2.5 py-1.5 text-[16px] font-semibold text-[#1F211C]"
                     />
                   ) : (
-                    <h1 className="font-serif-muye text-[24px] leading-[1.3] font-semibold text-[#1F211C] sm:text-[27px]">
+                    <h1 className="font-serif-muye m-0 text-[24px] leading-[1.32] font-semibold text-[#1F211C] sm:text-[27px]">
                       {listing.title}
                     </h1>
                   )}
@@ -282,7 +459,7 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
                     variant={editingCopy ? 'secondary' : 'ghost'}
                     size="xs"
                     onClick={() => setEditingCopy((e) => !e)}
-                    title="在线改字测试防伪门禁"
+                    title="在线试改文案并触发实时核验"
                     className="mt-0.5 text-[#6B6B63]"
                   >
                     <Edit3 className="h-3 w-3" aria-hidden="true" />
@@ -291,21 +468,18 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
                 </div>
                 {titleIssue && (
                   <div className="mt-1.5 text-[12px] font-medium text-[#B8352B]">
-                    {titleIssue.ruleTag} · {titleIssue.messageZh}（退回 {titleIssue.owner}）
+                    {titleIssue.messageZh}（退回{ROLE_NAME_ZH[titleIssue.owner]}）
                   </div>
                 )}
               </div>
 
               {/* Price */}
-              <div className="font-mono-tech mt-2.5 text-[23px] font-semibold text-[#1F211C] sm:text-[25px]">
+              <div className="font-mono-tech mt-2.5 text-[24px] font-semibold text-[#1F211C]">
                 {service.priceDisplay}
               </div>
 
-              {/* Dimension & Carton Subline (Anchor for walnut dashed SSOT leader line) */}
+              {/* Spec Text (Full wrap, no truncation) */}
               <div
-                data-claim-anchor="finished"
-                onMouseEnter={() => onHoverAnchor('finished')}
-                onMouseLeave={() => onHoverAnchor(null)}
                 className={`mt-1 ${
                   specIssue
                     ? 'rounded-[var(--radius-lg)] border border-[#B8352B]/70 bg-[#FDF2F0] p-2'
@@ -321,106 +495,106 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
                     className="font-mono-tech w-full rounded-[var(--radius-md)] border border-[#7C5D43] bg-[#FFFDF7] px-2.5 py-1 text-[16px] text-[#1F211C] sm:text-[13px]"
                   />
                 ) : (
-                  <div
-                    data-claim-anchor="cartons"
-                    className="font-mono-tech text-[13.5px] text-[#5C5E55]"
-                  >
+                  <div className="font-mono-tech text-[13.5px] leading-relaxed text-[#5C5E55]">
                     {listing.specText}
                   </div>
                 )}
                 {specIssue && (
                   <div className="mt-1 text-[12px] font-medium text-[#B8352B]">
-                    {specIssue.ruleTag} · {specIssue.messageZh}
+                    {specIssue.messageZh}
                   </div>
                 )}
               </div>
 
-              {/* 下单前三问 (Clean Hairline Rows) */}
+              {/* Buyer Pre-Order Verification Rows (Full 2-3 line wrap, ZERO truncate!) */}
               <div className="mt-5 border-t border-[#D6D0C3] pt-3.5">
-                <div className="font-serif-muye text-[15px] font-semibold text-[#1F211C]">
-                  下单前三问
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-serif-muye text-[15px] font-semibold text-[#1F211C]">
+                    {localCopy.qHeader}
+                  </span>
+                  <Badge tone={fitSummary.hasUserMeasurements ? 'pass' : 'neutral'}>
+                    {fitSummary.hasUserMeasurements
+                      ? '基于你的实测尺寸'
+                      : `参考示例：${fitSummary.templateLabelZh}`}
+                  </Badge>
                 </div>
 
-                <div className="mt-2 divide-y divide-[#DFD9CC] border-y border-[#DFD9CC] text-[13px]">
-                  <div className="flex items-center justify-between gap-2 py-2.5">
-                    <span className="w-[78px] shrink-0 font-medium text-[#1F211C]">{qLabels.fit}</span>
-                    <span
-                      className={`min-w-0 flex-1 truncate font-medium ${fitStatusTone}`}
-                      title={fitAnswer}
-                    >
-                      {fitAnswer}
+                <div className="mt-2.5 divide-y divide-[#DFD9CC] border-y border-[#DFD9CC] text-[13px]">
+                  {/* Fit row */}
+                  <div className="flex items-start justify-between gap-3 py-2.5">
+                    <span className="w-[82px] shrink-0 pt-0.5 font-medium text-[#1F211C]">
+                      {localCopy.qFit}
+                    </span>
+                    <span className={`min-w-0 flex-1 leading-snug font-medium ${fitStatusTone}`}>
+                      {localizedFitAnswer}
                     </span>
                     <button
                       type="button"
                       onClick={onOpenFitCheck}
-                      className="inline-flex min-h-[30px] shrink-0 items-center gap-0.5 rounded-[var(--radius-sm)] px-1.5 text-[12.5px] font-semibold text-[#7C5D43] hover:bg-[#7C5D43]/10 hover:text-[#1F2A22]"
+                      className="inline-flex min-h-[28px] shrink-0 cursor-pointer items-center gap-0.5 rounded-[var(--radius-sm)] px-1.5 text-[12.5px] font-semibold text-[#7C5D43] hover:bg-[#7C5D43]/10 hover:text-[#1F2A22]"
                     >
-                      <span>{isEnMarket ? 'Fit Check' : '去测算'}</span>
+                      <span>{localCopy.fitCheckCta}</span>
                       <ArrowRight className="h-3 w-3" aria-hidden="true" />
                     </button>
                   </div>
 
-                  <div className="flex items-center justify-between gap-2 py-2.5">
-                    <span className="w-[78px] shrink-0 font-medium text-[#1F211C]">
-                      {qLabels.surface}
+                  {/* Surface material row */}
+                  <div className="flex items-start justify-between gap-3 py-2.5">
+                    <span className="w-[82px] shrink-0 pt-0.5 font-medium text-[#1F211C]">
+                      {localCopy.qSurface}
                     </span>
-                    <span className="min-w-0 flex-1 truncate text-[#5C5E55]" title={surfaceAnswer}>
-                      {surfaceAnswer}
+                    <span className="min-w-0 flex-1 leading-snug text-[#5C5E55]">
+                      {localCopy.surfaceAnswer}
                     </span>
                     <button
                       type="button"
                       onClick={() =>
-                        onLogBuyerQuestion('MATERIAL', `${market} 买家核实橡木贴面与基材保养`)
+                        onLogBuyerQuestion('MATERIAL', `${MARKET_TAB_LABEL[market]}买家核实橡木贴面与基材保养`)
                       }
-                      className="min-h-[30px] shrink-0 rounded-[var(--radius-sm)] px-1.5 text-[12.5px] text-[#6B6B63] hover:bg-[#1F211C]/[0.05] hover:text-[#1F211C]"
+                      className="min-h-[28px] shrink-0 cursor-pointer rounded-[var(--radius-sm)] px-1.5 text-[12.5px] text-[#6B6B63] hover:bg-[#1F211C]/[0.05] hover:text-[#1F211C]"
                     >
-                      {qLabels.ask}
+                      {localCopy.askLabel}
                     </button>
                   </div>
 
+                  {/* Delivery row */}
                   <div
-                    data-claim-anchor="service"
-                    onMouseEnter={() => onHoverAnchor('service')}
-                    onMouseLeave={() => onHoverAnchor(null)}
                     className={`py-2.5 ${
                       hintIssue
                         ? 'rounded-[var(--radius-md)] bg-[#FDF2F0] px-2 ring-1 ring-[#B8352B]/70'
                         : ''
                     }`}
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="w-[78px] shrink-0 font-medium text-[#1F211C]">
-                        {qLabels.delivery}
+                    <div className="flex items-start justify-between gap-3">
+                      <span className="w-[82px] shrink-0 pt-0.5 font-medium text-[#1F211C]">
+                        {localCopy.qDelivery}
                       </span>
                       {editingCopy ? (
                         <input
                           type="text"
-                          aria-label="编辑购买提示"
+                          aria-label="编辑配送提示"
                           value={listing.purchaseHint}
                           onChange={(e) => onUpdateListingPatch({ purchaseHint: e.target.value })}
                           className="min-w-0 flex-1 rounded-[var(--radius-md)] border border-[#7C5D43] bg-[#FFFDF7] px-2 py-1 text-[16px] text-[#1F211C] sm:text-[13px]"
                         />
                       ) : (
-                        <span
-                          className="min-w-0 flex-1 truncate text-[#5C5E55]"
-                          title={safeConsumerDeliveryText}
-                        >
+                        <span className="min-w-0 flex-1 leading-snug text-[#5C5E55]">
                           {safeConsumerDeliveryText}
                         </span>
                       )}
                       <button
                         type="button"
                         onClick={() =>
-                          onLogBuyerQuestion('DELIVERY', `${market} 买家追问跨海/离岛或步梯附加费`)
+                          onLogBuyerQuestion('DELIVERY', `${MARKET_TAB_LABEL[market]}买家咨询运费与上楼条款`)
                         }
-                        className="min-h-[30px] shrink-0 rounded-[var(--radius-sm)] px-1.5 text-[12.5px] text-[#6B6B63] hover:bg-[#1F211C]/[0.05] hover:text-[#1F211C]"
+                        className="min-h-[28px] shrink-0 cursor-pointer rounded-[var(--radius-sm)] px-1.5 text-[12.5px] text-[#6B6B63] hover:bg-[#1F211C]/[0.05] hover:text-[#1F211C]"
                       >
-                        {qLabels.ask}
+                        {localCopy.askLabel}
                       </button>
                     </div>
                     {hintIssue && (
-                      <div className="mt-1 text-[12px] font-medium text-[#B8352B]">
-                        {hintIssue.ruleTag} · {hintIssue.messageZh}
+                      <div className="mt-1.5 text-[12px] font-medium text-[#B8352B]">
+                        {hintIssue.messageZh}
                         {evaluation.requiresZoneInquiry ? '（买家端已屏蔽包邮字样）' : ''}
                       </div>
                     )}
@@ -429,25 +603,27 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
               </div>
             </div>
 
-            {/* L1 Primary CTA + L2 Secondary Fit Check Jump (Unified 8px Radius) */}
+            {/* Action Hierarchy: L1 Primary CTA + L2 Direct Jump to Fit Check */}
             <div className="mt-5 flex flex-col gap-2.5">
-              {!ctaBlocked && isRouteWarning && cta.subNoteZh && (
-                <div className="flex items-center gap-1.5 text-[12.5px] font-medium text-[#B8352B]">
-                  <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span>{cta.subNoteZh}</span>
+              {!isComplianceBlocked && (isRouteBlocked || isRouteTight) && (
+                <div className="flex items-start gap-1.5 text-[12.5px] font-medium text-[#9A5B13]">
+                  <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>
+                    {fitSummary.hasUserMeasurements
+                      ? `${fitSummary.headlineZh}，建议在入户测算页确认细项。`
+                      : `按参考示例「${fitSummary.templateLabelZh}」测算${fitSummary.headlineZh}，请按你家实际尺寸核验。`}
+                  </span>
                 </div>
               )}
 
               <Button
-                variant={ctaBlocked ? 'danger' : 'primary'}
+                variant={isComplianceBlocked ? 'danger' : 'primary'}
                 size="lg"
-                disabled={ctaBlocked}
-                onClick={onTriggerCta}
+                disabled={isComplianceBlocked}
+                onClick={handlePrimaryCtaClick}
                 className="w-full"
               >
-                {cta.kind === 'ADD_TO_CART' && market === 'SG'
-                  ? `Add to cart · ${master.cartons.length}-carton delivery`
-                  : cta.labelLocal}
+                {primaryCtaLabel}
               </Button>
 
               <Button
@@ -458,12 +634,12 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
               >
                 <span className="inline-flex items-center gap-2">
                   <Compass className="h-4 w-4 text-[#7C5D43]" aria-hidden="true" />
-                  <span>进入独立入户测算 · 核验楼道与电梯</span>
+                  <span>进入入户测算 · 核验门洞、电梯与拐角</span>
                 </span>
                 <span
                   className={`font-mono-tech inline-flex items-center gap-1 font-semibold ${fitStatusTone}`}
                 >
-                  <span>{fitBadgeText}</span>
+                  <span>{fitMarginBadge}</span>
                   <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </span>
               </Button>
@@ -474,7 +650,7 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
         {/* MUYE Editorial Craft Strip */}
         <section
           aria-label="木作材系与空间尺度说明"
-          className="mt-8 grid grid-cols-1 gap-5 border-t border-[#D6D0C3] pt-6 sm:grid-cols-3 sm:gap-0 sm:divide-x sm:divide-[#D6D0C3]"
+          className="mt-9 grid grid-cols-1 gap-5 border-t border-[#D6D0C3] pt-6 sm:grid-cols-3 sm:gap-0 sm:divide-x sm:divide-[#D6D0C3]"
         >
           <div className="sm:pr-6">
             <div className="flex items-baseline gap-2.5">
@@ -520,6 +696,117 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
           </div>
         </section>
       </div>
+
+      {/* On-Demand Master Record & Material Evidence Sheet (Replaces Permanent Left Sidebar!) */}
+      <Sheet open={masterSheetOpen} onOpenChange={setMasterSheetOpen}>
+        <SheetContent
+          title={`主档依据 · 沐野「${master.muyeTier}」${lCm} 餐桌`}
+          description={`单源主档已锁定（第 ${master.revision} 版）· 资料来源：${master.evidenceDoc}`}
+        >
+          <div className="space-y-4 text-[13px]">
+            <div className="overflow-hidden rounded-[var(--radius-card)] border border-[#D6D0C3] bg-[#FFFDF7] p-2">
+              <SpecSheetPreviewSvg master={master} specImage={listing.specImage} />
+            </div>
+
+            <div className="space-y-2 rounded-[var(--radius-lg)] border border-[#E2DCCF] bg-[#FAF7F0] p-3.5">
+              <div className="font-semibold text-[#1F211C]">核准用料明细</div>
+              {master.materials.map((mat) => (
+                <div
+                  key={mat.partId}
+                  className="flex items-start justify-between gap-2 border-t border-[#E8E3D8] pt-2 text-[12.5px]"
+                >
+                  <span className="font-medium text-[#1F211C]">{mat.partLabelZh}</span>
+                  <span className="text-right text-[#5C5E55]">
+                    {mat.construction === 'WOOD_VENEER'
+                      ? '北美白橡木贴面'
+                      : mat.construction === 'SOLID_WOOD'
+                        ? '白橡实木（已核证据）'
+                        : '待主创补录证据'}
+                    <span className="block text-[11px] text-[#787870]">
+                      依据：{mat.evidence.sourceDoc}
+                    </span>
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            <div className="space-y-2 rounded-[var(--radius-lg)] border border-[#E2DCCF] bg-[#FFFDF7] p-3.5">
+              <div className="font-semibold text-[#1F211C]">运输包装实测尺寸</div>
+              {master.cartons.map((c) => (
+                <div key={c.id} className="flex items-center justify-between text-[12.5px]">
+                  <span className="text-[#5C5E55]">{c.labelZh}</span>
+                  <span className="font-mono-tech font-medium text-[#1F211C]">
+                    {c.outerDimensions
+                      ? `${fmtCm(c.outerDimensions.lengthMm)} × ${fmtCm(c.outerDimensions.widthMm)} × ${fmtCm(c.outerDimensions.heightMm)} cm${c.weightKg ? ` · ${c.weightKg} kg` : ''}`
+                      : '待补测'}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </SheetContent>
+      </Sheet>
+
+      {/* Inspectable Local Demo Delivery & Pre-Order Summary Sheet */}
+      <Sheet open={orderPreviewOpen} onOpenChange={setOrderPreviewOpen}>
+        <SheetContent
+          title="演示下单与配送确认单"
+          description="当前为交互式演示环境，以下为你已通过双门禁核验的配送明细"
+          widthClass="sm:max-w-[480px]"
+        >
+          <div className="space-y-4 text-[13px]">
+            <div className="flex items-start gap-2.5 rounded-[var(--radius-lg)] border border-[#23533A]/30 bg-[#EDF4EF] p-3.5 text-[#23533A]">
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <div>
+                <div className="font-semibold">主档事实与入户通道均已通过核验</div>
+                <div className="mt-0.5 text-[12px]">
+                  {fitSummary.hasUserMeasurements
+                    ? `按你的实测尺寸，拆腿 ${master.cartons.length} 箱可正常入户（余量 ${fitMarginBadge}）。`
+                    : `当前按示例户型「${fitSummary.templateLabelZh}」通过（余量 ${fitMarginBadge}），实际发货前建议输入你家最窄净宽复核。`}
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-2 rounded-[var(--radius-lg)] border border-[#E2DCCF] bg-[#FAF7F0] p-3.5">
+              <div className="flex items-center gap-1.5 font-semibold text-[#1F211C]">
+                <Package className="h-4 w-4 text-[#7C5D43]" aria-hidden="true" />
+                <span>发货方案摘要</span>
+              </div>
+              <div className="flex justify-between text-[12.5px]">
+                <span className="text-[#5C5E55]">所选款式</span>
+                <span className="font-medium text-[#1F211C]">
+                  沐野「{master.muyeTier}」{lCm} 餐桌
+                </span>
+              </div>
+              <div className="flex justify-between text-[12.5px]">
+                <span className="text-[#5C5E55]">销售市场</span>
+                <span className="font-medium text-[#1F211C]">
+                  {MARKET_TAB_LABEL[market]} · {service.priceDisplay}
+                </span>
+              </div>
+              <div className="flex justify-between text-[12.5px]">
+                <span className="text-[#5C5E55]">包装方案</span>
+                <span className="font-medium text-[#1F211C]">拆腿分 {master.cartons.length} 箱发货</span>
+              </div>
+              <div className="border-t border-[#E5DFD2] pt-2 text-[12px] text-[#5C5E55]">
+                配送条款：{service.coverageSummaryZh}
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2">
+              <Button variant="secondary" size="sm" onClick={() => {
+                setOrderPreviewOpen(false);
+                onOpenFitCheck();
+              }}>
+                去核验我家的通道尺寸
+              </Button>
+              <Button variant="primary" size="sm" onClick={() => setOrderPreviewOpen(false)}>
+                关闭预览
+              </Button>
+            </div>
+          </div>
+        </SheetContent>
+      </Sheet>
     </main>
   );
 };

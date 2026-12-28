@@ -510,7 +510,7 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
                         fontFamily="var(--sans)"
                         fontWeight="600"
                       >
-                        {sceneType === 'ELEVATOR_FLOOR' ? '门宽 Dw' : '入弯 W1'}:{' '}
+                        {sceneType === 'ELEVATOR_FLOOR' ? '最窄门宽' : '最窄前廊'}:{' '}
                         {calibration.primarySpanCm ? `${calibration.primarySpanCm.toFixed(1)}cm` : '--'}
                       </text>
                     </g>
@@ -553,10 +553,10 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
                           fontFamily="var(--sans)"
                           fontWeight="600"
                         >
-                          {sceneType === 'ELEVATOR_FLOOR' ? '进深 Cd' : '出弯 W2'}:{' '}
-                          {calibration.secondarySpanCm
-                            ? `${calibration.secondarySpanCm.toFixed(1)}cm`
-                            : '--'}
+                          {sceneType === 'ELEVATOR_FLOOR' ? '最窄轿厢深' : '最窄后廊'}:{' '}
+                        {calibration.secondarySpanCm
+                          ? `${calibration.secondarySpanCm.toFixed(1)}cm`
+                          : '--'}
                         </text>
                       </g>
                     )}
@@ -583,8 +583,8 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
                     fullWidth
                     size="sm"
                     options={[
-                      { value: 'ELEVATOR_FLOOR', label: '电梯平层 (门宽+进深)' },
-                      { value: 'CORRIDOR_CORNER', label: 'L型拐角 (W1/W2)' },
+                      { value: 'ELEVATOR_FLOOR', label: '电梯平层（门宽与轿厢深）' },
+                      { value: 'CORRIDOR_CORNER', label: '直角楼道（转弯前后净宽）' },
                     ]}
                   />
 
@@ -638,8 +638,8 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <Badge tone={isPass ? 'pass' : 'danger'} className="font-mono-tech font-semibold">
-                      {isPass ? 'CALIBRATED · 单应标定通过' : `BLOCKED · ${calibration.status}`}
+                    <Badge tone={isPass ? 'pass' : 'danger'} className="font-semibold">
+                      {isPass ? '标定通过' : '无法标定 · 已拦截'}
                     </Badge>
                     <span className="font-mono-tech text-[11.5px] text-[#5C5E55]">
                       最短边 {calibration.minRefEdgePx.toFixed(1)} px
@@ -650,7 +650,7 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
                     <div className="mt-2 space-y-1.5">
                       <div className="flex items-baseline justify-between border-b border-[#CFE0D4] pb-1.5">
                         <span className="text-[12.5px] text-[#5C5E55]">
-                          {sceneType === 'ELEVATOR_FLOOR' ? '电梯门洞净宽 Dw' : '入弯走廊净宽 W1'}
+                          {sceneType === 'ELEVATOR_FLOOR' ? '最窄电梯门宽' : '最窄转弯前廊宽'}
                         </span>
                         <span className="font-mono-tech text-[22px] font-semibold text-[#1F211C]">
                           {calibration.primarySpanCm?.toFixed(1)} cm
@@ -663,7 +663,7 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
                       {calibration.secondarySpanCm !== null && (
                         <div className="flex items-baseline justify-between border-b border-[#CFE0D4] pb-1.5">
                           <span className="text-[12.5px] text-[#5C5E55]">
-                            {sceneType === 'ELEVATOR_FLOOR' ? '电梯轿厢净深 Cd' : '出弯走廊净宽 W2'}
+                            {sceneType === 'ELEVATOR_FLOOR' ? '最窄轿厢净深' : '最窄转弯后廊宽'}
                           </span>
                           <span className="font-mono-tech text-[17px] font-semibold text-[#1F211C]">
                             {calibration.secondarySpanCm.toFixed(1)} cm
@@ -723,7 +723,7 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
               }}
             >
               <Check className="h-4 w-4" aria-hidden="true" />
-              <span>带入入户几何测算</span>
+              <span>仅填入已测字段</span>
             </Button>
           </div>
         </Dialog.Content>
