@@ -7,8 +7,10 @@ import {
   Edit3,
   FileText,
   FolderUp,
+  MessageSquare,
   Package,
   RotateCcw,
+  Send,
 } from 'lucide-react';
 import { MARKETS } from '../../shared/engine';
 import type {
@@ -18,6 +20,7 @@ import type {
   MarketListing,
   RegionalService,
   Role,
+  WorkflowTicket,
 } from '../../shared/types';
 import { SpecSheetPreviewSvg } from './SpecSheetPreviewSvg';
 import { Badge } from './ui/badge';
@@ -50,6 +53,7 @@ interface ShowroomViewProps {
   readonly onOpenFitCheck: () => void;
   readonly onOpenCatalogImport: () => void;
   readonly onOpenOpsDelivery: () => void;
+  readonly onOpenOpsFlow: () => void;
   readonly onUpdateListingPatch: (
     patch: Partial<Pick<MarketListing, 'title' | 'specText' | 'purchaseHint'>>,
   ) => void;
@@ -58,8 +62,45 @@ interface ShowroomViewProps {
   readonly onLogBuyerQuestion: (
     category: 'FIT' | 'MATERIAL' | 'DELIVERY',
     questionZh: string,
-  ) => void;
+    forceTicket?: boolean,
+  ) => {
+    readonly replyZh: string;
+    readonly unresolved: boolean;
+    readonly owner: Role;
+    readonly ticket: WorkflowTicket | null;
+  };
 }
+
+type InquiryCategory = 'MATERIAL' | 'DELIVERY' | 'FIT';
+
+interface InquiryRecord {
+  readonly id: string;
+  readonly market: Market;
+  readonly category: InquiryCategory;
+  readonly questionZh: string;
+  readonly replyZh: string;
+  readonly unresolved: boolean;
+  readonly owner: Role;
+  readonly ticketId: string | null;
+}
+
+const INQUIRY_QUICK_QUESTIONS: Record<InquiryCategory, readonly string[]> = {
+  MATERIAL: [
+    '整张桌子都是实木的吗？',
+    '桌面是什么材质？',
+    '日常怎么保养，热锅放桌面会留印吗？',
+  ],
+  DELIVERY: [
+    '能帮我送上楼并安装好吗？',
+    '清迈山区 / 东马运费怎么核算？',
+    '新加坡只送楼下，上楼和安装另收多少？',
+  ],
+  FIT: [
+    '我家电梯门 82 cm 拆腿能进吗？',
+    '90 cm 直角楼道拐角能过吗？',
+    '整桌不拆腿能直接搬进门吗？',
+  ],
+};
 
 const MARKET_TAB_LABEL: Record<Market, string> = {
   CN: '中国',
@@ -118,7 +159,7 @@ const LOCALIZED_CARD_COPY: Record<
     qDelivery: '配送承诺',
     surfaceAnswer: '北美白橡木贴面桌面（非整板实木）',
     fitCheckCta: '去测算',
-    askLabel: '记录追问',
+    askLabel: '咨询客服',
     pendingZoneText: '部分地区需按地址核实运费与配送范围',
     ctaDirect: (n) => `查看演示下单方案（拆腿 ${n} 箱配送）`,
     ctaCheckZone: '先核实配送区域与运费',
@@ -183,6 +224,7 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
   onOpenFitCheck,
   onOpenCatalogImport,
   onOpenOpsDelivery,
+  onOpenOpsFlow,
   onUpdateListingPatch,
   onRestoreMarket,
   onApproveCleanEdit,
@@ -191,6 +233,49 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
   const [editingCopy, setEditingCopy] = useState(false);
   const [masterSheetOpen, setMasterSheetOpen] = useState(false);
   const [orderPreviewOpen, setOrderPreviewOpen] = useState(false);
+  const [inquiryOpen, setInquiryOpen] = useState(false);
+  const [inquiryCategory, setInquiryCategory] = useState<InquiryCategory>('MATERIAL');
+  const [inquiryDraft, setInquiryDraft] = useState('');
+  const [inquiryHistory, setInquiryHistory] = useState<readonly InquiryRecord[]>([]);
+
+  const openInquiryDrawer = (category: InquiryCategory) => {
+    setInquiryCategory(category);
+    setInquiryDraft('');
+    setInquiryOpen(true);
+  };
+
+  const handleSubmitInquiry = (rawQuestion?: string) => {
+    const text = (rawQuestion ?? inquiryDraft).trim();
+    if (!text) return;
+    const res = onLogBuyerQuestion(inquiryCategory, text, false);
+    setInquiryHistory((prev) => [
+      {
+        id: `INQ-${Date.now()}-${prev.length}`,
+        market,
+        category: inquiryCategory,
+        questionZh: text,
+        replyZh: res.replyZh,
+        unresolved: res.unresolved,
+        owner: res.owner,
+        ticketId: res.ticket?.ticketId ?? null,
+      },
+      ...prev,
+    ]);
+    setInquiryDraft('');
+  };
+
+  const handleEscalateRecord = (rec: InquiryRecord) => {
+    if (rec.ticketId) return;
+    const res = onLogBuyerQuestion(rec.category, rec.questionZh, true);
+    if (!res.ticket) return;
+    setInquiryHistory((prev) =>
+      prev.map((item) =>
+        item.id === rec.id
+          ? { ...item, unresolved: true, owner: res.owner, ticketId: res.ticket!.ticketId }
+          : item,
+      ),
+    );
+  };
 
   const fmtCm = (mm: number) => Math.round(mm / 10);
   const lCm = fmtCm(master.finished.lengthMm);
@@ -581,9 +666,7 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
                     </span>
                     <button
                       type="button"
-                      onClick={() =>
-                        onLogBuyerQuestion('MATERIAL', `${MARKET_TAB_LABEL[market]}买家核实橡木贴面与基材保养`)
-                      }
+                      onClick={() => openInquiryDrawer('MATERIAL')}
                       className="min-h-[28px] shrink-0 cursor-pointer rounded-[var(--radius-sm)] px-1.5 text-[12.5px] text-[#6B6B63] hover:bg-[#1F211C]/[0.05] hover:text-[#1F211C]"
                     >
                       {localCopy.askLabel}
@@ -617,9 +700,7 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
                       )}
                       <button
                         type="button"
-                        onClick={() =>
-                          onLogBuyerQuestion('DELIVERY', `${MARKET_TAB_LABEL[market]}买家咨询运费与上楼条款`)
-                        }
+                        onClick={() => openInquiryDrawer('DELIVERY')}
                         className="min-h-[28px] shrink-0 cursor-pointer rounded-[var(--radius-sm)] px-1.5 text-[12.5px] text-[#6B6B63] hover:bg-[#1F211C]/[0.05] hover:text-[#1F211C]"
                       >
                         {localCopy.askLabel}
@@ -835,6 +916,143 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
                 关闭预览
               </Button>
             </div>
+          </div>
+        </SheetContent>
+      </Sheet>
+
+      {/* Buyer Pre-Order Inquiry Drawer: ask specific question -> instant master-backed reply + ticket escalation */}
+      <Sheet open={inquiryOpen} onOpenChange={setInquiryOpen}>
+        <SheetContent
+          title={`售前咨询 · ${MARKET_TAB_LABEL[market]}站`}
+          description="提出关于材质、配送安装或入户尺寸的具体问题，系统将依据主档与当地规则答复，未核实项自动转交责任人"
+          widthClass="sm:max-w-[500px]"
+        >
+          <div className="space-y-4 text-[13px]">
+            <div>
+              <div className="mb-1.5 text-[12px] font-medium text-[#5C5E55]">咨询方向</div>
+              <SegmentedControl
+                ariaLabel="选择售前咨询方向"
+                value={inquiryCategory}
+                onValueChange={setInquiryCategory}
+                size="sm"
+                fullWidth
+                options={[
+                  { value: 'MATERIAL', label: '材质与保养' },
+                  { value: 'DELIVERY', label: '配送与安装' },
+                  { value: 'FIT', label: '入户尺寸' },
+                ]}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <div className="text-[12px] font-medium text-[#5C5E55]">常见追问（点击直接填入）</div>
+              <div className="flex flex-wrap gap-1.5">
+                {INQUIRY_QUICK_QUESTIONS[inquiryCategory].map((q) => (
+                  <button
+                    key={q}
+                    type="button"
+                    onClick={() => setInquiryDraft(q)}
+                    className="cursor-pointer rounded-[var(--radius-md)] border border-[#DFD9CC] bg-[#FAF7F0] px-2.5 py-1.5 text-left text-[12px] text-[#1F211C] transition-colors hover:border-[#7C5D43] hover:bg-[#F3EFE4]"
+                  >
+                    {q}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                handleSubmitInquiry();
+              }}
+              className="space-y-2.5"
+            >
+              <label htmlFor="buyer-inquiry-input" className="block text-[12px] font-medium text-[#5C5E55]">
+                你想确认什么问题？
+              </label>
+              <textarea
+                id="buyer-inquiry-input"
+                rows={3}
+                value={inquiryDraft}
+                onChange={(e) => setInquiryDraft(e.target.value)}
+                placeholder="例如：桌腿是不是实木？新加坡能帮忙送上楼安装吗？清迈运费怎么算？"
+                className="w-full rounded-[var(--radius-md)] border border-[#CFC8B9] bg-[#FFFDF7] p-2.5 text-[16px] text-[#1F211C] placeholder:text-[#8E8A80] focus:border-[#1F2A22] focus:outline-none sm:text-[13.5px]"
+              />
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[11.5px] text-[#6B6B63]">
+                  仅按核准主档与当前站点条款作答，不口头承诺未核事项
+                </span>
+                <Button
+                  type="submit"
+                  variant="primary"
+                  size="sm"
+                  disabled={!inquiryDraft.trim()}
+                >
+                  <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>提交问题</span>
+                </Button>
+              </div>
+            </form>
+
+            {inquiryHistory.length > 0 && (
+              <div className="space-y-2.5 border-t border-[#E5DFD2] pt-3.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 text-[12.5px] font-semibold text-[#1F211C]">
+                    <MessageSquare className="h-3.5 w-3.5 text-[#7C5D43]" aria-hidden="true" />
+                    <span>本次咨询与答复记录（{inquiryHistory.length}）</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setInquiryOpen(false);
+                      onOpenOpsFlow();
+                    }}
+                    className="cursor-pointer text-[12px] font-medium text-[#7C5D43] underline underline-offset-2 hover:text-[#1F2A22]"
+                  >
+                    查看后台工单流转
+                  </button>
+                </div>
+
+                <div className="space-y-2.5">
+                  {inquiryHistory.map((item) => (
+                    <div
+                      key={item.id}
+                      className={`space-y-2 rounded-[var(--radius-lg)] border p-3 ${
+                        item.unresolved
+                          ? 'border-[#9A5B13]/35 bg-[#FDF9F1]'
+                          : 'border-[#23533A]/25 bg-[#F4F8F5]'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="font-medium text-[#1F211C]">问：{item.questionZh}</div>
+                        <Badge tone={item.unresolved ? 'warn' : 'pass'}>
+                          {item.unresolved
+                            ? `已转${ROLE_NAME_ZH[item.owner]}`
+                            : '已据主档答复'}
+                        </Badge>
+                      </div>
+                      <div className="leading-relaxed text-[#3F4139]">答：{item.replyZh}</div>
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-[11.5px]">
+                        <span className="text-[#6B6B63]">
+                          {item.ticketId
+                            ? `工单号 ${item.ticketId} · 已同步至运营工具「工单与客服试答」`
+                            : `${MARKET_TAB_LABEL[item.market]}站 · 已计入售前高频追问统计`}
+                        </span>
+                        {!item.ticketId && (
+                          <button
+                            type="button"
+                            onClick={() => handleEscalateRecord(item)}
+                            className="cursor-pointer font-medium text-[#7C5D43] hover:text-[#1F2A22] hover:underline"
+                          >
+                            仍有疑问，转人工建单
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </SheetContent>
       </Sheet>

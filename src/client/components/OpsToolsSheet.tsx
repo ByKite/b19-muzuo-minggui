@@ -561,6 +561,31 @@ export const OpsToolsSheet: React.FC<OpsToolsSheetProps> = ({
                   {csResultMsg}
                 </div>
               )}
+              {faqStats.unresolvedLog.length > 0 && (
+                <div className="mt-2.5 space-y-1.5 border-t border-[#E5DFD2] pt-2.5">
+                  <div className="text-[11.5px] font-medium text-[#5C5E55]">
+                    最近买家追问明细（最新 {Math.min(5, faqStats.unresolvedLog.length)} 条）
+                  </div>
+                  <div className="space-y-1">
+                    {faqStats.unresolvedLog.slice(0, 5).map((item) => (
+                      <div
+                        key={item.id}
+                        className="flex items-start justify-between gap-2 rounded-[var(--radius-sm)] bg-[#FFFDF7] px-2.5 py-1.5 text-[12px]"
+                      >
+                        <span className="min-w-0 flex-1 text-[#1F211C]">
+                          <span className="mr-1.5 font-medium text-[#7C5D43]">
+                            [{MARKET_NAME_ZH[item.market]}]
+                          </span>
+                          {item.questionZh}
+                        </span>
+                        <span className="shrink-0 text-[11px] text-[#6B6B63]">
+                          → {ROLE_NAME_ZH[item.owner]}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
 
             <div className="space-y-2">

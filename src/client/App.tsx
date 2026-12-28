@@ -14,6 +14,7 @@ import {
   MARKETS,
   parseImportedCatalogJson,
   restoreListingFromMaster,
+  trialCustomerServiceReply,
   verifyDesignerSolidWoodLegs,
   type RouteMeasurements,
   type SceneId,
@@ -492,29 +493,90 @@ export const App: React.FC = () => {
   const handleLogBuyerQuestion = (
     category: 'FIT' | 'MATERIAL' | 'DELIVERY',
     questionZh: string,
+    forceTicket = false,
   ) => {
-    setFaqStats((prev) => ({
-      ...prev,
-      fitInquiries: prev.fitInquiries + (category === 'FIT' ? 1 : 0),
-      materialInquiries: prev.materialInquiries + (category === 'MATERIAL' ? 1 : 0),
-      deliveryInquiries: prev.deliveryInquiries + (category === 'DELIVERY' ? 1 : 0),
-      unresolvedLog: [
-        {
-          id: `FAQ-${prev.unresolvedLog.length + 101}`,
-          market: activeMarket,
-          category,
-          questionZh,
-          owner:
-            category === 'MATERIAL'
-              ? 'DESIGNER'
-              : category === 'DELIVERY'
-                ? 'LOGISTICS'
-                : 'OPS',
-        },
-        ...prev.unresolvedLog,
-      ],
-    }));
-    toast('已记入售前追问台账，并分流至对应责任人');
+    const trimmed = questionZh.trim();
+    const service = currentServicesMap[activeMarket];
+    const trial = trialCustomerServiceReply(currentMaster, service, trimmed, faqStats);
+    const isCareQuestion = /保养|热锅|烫|擦|水迹|留印|清洁/i.test(trimmed);
+    const isExtraFeeQuestion =
+      category === 'DELIVERY' &&
+      /另收|多少钱|收费|报价|搬楼费|安装费/i.test(trimmed) &&
+      service.installation !== 'INCLUDED';
+
+    const replyZh = isCareQuestion
+      ? `主档保养说明：${currentMaster.careNotesZh}`
+      : isExtraFeeQuestion
+        ? `${service.coverageSummaryZh}。具体上楼与安装费用需结合楼层及邮编由物流负责人核价。`
+        : trial.replyZh;
+
+    const needsTicket = isCareQuestion
+      ? forceTicket
+      : Boolean(trial.ticket) || isExtraFeeQuestion || forceTicket;
+
+    const resolvedOwner = isCareQuestion
+      ? 'DESIGNER'
+      : isExtraFeeQuestion
+        ? 'LOGISTICS'
+        : trial.ticket?.toRole ?? (category === 'MATERIAL' ? 'DESIGNER' : 'LOGISTICS');
+    const nowTime = new Date().toTimeString().slice(0, 5);
+    const createdTicket: WorkflowTicket | null = needsTicket
+      ? {
+          ...(trial.ticket ?? {
+            sku: currentMaster.sku,
+            market: activeMarket,
+            fromRole: 'CS' as const,
+            toRole: resolvedOwner,
+            ruleTag:
+              category === 'MATERIAL'
+                ? 'MAT-02'
+                : category === 'FIT'
+                  ? 'FIT-01'
+                  : 'SHIP-04',
+            summaryZh: trimmed,
+            status: 'OPEN' as const,
+          }),
+          ticketId: `TK-${tickets.length + 201}`,
+          toRole: resolvedOwner,
+          createdAt: nowTime,
+        }
+      : null;
+
+    if (createdTicket) {
+      setTickets((prev) => [createdTicket, ...prev]);
+    }
+
+    if (!forceTicket) {
+      setFaqStats((prev) => ({
+        ...prev,
+        fitInquiries: prev.fitInquiries + (category === 'FIT' ? 1 : 0),
+        materialInquiries: prev.materialInquiries + (category === 'MATERIAL' ? 1 : 0),
+        deliveryInquiries: prev.deliveryInquiries + (category === 'DELIVERY' ? 1 : 0),
+        unresolvedLog: [
+          {
+            id: `FAQ-${prev.unresolvedLog.length + 101}`,
+            market: activeMarket,
+            category,
+            questionZh: trimmed,
+            owner: resolvedOwner,
+          },
+          ...prev.unresolvedLog,
+        ],
+      }));
+    }
+
+    toast(
+      createdTicket
+        ? `已生成工单并转交${resolvedOwner === 'DESIGNER' ? '商品主创' : '物流负责人'}核实`
+        : '已按主档与当前站点条款答复，并记入售前追问统计',
+    );
+
+    return {
+      replyZh,
+      unresolved: Boolean(createdTicket),
+      owner: resolvedOwner,
+      ticket: createdTicket,
+    };
   };
 
   // STRICT TOP-LEVEL TAB ORDER: 商品展厅 | 四地对账 | 入户测算 (入户测算 LAST!)
@@ -678,6 +740,10 @@ export const App: React.FC = () => {
             onOpenCatalogImport={openCatalogImportDrawer}
             onOpenOpsDelivery={() => {
               setOpsTab('DELIVERY');
+              setOpsOpen(true);
+            }}
+            onOpenOpsFlow={() => {
+              setOpsTab('FLOW');
               setOpsOpen(true);
             }}
             onUpdateListingPatch={(patch) =>
