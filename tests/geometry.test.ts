@@ -115,6 +115,34 @@ describe('连续过门与送装决策', () => {
     expect(evaluateElevatorEntry('A', [248, 86, 14], { ...path, elevatorDoorWidthCm: 88, measurementUncertaintyCm: 1 }).status).toBe('REVIEW');
   });
 
+  it('单轴主平面 0.05° 独立穷举预言机验证 248×86×14 最小穿门宽度下界为 86.0 cm', () => {
+    const dims = [248, 86, 14];
+    const cap = [path.cabinWidthCm, path.cabinDepthCm, path.cabinHeightCm];
+    let oracleMinWidth = Infinity;
+    for (const fixed of [0, 1, 2]) {
+      const [i, j] = [[1, 2], [0, 2], [0, 1]][fixed];
+      for (let k = 0; k < 3; k++) {
+        const [long, short] = dims.filter((_, n) => n !== k);
+        for (let step = 0; step <= 1800; step++) {
+          const t = (step * Math.PI) / 3600;
+          const s = Math.sin(t), c = Math.cos(t);
+          const ext = [0, 0, 0];
+          ext[fixed] = dims[k];
+          ext[i] = long * s + short * c;
+          ext[j] = long * c + short * s;
+          if (ext[0] > cap[0] + 1e-7 || ext[1] > cap[1] + 1e-7 || ext[2] > cap[2] + 1e-7) continue;
+          const doorHeightNeed = fixed === 0 ? Math.min(long / (c || 1e-9), short / (s || 1e-9)) : ext[2];
+          if (doorHeightNeed > path.elevatorDoorHeightCm + 1e-7) continue;
+          const doorWidthNeed = fixed === 2 ? Math.min(long / (s || 1e-9), short / (c || 1e-9)) : ext[0];
+          oracleMinWidth = Math.min(oracleMinWidth, doorWidthNeed);
+        }
+      }
+    }
+    const solved = evaluateElevatorEntry('A', [248, 86, 14], path);
+    expect(oracleMinWidth).toBeCloseTo(86, 5);
+    expect(solved.minRequiredDoorWidthCm).toBeCloseTo(oracleMinWidth, 5);
+  });
+
   it('电梯门、轿厢放大单调性', () => {
     fc.assert(fc.property(dim, dim, dim, width, width, width, growth, (a, b, c, w, d, h, delta) => {
       const smallLift = { ...path, cabinWidthCm: w, cabinDepthCm: d, cabinHeightCm: h + 80 };
@@ -149,6 +177,13 @@ describe('连续过门与送装决策', () => {
     expect(fit(21).deliveryDecision.triggerPreConfirmTicket).toBe(false);
     const decision = fit(20).deliveryDecision;
     expect(decision.triggerPreConfirmTicket).toBe(true);
+    expect(fit(20).ctaAction.kind).toBe('BOOK_WALKUP_ASSESSMENT');
+    // 待核配送区域（如 MY 240 长桌）始终优先显示确认配送分区，不跳过分区核验
+    const largeGates = evaluateAllMarkets(large, services, listings);
+    expect(evaluateRouteFit(large, path, 'SPLIT_CARTONS', largeGates.MY).ctaAction.kind).toBe('CONFIRM_DELIVERY_ZONE');
+    // 次轴进深误差过大时不得误判 PASS
+    expect(evaluateRouteFit(large, { ...BUILDING_PRESETS[1], elevatorDoorWidthCm: 95, cabinDepthCm: 142.7,
+      measurementUncertaintyCm: 3.2, secondaryUncertaintyCm: 25.6 }, 'SPLIT_CARTONS', largeGates.SG).overallStatus).toBe('REVIEW');
     expect(decision.smoothedSuccessRate).toBe((decision.historicalSuccessCount + 1) / (decision.sampleOrders + 2));
     expect(decision.netSavingPerOrderSgd).toBeCloseTo(180 * (1 - decision.smoothedSuccessRate) - 12);
   });

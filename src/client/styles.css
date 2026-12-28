@@ -1,0 +1,117 @@
+@import "tailwindcss";
+
+:root {
+  --bg-canvas: #F4F5F3;
+  --bg-surface: #FFFFFF;
+  --border-line: #E1E3E0;
+  --border-strong: #C5C9C4;
+  --ink-primary: #141615;
+  --ink-secondary: #525854;
+  --ink-muted: #707672;
+  --draft-blue: #23529A;
+  --draft-blue-08: rgba(35, 82, 154, 0.08);
+  --state-forest: #1E3F2B;
+  --state-forest-10: rgba(30, 63, 43, 0.10);
+  --state-amber: #A86B14;
+  --state-amber-10: rgba(168, 107, 20, 0.10);
+  --state-vermilion: #C2362B;
+  --state-vermilion-10: rgba(194, 54, 43, 0.09);
+
+  --font-sans: "Inter", "Noto Sans SC", "Noto Sans Thai", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) var(--bg-canvas);
+  text-underline-offset: 3px;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background-color: rgba(35, 82, 154, 0.16);
+  color: var(--ink-primary);
+}
+
+:focus-visible {
+  outline: 2px solid var(--draft-blue);
+  outline-offset: 2px;
+}
+
+.font-mono-tech {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.safe-pb {
+  padding-bottom: max(0px, env(safe-area-inset-bottom));
+}
+
+.btn-press {
+  transition: transform 150ms var(--ease-out), background-color 150ms var(--ease-out), border-color 150ms var(--ease-out), color 150ms var(--ease-out), opacity 150ms var(--ease-out);
+}
+
+.btn-press:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hover-surface:hover {
+    background-color: rgba(20, 22, 21, 0.035);
+  }
+}
+
+.drawer-sheet {
+  transition: transform 260ms var(--ease-drawer), opacity 200ms var(--ease-out);
+}
+
+.popover-panel {
+  transform-origin: var(--radix-popover-content-transform-origin, top right);
+  transition: transform 160ms var(--ease-out), opacity 160ms var(--ease-out);
+}
+
+@starting-style {
+  .popover-panel {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-press,
+  .drawer-sheet,
+  .popover-panel {
+    transition-property: opacity, background-color, border-color;
+    transition-duration: 120ms;
+  }
+  .btn-press:active:not(:disabled) {
+    transform: none;
+  }
+}

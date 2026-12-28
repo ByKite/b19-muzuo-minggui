@@ -1,0 +1,375 @@
+/**
+ * Shared isomorphic contract between:
+ * - Deterministic Anti-Counterfeit, Geometry & Homography Photo-Calibration Engine (`src/shared/engine/`)
+ * - Hono OpenDev AI Drafting / Vision Backend (`server/`)
+ * - React Drawing -> Showroom B2B2C Frontend (`src/client/`)
+ */
+
+export type Market = 'CN' | 'SG' | 'TH' | 'MY';
+export type Language = 'zh-CN' | 'en-SG' | 'th-TH' | 'ms-MY';
+export type Role = 'DESIGNER' | 'OPS' | 'LOGISTICS' | 'CS';
+
+export type Construction =
+  | 'SOLID_WOOD'
+  | 'WOOD_VENEER'
+  | 'ENGINEERED_WOOD'
+  | 'WOOD_GRAIN_FILM'
+  | 'LAMINATE'
+  | 'METAL'
+  | 'UNKNOWN';
+
+export type Species = 'OAK' | 'WALNUT' | 'ASH' | 'OTHER' | 'UNKNOWN';
+
+export interface DimensionsMm {
+  readonly lengthMm: number;
+  readonly widthMm: number;
+  readonly heightMm: number;
+}
+
+export interface EvidenceRef {
+  readonly id: string;
+  readonly sourceDoc: string; // e.g. "设计稿 p.3" / "包装规范 v2"
+  readonly approvedBy: Role;
+}
+
+export interface MaterialFact {
+  readonly partId: 'TOP' | 'LEGS';
+  readonly partLabelZh: string;
+  readonly layer: 'WHOLE' | 'SURFACE' | 'CORE';
+  readonly construction: Construction;
+  readonly species: Species;
+  readonly singleSlab: boolean | null;
+  readonly evidence: EvidenceRef;
+}
+
+export interface CartonSpec {
+  readonly id: string; // 'A' | 'B'
+  readonly labelZh: string;
+  readonly labelEn: string;
+  readonly partIds: readonly ('TOP' | 'LEGS')[];
+  readonly outerDimensions: DimensionsMm | null;
+  readonly weightKg: number | null;
+}
+
+/** Official Set 1: 家具主档 (Single Source of Truth) */
+export interface FurnitureMaster {
+  readonly sku: string;
+  readonly revision: number;
+  readonly designNameZh: string;
+  readonly designNameEn: string;
+  readonly muyeTier: '净' | '然' | '野';
+  readonly heroImage: string;
+  readonly spaceSceneZh: string;
+  readonly finished: DimensionsMm;
+  readonly displayUnit: 'cm' | 'mm';
+  readonly materials: readonly MaterialFact[];
+  readonly detachablePartsZh: string;
+  readonly detachableLegs: boolean;
+  readonly cartons: readonly CartonSpec[];
+  readonly careNotesZh: string;
+  readonly approval: 'DRAFT' | 'APPROVED' | 'RETURNED';
+  readonly evidenceDoc: string;
+}
+
+export type VerificationState = 'VERIFIED' | 'PENDING' | 'REJECTED' | 'EXPIRED';
+export type DeliveryPoint = 'ROOM_OF_CHOICE' | 'DOORSTEP' | 'DOWNSTAIRS' | 'PENDING_ZONE';
+export type InstallationMode = 'INCLUDED' | 'PAID' | 'NONE' | 'UNKNOWN';
+
+export interface ServiceZoneRule {
+  readonly zoneId: string;
+  readonly labelZh: string;
+  readonly labelLocal: string;
+  readonly coverage: 'COVERED' | 'SURCHARGE_PENDING' | 'EXCLUDED' | 'UNKNOWN';
+  readonly verification: VerificationState;
+  readonly freightMinor: number | null; // null = freight unknown (never free shipping!)
+  readonly currency: 'CNY' | 'SGD' | 'THB' | 'MYR';
+  readonly extraFeeKnown: boolean;
+  readonly noteZh: string;
+}
+
+/** Official Set 2: 地区服务 */
+export interface RegionalService {
+  readonly ruleId: string;
+  readonly sku: string;
+  readonly market: Market;
+  readonly revision: number;
+  readonly coverageSummaryZh: string;
+  readonly deliveryPoint: DeliveryPoint;
+  readonly installation: InstallationMode;
+  readonly verification: VerificationState;
+  readonly afterSalesKnown: boolean;
+  readonly priceDisplay: string;
+  readonly zones: readonly ServiceZoneRule[];
+  readonly adaptationReasonZh: string; // verify field: 说明内容调整的理由
+}
+
+export interface NormalizedBox {
+  readonly x: number; // [0, 1]
+  readonly y: number; // [0, 1]
+  readonly w: number; // (0, 1]
+  readonly h: number; // (0, 1]
+}
+
+export interface SpecImageAsset {
+  readonly assetId: string;
+  readonly revision: number;
+  readonly labelZh: string;
+  readonly observedCartonCount: number;
+  readonly observedRawText: string;
+  readonly observedDimensionText?: string;
+  readonly conflictRegion: NormalizedBox | null;
+  readonly source: 'SVG_LAYER' | 'OPENDEV_VISION' | 'LOCAL_PARSE';
+}
+
+export type ReviewState = 'DRAFT' | 'IN_REVIEW' | 'RETURNED' | 'RE_REVIEW' | 'APPROVED';
+
+export interface ReviewStamp {
+  readonly masterRevision: number;
+  readonly serviceRevision: number;
+  readonly listingRevision: number;
+  readonly specAssetId: string;
+  readonly specAssetRevision: number;
+}
+
+/** Official Set 3: 上架文案 */
+export interface MarketListing {
+  readonly pageId: string;
+  readonly sku: string;
+  readonly market: Market;
+  readonly ruleId: string;
+  readonly language: Language;
+  readonly revision: number;
+  readonly title: string;
+  readonly specText: string;
+  readonly purchaseHint: string;
+  readonly sceneStory: string;
+  readonly specImage: SpecImageAsset;
+  readonly reviewState: ReviewState;
+  readonly approvalStamp: ReviewStamp | null;
+  readonly returnedTo: Role | null;
+}
+
+export type IssueCode =
+  | 'MAT_CONFLICT_SOLID_VS_VENEER'
+  | 'MAT_UNSUPPORTED_CLAIM'
+  | 'DIM_UNIT_SCALE_10'
+  | 'DIM_UNIT_INCH_AS_CM'
+  | 'DIM_PACKAGING_AS_FINISHED'
+  | 'DIM_PACKAGING_AXIS_SUSPECTED'
+  | 'DIM_VALUE_DRIFT'
+  | 'DIM_UNIT_MISSING'
+  | 'CARTON_TEXT_MISMATCH'
+  | 'IMAGE_CARTON_CONFLICT'
+  | 'SHIPPING_PROMISE_UNVERIFIED'
+  | 'INSTALL_PROMISE_CONFLICT'
+  | 'STALE_APPROVAL_STAMP'
+  | 'MISSING_FREIGHT_OR_AFTERSALES';
+
+export interface ValidationIssue {
+  readonly id: string;
+  readonly code: IssueCode;
+  readonly ruleTag: string; // e.g. 'MAT-01', 'UNIT-02', 'PKG-03', 'EDGE-01', 'SHIP-04'
+  readonly severity: 'BLOCK' | 'WARN' | 'INFO';
+  readonly owner: Role;
+  readonly market: Market;
+  readonly field: 'title' | 'specText' | 'purchaseHint' | 'specImage' | 'service';
+  readonly messageZh: string;
+  readonly expectedText: string;
+  readonly observedText: string;
+  readonly highlightSpan?: readonly [number, number];
+  readonly imageRegion?: NormalizedBox | null;
+}
+
+export interface MarketGateEvaluation {
+  readonly market: Market;
+  readonly publishAllowed: boolean;
+  readonly freeShippingAllowed: boolean;
+  readonly requiresZoneInquiry: boolean;
+  readonly effectiveReviewState: ReviewState;
+  readonly issues: readonly ValidationIssue[];
+  readonly projectionDigest: string; // deterministic hash proving INV-02 Δ0 isolation
+}
+
+export interface WorkflowTicket {
+  readonly ticketId: string;
+  readonly sku: string;
+  readonly market: Market;
+  readonly createdAt: string;
+  readonly fromRole: Role;
+  readonly toRole: Role;
+  readonly ruleTag: string;
+  readonly summaryZh: string;
+  readonly status: 'OPEN' | 'RESOLVED';
+}
+
+export interface BuyerFaqStats {
+  readonly fitInquiries: number;
+  readonly materialInquiries: number;
+  readonly deliveryInquiries: number;
+  readonly unresolvedLog: readonly {
+    readonly id: string;
+    readonly market: Market;
+    readonly category: 'FIT' | 'MATERIAL' | 'DELIVERY';
+    readonly questionZh: string;
+    readonly owner: Role;
+  }[];
+}
+
+/** Geometry Solver Contracts (Elevator 3D + L-Corridor 2D OBB/Analytic) */
+export interface BuildingPathParams {
+  readonly presetId: string;
+  readonly presetLabelZh: string;
+  readonly elevatorDoorWidthCm: number; // Dw, e.g. 85
+  readonly elevatorDoorHeightCm: number; // Dh, e.g. 205
+  readonly cabinWidthCm: number; // Cw, e.g. 145
+  readonly cabinDepthCm: number; // Cd, e.g. 140
+  readonly cabinHeightCm: number; // Ch, e.g. 220
+  readonly corridorWidth1Cm: number; // W1, e.g. 95
+  readonly corridorWidth2Cm: number; // W2, e.g. 95
+  readonly roomDoorWidthCm: number; // e.g. 82
+  readonly measurementUncertaintyCm: number; // ±e_s from photo calibration or 0 for exact preset
+  readonly secondaryUncertaintyCm?: number; // ±e_d for secondary axis (cabin depth Cd or corridor W2)
+}
+
+export type Point2D = readonly [number, number];
+
+export interface CorridorTurnEvaluation {
+  readonly itemLabelZh: string;
+  readonly lengthCm: number; // a
+  readonly thicknessCm: number; // b
+  readonly heightCm: number;
+  readonly status: 'PASS' | 'TOUCH' | 'BLOCKED' | 'REVIEW';
+  readonly criticalAngleDeg: number; // theta* (45° for W1==W2)
+  readonly maxAllowedLengthCm: number; // L_max(W1, W2, b)
+  readonly lengthMarginCm: number; // L_max - a
+  readonly corridorWidthMarginCm: number; // m_W (or -Delta* when blocked)
+  readonly firstCollisionAngleDeg: number | null;
+  readonly poseAtAngle: {
+    readonly angleDeg: number;
+    readonly corners: readonly [Point2D, Point2D, Point2D, Point2D];
+    readonly collisionPolygon: readonly Point2D[];
+    readonly collisionAreaCm2: number;
+    readonly gapCm: number;
+  };
+  readonly sweptEnvelopePolygons: readonly (readonly [Point2D, Point2D, Point2D, Point2D])[];
+}
+
+export interface ElevatorEntryEvaluation {
+  readonly itemLabelZh: string;
+  readonly dimsCm: readonly [number, number, number]; // [L, W, H]
+  readonly status: 'PASS' | 'TOUCH' | 'BLOCKED' | 'REVIEW';
+  readonly cabinStaticFits: boolean;
+  readonly cabinStaticTiltDeg: number | null;
+  readonly cabinStaticMarginCm: number;
+  readonly cabinDepthExtentCm: number;
+  readonly cabinHeightExtentCm: number;
+  readonly minRequiredDoorWidthCm: number;
+  readonly doorWidthMarginCm: number; // Dw - minRequiredDoorWidthCm
+  readonly recommendedPoseZh: string;
+  readonly explanationZh: string;
+  readonly thinEdgeTowardsDoorNoteZh: string;
+}
+
+export interface RouteFitSummary {
+  readonly mode: 'WHOLE_TABLE' | 'SPLIT_CARTONS';
+  readonly overallStatus: 'PASS' | 'BLOCKED' | 'WARN_TIGHT' | 'REVIEW';
+  readonly bottleneckStage: 'ELEVATOR_DOOR' | 'ELEVATOR_CABIN' | 'L_CORRIDOR' | 'ROOM_DOOR' | 'NONE';
+  readonly worstWidthMarginCm: number;
+  readonly safeMarginCm: number;
+  readonly corridorEvaluations: readonly CorridorTurnEvaluation[];
+  readonly elevatorEvaluations: readonly ElevatorEntryEvaluation[];
+  readonly ctaAction:
+    | { readonly kind: 'ADD_TO_CART'; readonly labelZh: string; readonly labelLocal: string; readonly subNoteZh: string | null }
+    | { readonly kind: 'ADD_SPLIT_CARTONS'; readonly labelZh: string; readonly labelLocal: string; readonly subNoteZh: string }
+    | { readonly kind: 'BOOK_WALKUP_ASSESSMENT'; readonly labelZh: string; readonly labelLocal: string; readonly subNoteZh: string }
+    | { readonly kind: 'CONFIRM_DELIVERY_ZONE'; readonly labelZh: string; readonly labelLocal: string; readonly subNoteZh: string }
+    | { readonly kind: 'BLOCKED_BY_COMPLIANCE'; readonly labelZh: string; readonly labelLocal: string; readonly subNoteZh: string };
+  readonly deliveryDecision: {
+    readonly cohortLabelZh: string;
+    readonly sampleOrders: number;
+    readonly historicalSuccessCount: number;
+    readonly smoothedSuccessRate: number; // Beta(1,1) smoothed
+    readonly failureCostSgd: number;
+    readonly preCheckCostSgd: number;
+    readonly expectedLossWithoutCheckSgd: number;
+    readonly expectedLossWithCheckSgd: number;
+    readonly netSavingPerOrderSgd: number;
+    readonly triggerPreConfirmTicket: boolean;
+    readonly ticketReasonZh: string;
+  };
+}
+
+/** Floor Planar Homography & PnP Photo Calibration Contracts */
+export type CalibrationRefType = 'A4_PAPER' | 'ID1_ACCESS_CARD' | 'NONE';
+
+export interface PhotoCalibrationInput {
+  readonly sceneType: 'ELEVATOR_FLOOR' | 'CORRIDOR_CORNER';
+  readonly refType: CalibrationRefType;
+  readonly imageWidthPx: number;
+  readonly imageHeightPx: number;
+  /** 4 corners of the reference object on the floor in clockwise order: TL, TR, BR, BL (in image pixels) */
+  readonly refCornersPx: readonly [Point2D, Point2D, Point2D, Point2D] | null;
+  /** Primary floor segment endpoints in image pixels (e.g. elevator door sill left/right jamb base, or corridor W1 walls) */
+  readonly primarySegmentPx: readonly [Point2D, Point2D];
+  /** Optional secondary floor segment endpoints (e.g. elevator sill-to-back-wall cabin depth Cd, or corridor W2 after turn) */
+  readonly secondarySegmentPx?: readonly [Point2D, Point2D] | null;
+  /** Optional vertical segment top pixel above primarySegmentPx[0] (door lintel corner for elevator door height Dh) */
+  readonly verticalTopPx?: Point2D | null;
+  /** Optional 35mm-equivalent focal length in mm (default 26mm smartphone wide lens) */
+  readonly focal35mmEquiv?: number;
+}
+
+export interface PhotoCalibrationResult {
+  readonly status: 'CALIBRATED' | 'REJECTED_NO_REF' | 'REJECTED_TOO_SMALL' | 'REJECTED_DEGENERATE';
+  readonly minRefEdgePx: number;
+  readonly primarySpanCm: number | null; // Dw or W1
+  readonly primaryUncertaintyCm: number | null; // ±delta from ±2px corner jitter Jacobian
+  readonly conservativePrimaryCm: number | null; // primarySpanCm - primaryUncertaintyCm
+  readonly secondarySpanCm: number | null; // Cd or W2
+  readonly secondaryUncertaintyCm: number | null;
+  readonly estimatedVerticalHeightCm: number | null; // Dh via planar PnP
+  readonly verticalUncertaintyCm: number | null;
+  readonly messageZh: string;
+}
+
+export interface GlossaryEntry {
+  readonly termId: string;
+  readonly construction: Construction;
+  readonly species: Species;
+  readonly zh: string;
+  readonly en: string;
+  readonly th: string;
+  readonly ms: string;
+  readonly forbiddenAliases: readonly string[];
+  readonly approvedBy: string;
+}
+
+export interface CalibrationSampleScene {
+  readonly id: 'elev-a4' | 'corridor-a4' | 'elev-card-near' | 'elev-card-far' | 'elev-empty';
+  readonly labelZh: string;
+  readonly subtitleZh: string;
+  readonly assetUrl: string;
+  readonly sceneType: 'ELEVATOR_FLOOR' | 'CORRIDOR_CORNER';
+  readonly refType: CalibrationRefType;
+  readonly imageWidthPx: number;
+  readonly imageHeightPx: number;
+  readonly defaultRoiBoxPx: {
+    readonly x: number;
+    readonly y: number;
+    readonly w: number;
+    readonly h: number;
+  } | null;
+  readonly defaultRefCornersPx: readonly [Point2D, Point2D, Point2D, Point2D] | null;
+  readonly primarySegmentPx: readonly [Point2D, Point2D];
+  readonly secondarySegmentPx: readonly [Point2D, Point2D] | null;
+  readonly verticalTopPx?: Point2D | null;
+}
+
+export type RedTeamAttackId =
+  | 'SG_SOLID_OAK_DRIFT'
+  | 'TH_MM_AS_CM_10X'
+  | 'MY_PACKAGING_AS_FINISHED'
+  | 'SG_SPEC_IMAGE_3_CARTONS'
+  | 'TH_UNVERIFIED_FREE_SHIP'
+  | 'SG_PART_LEVEL_SOLID_LEGS';
+

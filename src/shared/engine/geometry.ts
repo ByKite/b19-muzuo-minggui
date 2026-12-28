@@ -52,7 +52,8 @@ function area(poly: readonly Point2D[]) {
 
 export function evaluateCorridorTurn(itemLabelZh: string, lengthCm: number, thicknessCm: number,
   heightCm: number, path: BuildingPathParams, angleDeg = 45): CorridorTurnEvaluation {
-  const { corridorWidth1Cm: w1, corridorWidth2Cm: w2, measurementUncertaintyCm } = path;
+  const { corridorWidth1Cm: w1, corridorWidth2Cm: w2, measurementUncertaintyCm, secondaryUncertaintyCm } = path;
+  const effUncertainty = Math.max(measurementUncertaintyCm, secondaryUncertaintyCm ?? 0);
   const a = lengthCm, b = thicknessCm;
   const limit = (t: number) => (w1 * Math.cos(t) + w2 * Math.sin(t) - b) / (Math.sin(t) * Math.cos(t));
   const gap = (t: number) => w1 * Math.cos(t) + w2 * Math.sin(t) - a * Math.sin(t) * Math.cos(t) - b;
@@ -78,7 +79,7 @@ export function evaluateCorridorTurn(itemLabelZh: string, lengthCm: number, thic
   const polygon = clip(clip(corners, 0, w2), 1, w1);
   const collisionAreaCm2 = area(polygon);
   return {
-    itemLabelZh, lengthCm, thicknessCm, heightCm, status: status(margin, measurementUncertaintyCm),
+    itemLabelZh, lengthCm, thicknessCm, heightCm, status: status(margin, effUncertainty),
     criticalAngleDeg: critical / rad, maxAllowedLengthCm, lengthMarginCm: maxAllowedLengthCm - a,
     corridorWidthMarginCm: margin, firstCollisionAngleDeg,
     poseAtAngle: { angleDeg: theta / rad, corners, collisionPolygon: collisionAreaCm2 > eps ? polygon : [],
@@ -163,8 +164,14 @@ function solveElevator(itemLabelZh: string, dimsCm: Dims, path: BuildingPathPara
     Math.min(l / c, h / s) <= path.elevatorDoorHeightCm &&
     roundedMargin >= Math.min(best.cabin, path.measurementUncertaintyCm) && roundedMargin > 0;
   const cabinStaticMarginCm = round ? roundedMargin : best.cabin;
+  const depthUsedCm = round ? depth : best.extent[1];
+  const depthUncertainty = path.secondaryUncertaintyCm ?? path.measurementUncertaintyCm;
+  const depthSafeSlack = (cd - depthUsedCm) - depthUncertainty;
   const doorClearance = Math.min(dw - best.width, round ? path.elevatorDoorHeightCm - Math.min(l / c, h / s) : best.headroom);
   const margin = Math.min(cabinStaticMarginCm, doorClearance);
+  const rawStatus = status(margin, path.measurementUncertaintyCm);
+  const evalStatus: ElevatorEntryEvaluation['status'] =
+    rawStatus === 'PASS' && depthSafeSlack <= eps ? 'REVIEW' : rawStatus;
   const pose = ['绕宽轴向轿厢深处倾斜', '在门面内旋转', '水平转向'][best.fixed];
   const explanationZh = !fits.length ? '各正交和单轴倾斜姿态均超出轿厢。'
     : !entry.length ? `门洞高度不足，截面至少需要 ${best.height.toFixed(2)} cm。`
@@ -178,9 +185,9 @@ function solveElevator(itemLabelZh: string, dimsCm: Dims, path: BuildingPathPara
     thinEdgeTowardsDoorNoteZh += `绕长轴滚转至投影宽 ${dw} cm，高度${rolledHeight > ch ? '超限，' : ''}达 ${rolledHeight.toFixed(1)} cm。`;
   }
   const evaluation: ElevatorEntryEvaluation = {
-    itemLabelZh, dimsCm: [l, w, h], status: status(margin, path.measurementUncertaintyCm),
+    itemLabelZh, dimsCm: [l, w, h], status: evalStatus,
     cabinStaticFits: !!fits.length, cabinStaticTiltDeg: fits.length ? (round ? tilt : best.t / rad) : null,
-    cabinStaticMarginCm, cabinDepthExtentCm: round ? depth : best.extent[1],
+    cabinStaticMarginCm, cabinDepthExtentCm: depthUsedCm,
     cabinHeightExtentCm: round ? height : best.extent[2], minRequiredDoorWidthCm: minWidth,
     doorWidthMarginCm: dw - minWidth, recommendedPoseZh: fits.length ? `${pose} ${tilt}°` : '请复核搬运路线',
     explanationZh, thinEdgeTowardsDoorNoteZh,
@@ -202,8 +209,11 @@ function route(master: FurnitureMaster, path: BuildingPathParams, mode: Mode, an
     : [{ label: '整桌', dims: master.finished }];
   const corridorEvaluations: CorridorTurnEvaluation[] = [];
   const elevatorEvaluations: ElevatorEntryEvaluation[] = [];
-  const checks: { stage: Stage; margin: number }[] = [];
+  const checks: { stage: Stage; margin: number; safe: number }[] = [];
   const missing = split && (!master.detachableLegs || !items.length || items.length !== master.cartons.length);
+  const uPrimary = path.measurementUncertaintyCm;
+  const uSecondary = path.secondaryUncertaintyCm ?? uPrimary;
+  const uCorridor = Math.max(uPrimary, path.secondaryUncertaintyCm ?? 0);
   for (const item of items) {
     const [a, b, c] = axes(item.dims).map(n => n / 10);
     const { evaluation: lift, doorClearance } = solveElevator(item.label, [a, b, c], path);
@@ -212,17 +222,23 @@ function route(master: FurnitureMaster, path: BuildingPathParams, mode: Mode, an
     const turns = split ? [evaluateCorridorTurn(item.label, length, thin, mid, path, angleDeg)]
       : [evaluateCorridorTurn('整桌平放', a, b, c, path, angleDeg), evaluateCorridorTurn('整桌侧立', a, c, b, path, angleDeg)];
     corridorEvaluations.push(...turns);
-    checks.push({ stage: 'ELEVATOR_CABIN', margin: lift.cabinStaticMarginCm },
-      { stage: 'ELEVATOR_DOOR', margin: doorClearance },
-      { stage: 'L_CORRIDOR', margin: Math.max(...turns.map(t => t.corridorWidthMarginCm)) },
-      { stage: 'ROOM_DOOR', margin: path.roomDoorWidthCm - thin });
+    const bestCorridorMargin = Math.max(...turns.map(t => t.corridorWidthMarginCm));
+    const cabinDepthSafe = (path.cabinDepthCm - lift.cabinDepthExtentCm) - uSecondary;
+    checks.push(
+      { stage: 'ELEVATOR_CABIN', margin: lift.cabinStaticMarginCm, safe: Math.min(lift.cabinStaticMarginCm - uPrimary, cabinDepthSafe) },
+      { stage: 'ELEVATOR_DOOR', margin: doorClearance, safe: doorClearance - uPrimary },
+      { stage: 'L_CORRIDOR', margin: bestCorridorMargin, safe: bestCorridorMargin - uCorridor },
+      { stage: 'ROOM_DOOR', margin: path.roomDoorWidthCm - thin, safe: path.roomDoorWidthCm - thin - uPrimary },
+    );
   }
-  const worst = checks.reduce((a, b) => b.margin < a.margin ? b : a, { stage: 'NONE' as Stage, margin: Infinity });
+  const worst = checks.reduce((a, b) => b.margin < a.margin ? b : a, { stage: 'NONE' as Stage, margin: Infinity, safe: Infinity });
+  const worstSafe = checks.reduce((a, b) => b.safe < a.safe ? b : a, { stage: 'NONE' as Stage, margin: Infinity, safe: Infinity });
   const worstWidthMarginCm = checks.length ? worst.margin : 0;
-  const safeMarginCm = worstWidthMarginCm - path.measurementUncertaintyCm;
+  const safeMarginCm = checks.length ? worstSafe.safe : 0;
+  const bottleneckStage = worst.margin < -eps ? worst.stage : worstSafe.stage;
   const overallStatus: RouteFitSummary['overallStatus'] = worstWidthMarginCm < -eps ? 'BLOCKED'
     : missing || safeMarginCm <= eps ? 'REVIEW' : safeMarginCm < 3 ? 'WARN_TIGHT' : 'PASS';
-  return { mode, overallStatus, bottleneckStage: worst.stage, worstWidthMarginCm, safeMarginCm,
+  return { mode, overallStatus, bottleneckStage, worstWidthMarginCm, safeMarginCm,
     corridorEvaluations, elevatorEvaluations };
 }
 
@@ -254,10 +270,6 @@ export function evaluateRouteFit(master: FurnitureMaster, path: BuildingPathPara
   if (!gate.publishAllowed || master.approval !== 'APPROVED') {
     ctaAction = { kind: 'BLOCKED_BY_COMPLIANCE', labelZh: '暂不可购买',
       labelLocal: local('暂不可购买', 'Under review', 'กำลังตรวจสอบ', 'Dalam semakan'), subNoteZh: '商品需通过审校后上架。' };
-  } else if (blocked && !split) {
-    ctaAction = { kind: 'BOOK_WALKUP_ASSESSMENT', labelZh: '预约搬楼评估',
-      labelLocal: local('预约搬楼评估', 'Book a carry-up assessment', 'นัดประเมินการขนย้าย', 'Tempah penilaian'),
-      subNoteZh: '请配送主管复核现场净宽与搬运方案。' };
   } else if (gate.requiresZoneInquiry) {
     ctaAction = { kind: 'CONFIRM_DELIVERY_ZONE', labelZh: '确认配送分区',
       labelLocal: local('确认配送分区', 'Check delivery zone', 'ตรวจสอบพื้นที่จัดส่ง', 'Semak zon penghantaran'),
@@ -266,10 +278,18 @@ export function evaluateRouteFit(master: FurnitureMaster, path: BuildingPathPara
     ctaAction = { kind: 'ADD_SPLIT_CARTONS', labelZh: '拆腿分箱加入购物车',
       labelLocal: local('拆腿分箱加入购物车', 'Add split cartons', 'แยกกล่องใส่รถเข็น', 'Tambah dalam kotak berasingan'),
       subNoteZh: '整桌无法安全通过，桌面和桌腿可分箱搬运。' };
+  } else if (result.overallStatus !== 'PASS') {
+    const tight = result.overallStatus === 'WARN_TIGHT';
+    ctaAction = { kind: 'BOOK_WALKUP_ASSESSMENT',
+      labelZh: tight ? '提交净宽预确认' : '预约搬楼评估',
+      labelLocal: tight
+        ? local('提交净宽预确认', 'Confirm fit clearance', 'ยืนยันระยะทางเดิน', 'Sahkan ruang laluan')
+        : local('预约搬楼评估', 'Book a carry-up assessment', 'นัดประเมินการขนย้าย', 'Tempah penilaian'),
+      subNoteZh: tight ? '安全余量不足 3 cm，送货前请配送主管预确认。' : '请配送主管复核现场净宽与搬运方案。' };
   } else {
     ctaAction = { kind: 'ADD_TO_CART', labelZh: '加入购物车',
       labelLocal: local('加入购物车', 'Add to cart', 'เพิ่มลงรถเข็น', 'Tambah ke troli'),
-      subNoteZh: result.overallStatus === 'WARN_TIGHT' ? '送货前需确认现场净宽。' : null };
+      subNoteZh: null };
   }
   return { ...result, ctaAction, deliveryDecision: deliveryDecision(result.overallStatus) };
 }

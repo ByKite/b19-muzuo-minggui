@@ -47,9 +47,9 @@ describe('离线接口', () => {
     const res = await post('inspect-spec', inspect);
     expect(await res.json()).toMatchObject({
       specImage: { observedCartonCount: 3, source: 'LOCAL_PARSE' }, source: 'deterministic-fallback',
-      evaluation: { publishAllowed: false, effectiveReviewState: 'RETURNED',
-        issues: expect.arrayContaining([expect.objectContaining({ code: 'IMAGE_CARTON_CONFLICT',
-          imageRegion: { x: 0.58, y: 0.62, w: 0.34, h: 0.24 } })]) },
+      evaluation: { publishAllowed: false, effectiveReviewState: 'RE_REVIEW',
+        issues: expect.arrayContaining([expect.objectContaining({ code: 'IMAGE_CARTON_CONFLICT', owner: 'OPS',
+          imageRegion: { x: 0.653, y: 0.524, w: 0.307, h: 0.143 } })]) },
     });
     const clean = await post('inspect-spec', { ...inspect, variant: 'clean-2-cartons' });
     expect(await clean.json()).toMatchObject({ specImage: { observedCartonCount: 2, conflictRegion: null },
@@ -97,7 +97,7 @@ describe('按需调用与回退', () => {
     const res = await post('inspect-spec', { ...inspect, variant: 'custom', imageDataUrl: 'data:image/png;base64,AAAA' });
     expect(await res.json()).toMatchObject({ source: 'opendev-live',
       specImage: { source: 'OPENDEV_VISION', observedCartonCount: 4, conflictRegion: { x: 0.1 } },
-      evaluation: { publishAllowed: false, effectiveReviewState: 'RETURNED' } });
+      evaluation: { publishAllowed: false, effectiveReviewState: 'RE_REVIEW' } });
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 

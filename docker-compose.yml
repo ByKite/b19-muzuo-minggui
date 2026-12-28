@@ -1,0 +1,13 @@
+services:
+  b19-muzuo-minggui:
+    image: b19-muzuo-minggui:latest
+    container_name: b19-muzuo-minggui
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8482:8788"
+    environment:
+      - NODE_ENV=production
+      - PORT=8788
+      - OPENDEV_API_KEY=${OPENDEV_API_KEY:-}
+      - OPENDEV_BASE_URL=${OPENDEV_BASE_URL:-https://api.openai-next.com/v1}
+      - OPENDEV_MODEL=${OPENDEV_MODEL:-claude-opus-5-5}

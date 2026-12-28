@@ -14,7 +14,7 @@ const rules: Record<IssueCode, readonly [string, Role, string]> = {
   DIM_PACKAGING_AS_FINISHED: ['PKG-03', 'OPS', '外箱尺寸被填入成品规格。'],
   DIM_PACKAGING_AXIS_SUSPECTED: ['PKG-04', 'OPS', '成品尺寸中疑似混入外箱尺寸。'],
   CARTON_TEXT_MISMATCH: ['CARTON-01', 'LOGISTICS', '文案箱数与包装规范不符。'],
-  IMAGE_CARTON_CONFLICT: ['EDGE-01', 'LOGISTICS', '规格图箱数与包装规范不符。'],
+  IMAGE_CARTON_CONFLICT: ['EDGE-01', 'OPS', '规格图箱数与包装规范不符，需重新审校换图。'],
   SHIPPING_PROMISE_UNVERIFIED: ['SHIP-04', 'LOGISTICS', '当前地区规则不支持包邮承诺。'],
   INSTALL_PROMISE_CONFLICT: ['INST-01', 'OPS', '当前地区未提供免费安装。'],
   STALE_APPROVAL_STAMP: ['REV-01', 'OPS', '审批后数据已更新，请重新审校。'],
@@ -154,8 +154,9 @@ export function evaluateMarketListing(master: FurnitureMaster, service: Regional
     stamp.specAssetRevision !== specImage.revision : listing.reviewState === 'APPROVED';
   if (stale) add('STALE_APPROVAL_STAMP', 'service', '当前版本审批', '版本已变更或缺少审批', undefined, 'WARN');
   if (requiresZoneInquiry) add('MISSING_FREIGHT_OR_AFTERSALES', 'service', '分区询价', service.coverageSummaryZh, undefined, 'INFO');
-  const blocked = issues.some(i => i.severity === 'BLOCK');
-  const effectiveReviewState = blocked ? 'RETURNED' : stale ? 'RE_REVIEW' : listing.reviewState;
+  const blockIssues = issues.filter(i => i.severity === 'BLOCK');
+  const onlyImageConflict = blockIssues.length > 0 && blockIssues.every(i => i.code === 'IMAGE_CARTON_CONFLICT');
+  const effectiveReviewState = onlyImageConflict ? 'RE_REVIEW' : blockIssues.length > 0 ? 'RETURNED' : stale ? 'RE_REVIEW' : listing.reviewState;
   const publishAllowed = effectiveReviewState === 'APPROVED' && master.approval === 'APPROVED' &&
     master.sku === listing.sku && master.sku === service.sku && service.market === market && listing.ruleId === service.ruleId;
   return { market, issues, requiresZoneInquiry, freeShippingAllowed, effectiveReviewState, publishAllowed,

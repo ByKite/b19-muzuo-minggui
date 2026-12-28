@@ -146,23 +146,28 @@ function regionalService(sku: string, market: Market): RegionalService {
   }
   const zones = {
     CN: [zone('cn-city', '国内主城区', '国内主城区')],
-    SG: [zone('sg-lift', '电梯可达地址', 'Lift-accessible homes')],
+    SG: [zone('sg-curb', '新加坡本岛楼下卸货点', 'Ground-floor / lift-landing drop-off')],
     TH: [zone('bkk', '曼谷主城', 'กรุงเทพฯ'), zone('cnx', '清迈山区', 'เขตภูเขาเชียงใหม่', false),
       zone('hkt', '普吉离岛', 'เกาะนอกภูเก็ต', false)],
     MY: [zone('west', '西马主城', 'Bandar utama Semenanjung'), zone('sabah', '沙巴', 'Sabah', false),
       zone('sarawak', '砂拉越', 'Sarawak', false)],
   };
   const coverageSummaryZh = {
-    CN: '国内主城送货入户，含安装', SG: '默认电梯入户，步梯搬运需评估，安装另计',
+    CN: '国内主城送货入户，含安装', SG: '仅送至楼下卸货点，入户搬楼与安装另计',
     TH: '曼谷主城可送，清迈山区及普吉离岛待核实', MY: '西马主城可送，东马沙巴、砂拉越跨海配送待核实',
   }[market];
   return {
     ruleId: `${sku}-${market}`, sku, market, revision: 1, coverageSummaryZh,
-    deliveryPoint: pending ? 'PENDING_ZONE' : 'ROOM_OF_CHOICE',
+    deliveryPoint: pending ? 'PENDING_ZONE' : market === 'SG' ? 'DOWNSTAIRS' : 'ROOM_OF_CHOICE',
     installation: market === 'CN' ? 'INCLUDED' : market === 'SG' ? 'PAID' : 'UNKNOWN',
     verification: pending ? 'PENDING' : 'VERIFIED', afterSalesKnown: !pending,
-    priceDisplay: sku === 'MY-DT-140' ? { CN: '¥3,680', SG: 'S$799', TH: '฿19,800', MY: 'RM 2,490' }[market]
-      : { CN: '询价', SG: 'On request', TH: 'สอบถามราคา', MY: 'Tanya harga' }[market],
+    priceDisplay: (
+      {
+        'MY-DT-140': { CN: '¥3,680', SG: 'S$799', TH: '฿19,800', MY: 'RM 2,490' },
+        'MY-DT-180': { CN: '¥4,680', SG: 'S$980', TH: '฿24,500', MY: 'RM 3,150' },
+        'MY-DT-240': { CN: '¥6,280', SG: 'S$1,380', TH: '฿33,800', MY: 'RM 4,290' },
+      }[sku] ?? { CN: '¥3,680', SG: 'S$799', TH: '฿19,800', MY: 'RM 2,490' }
+    )[market],
     zones: zones[market], adaptationReasonZh: pending ? '偏远地区附加费待核实，下单前需按邮编询价。' : coverageSummaryZh,
   };
 }
@@ -190,20 +195,21 @@ export function draftControlledCopyLocal(master: FurnitureMaster, service: Regio
   const inquiry = needsInquiry(service);
   const install = service.installation === 'INCLUDED';
   const room = service.deliveryPoint === 'ROOM_OF_CHOICE';
+  const downstairs = service.deliveryPoint === 'DOWNSTAIRS';
   const length = master.finished.lengthMm / 10;
   const copy: Record<Market, Copy> = {
     CN: {
       title: `沐野「${master.muyeTier}」${solidTop ? `餐桌 · 桌面：${name}` : `${name}餐桌`} ${length}`,
       specText: `成品 ${dim} · 共 ${count} 箱`,
       purchaseHint: inquiry ? '请提供收货地址，先确认配送范围、运费和售后服务。'
-        : `${room ? '送货入户' : '下单前请确认交付地点'}，${install ? '含安装' : '安装安排请咨询客服'}。`,
+        : `${room ? '送货入户' : downstairs ? '仅送至楼下卸货点' : '送至门口'}，${install ? '含安装' : '安装安排请咨询客服'}。`,
       sceneStory: master.spaceSceneZh,
     },
     SG: {
       title: `MUYE ${solidTop ? `Dining Table with ${name} Top` : `${name} Dining Table`} ${length}`,
       specText: `Assembled ${dim} · ${count} Cartons`,
       purchaseHint: inquiry ? 'Send your postcode to check delivery fees and after-sales coverage.'
-        : `${room ? 'Lift access required for room delivery. Ask us to assess stairs.' : 'Confirm the drop-off point before ordering.'} ${
+        : `${room ? 'Lift-accessible room delivery included.' : downstairs ? 'Ground-floor drop-off only. Lift or stair carry-up requires assessment.' : 'Doorstep drop-off.'} ${
           install ? 'Assembly included.' : service.installation === 'PAID' ? 'Assembly costs extra.' : 'Check assembly options.'}`,
       sceneStory: `Allow room around the ${length} cm table to pull out a chair.`,
     },
@@ -228,7 +234,8 @@ export function draftControlledCopyLocal(master: FurnitureMaster, service: Regio
   }[market] };
 }
 
-export const CARTON_REGION = { x: 0.58, y: 0.62, w: 0.34, h: 0.24 } as const;
+// Normalized bounding box matching `<rect x="196" y="88" width="92" height="24">` inside SpecSheetPreviewSvg viewBox="0 0 300 168"
+export const CARTON_REGION = { x: 0.653, y: 0.524, w: 0.307, h: 0.143 } as const;
 
 export function cleanListing(master: FurnitureMaster, service: RegionalService, revision = 1, assetRevision = 1): MarketListing {
   const { market, ruleId } = service;

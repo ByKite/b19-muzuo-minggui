@@ -13,8 +13,10 @@ const evaluate = (changes: Partial<MarketListing>) => evaluateMarketListing(mast
 const blocks = (changes: Partial<MarketListing>) => evaluate(changes).issues.filter(i => i.severity === 'BLOCK');
 
 describe('四地上架审校', () => {
-  it('三个 SKU 均具备四地有效审批；待核运费不等于免运费', () => {
+  it('三个 SKU 均具备四地有效审批；新加坡默认仅送楼下；待核运费不等于免运费', () => {
     expect(masters.map(m => m.sku)).toEqual(['MY-DT-140', 'MY-DT-180', 'MY-DT-240']);
+    expect(sg.deliveryPoint).toBe('DOWNSTAIRS');
+    expect(page.purchaseHint).toContain('Ground-floor drop-off only');
     const audit = runBatchCatalogAudit(masters, services, listings);
     expect(audit).toMatchObject({ total: 12, publishable: 12, blocked: 0, zoneInquiries: 6 });
     for (const row of audit.rows) {
@@ -28,11 +30,12 @@ describe('四地上架审校', () => {
     const original = listings.find(l => l.market === market)!;
     const attacked = applyRedTeamAttack(original, id);
     const gate = evaluateMarketListing(master, service, attacked);
-    expect(gate).toMatchObject({ publishAllowed: false, effectiveReviewState: 'RETURNED' });
+    const expectedState = id === 'SG_SPEC_IMAGE_3_CARTONS' ? 'RE_REVIEW' : 'RETURNED';
+    expect(gate).toMatchObject({ publishAllowed: false, effectiveReviewState: expectedState });
     expect(gate.issues.find(i => i.ruleTag === ruleTag)?.severity).toBe('BLOCK');
     if (id === 'SG_SPEC_IMAGE_3_CARTONS') {
-      expect(gate.issues[0]).toMatchObject({ code: 'IMAGE_CARTON_CONFLICT', owner: 'LOGISTICS',
-        imageRegion: { x: 0.58, y: 0.62, w: 0.34, h: 0.24 } });
+      expect(gate.issues[0]).toMatchObject({ code: 'IMAGE_CARTON_CONFLICT', owner: 'OPS',
+        imageRegion: { x: 0.653, y: 0.524, w: 0.307, h: 0.143 } });
     }
     const restored = restoreListingFromMaster(master, service, attacked);
     expect(restored.revision).toBeGreaterThan(attacked.revision);
