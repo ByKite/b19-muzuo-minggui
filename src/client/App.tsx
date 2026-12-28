@@ -31,6 +31,7 @@ import { PhotoCalibratorModal } from './components/PhotoCalibratorModal';
 import { RedTeamMenu } from './components/RedTeamMenu';
 import { ShowroomView } from './components/ShowroomView';
 import { TitleBlockSidebar, type WorkspaceTabMode } from './components/TitleBlockSidebar';
+import { SegmentedControl } from './components/ui/segmented-control';
 import { WorkbenchDrawer } from './components/WorkbenchDrawer';
 
 const NAV_MARKET_LABEL: Record<Market, { desktop: string; short: string }> = {
@@ -532,15 +533,15 @@ export const App: React.FC = () => {
 
   return (
     <div className="flex min-h-screen flex-col bg-[#F3F0E8] text-[#1F211C]">
-      {/* MUYE-Aligned Editorial Header (Warm Paper Translucent + Songti Masthead + 3 Dedicated Top-Level Tabs) */}
+      {/* MUYE-Aligned Editorial Header (Unified Radius + Clear 3-Tier Hierarchy) */}
       <header className="sticky top-0 z-30 border-b border-[#D6D0C3] bg-[#F3F0E8]/95 backdrop-blur-md">
-        <div className="flex h-[52px] items-center justify-between gap-3 px-4 lg:px-6">
-          {/* Left: MUYE Masthead + Mobile Quick SKU Selector */}
+        <div className="flex h-[56px] items-center justify-between gap-3 px-4 lg:px-6">
+          {/* Left: MUYE Masthead + Mobile Quick SKU Selector (only outside Fit Check, which has its own full picker) */}
           <div className="flex min-w-0 items-center gap-2.5">
             <button
               type="button"
               onClick={() => setViewMode('SHOWROOM')}
-              className="flex shrink-0 items-baseline gap-1.5 text-left"
+              className="flex shrink-0 items-baseline gap-1.5 rounded-[var(--radius-sm)] text-left"
               aria-label="回到沐野商品展厅"
             >
               <span className="font-serif-muye text-[20px] leading-none font-semibold tracking-[0.06em] text-[#1F211C]">
@@ -556,21 +557,23 @@ export const App: React.FC = () => {
               木作明规
             </span>
 
-            <select
-              aria-label="移动端切换款号"
-              value={activeSku}
-              onChange={(e) => setActiveSku(e.target.value)}
-              className="font-mono-tech min-h-[34px] max-w-[136px] truncate border border-[#BFB8A9] bg-[#FFFDF7] px-2 text-[16px] font-medium text-[#1F211C] sm:text-[13px] lg:hidden"
-            >
-              {masters.map((m) => (
-                <option key={m.sku} value={m.sku}>
-                  {m.sku}
-                </option>
-              ))}
-            </select>
+            {viewMode !== 'FIT_CHECK' && (
+              <select
+                aria-label="移动端切换款号"
+                value={activeSku}
+                onChange={(e) => setActiveSku(e.target.value)}
+                className="ui-select font-mono-tech min-h-[34px] max-w-[136px] truncate px-2.5 text-[14px] font-medium text-[#1F211C] sm:text-[13px] lg:hidden"
+              >
+                {masters.map((m) => (
+                  <option key={m.sku} value={m.sku}>
+                    {m.sku}
+                  </option>
+                ))}
+              </select>
+            )}
           </div>
 
-          {/* Desktop Center: 3 Standalone Workspace Tabs + Inline 4-Market Switcher */}
+          {/* Desktop Center: L1 Primary Tabs + L2 Secondary Market Switcher */}
           <div className="hidden h-full items-center gap-5 lg:flex">
             <div
               role="tablist"
@@ -587,9 +590,9 @@ export const App: React.FC = () => {
                     id={`tab-desktop-${t.id}`}
                     aria-selected={selected}
                     onClick={() => setViewMode(t.id)}
-                    className={`relative flex h-full items-center gap-1.5 px-3.5 text-[13.5px] tracking-[0.04em] transition-colors ${
+                    className={`relative flex h-full items-center gap-1.5 px-3.5 text-[13.5px] tracking-[0.03em] transition-colors ${
                       selected
-                        ? 'font-semibold text-[#1F2A22] after:absolute after:inset-x-2 after:bottom-0 after:border-b-[2.5px] after:border-[#1F2A22]'
+                        ? 'font-semibold text-[#1F2A22] after:absolute after:inset-x-2.5 after:bottom-0 after:h-[2.5px] after:rounded-full after:bg-[#1F2A22]'
                         : 'font-normal text-[#5C5E55] hover:text-[#1F211C]'
                     }`}
                   >
@@ -598,7 +601,7 @@ export const App: React.FC = () => {
                     {t.dotColor && (
                       <span
                         aria-hidden="true"
-                        className={`inline-block h-1.5 w-1.5 rounded-full ${t.dotColor}`}
+                        className={`inline-block size-1.5 rounded-full ${t.dotColor}`}
                       />
                     )}
                   </button>
@@ -606,50 +609,46 @@ export const App: React.FC = () => {
               })}
             </div>
 
-            <span className="h-4 w-px bg-[#D6D0C3]" aria-hidden="true" />
-
-            <nav
-              aria-label="站点市场切换"
-              className="flex items-center border border-[#D6D0C3] bg-[#E8E3D8]/70 p-0.5"
-            >
-              {MARKETS.map((mkt) => {
-                const ev = evaluations[mkt];
-                const active = activeMarket === mkt;
-                return (
-                  <button
-                    key={mkt}
-                    type="button"
-                    onClick={() => {
-                      setActiveMarket(mkt);
-                      if (viewMode === 'MATRIX_4') {
-                        setViewMode('SHOWROOM');
-                      }
-                    }}
-                    className={`btn-press flex min-h-[28px] items-center gap-1.5 px-2.5 text-[12.5px] transition-colors ${
-                      active
-                        ? 'bg-[#FFFDF7] font-semibold text-[#1F211C] shadow-[0_1px_2px_rgba(31,33,28,0.06)]'
-                        : 'text-[#5C5E55] hover:text-[#1F211C]'
-                    }`}
-                  >
-                    <span>{NAV_MARKET_LABEL[mkt].desktop}</span>
-                    <span
-                      title={ev.publishAllowed ? `${mkt} 主档核验通过` : `${mkt} 存在冲突已阻断`}
-                      className={`inline-block h-1.5 w-1.5 rounded-full ${
-                        ev.publishAllowed ? 'bg-[#23533A]' : 'bg-[#B8352B]'
-                      }`}
-                    />
-                  </button>
-                );
-              })}
-            </nav>
+            {viewMode !== 'FIT_CHECK' && (
+              <>
+                <span className="h-4 w-px bg-[#D6D0C3]" aria-hidden="true" />
+                <SegmentedControl
+                  ariaLabel="站点市场切换"
+                  value={activeMarket}
+                  onValueChange={(mkt) => {
+                    setActiveMarket(mkt);
+                    if (viewMode === 'MATRIX_4') {
+                      setViewMode('SHOWROOM');
+                    }
+                  }}
+                  size="sm"
+                  options={MARKETS.map((mkt) => ({
+                    value: mkt,
+                    label: (
+                      <span className="inline-flex items-center gap-1.5">
+                        <span>{NAV_MARKET_LABEL[mkt].desktop}</span>
+                        <span
+                          title={
+                            evaluations[mkt].publishAllowed
+                              ? `${mkt} 主档核验通过`
+                              : `${mkt} 存在冲突已阻断`
+                          }
+                          className={`inline-block size-1.5 rounded-full ${
+                            evaluations[mkt].publishAllowed ? 'bg-[#23533A]' : 'bg-[#B8352B]'
+                          }`}
+                        />
+                      </span>
+                    ),
+                  }))}
+                />
+              </>
+            )}
           </div>
 
-          {/* Right: Revision Digest + MUYE Deep Forest Red-Team Pill */}
-          <div className="flex shrink-0 items-center gap-2.5 text-[12px]">
-            <span className="font-mono-tech hidden text-[#5C5E55] xl:inline">
-              主档 v{currentMaster.revision} · {activeEval.projectionDigest.slice(0, 4)}
-            </span>
+          {/* Right: L3 Quiet QA Utility (Red-Team Menu) */}
+          <div className="flex shrink-0 items-center gap-2 text-[12px]">
             <RedTeamMenu
+              hasActiveBlock={anyMarketBlocked}
               aiBusy={aiBusy}
               onTriggerAttack={handleTriggerRedTeam}
               onRunNaiveAiTrap={() => runAiDraft('naive-raw', 'SG')}
@@ -676,7 +675,7 @@ export const App: React.FC = () => {
                 onClick={() => setViewMode(t.id)}
                 className={`relative flex h-full items-center justify-center gap-1.5 text-[13.5px] tracking-[0.03em] transition-colors ${
                   selected
-                    ? 'font-semibold text-[#1F2A22] after:absolute after:inset-x-4 after:bottom-0 after:border-b-[2.5px] after:border-[#1F2A22]'
+                    ? 'font-semibold text-[#1F2A22] after:absolute after:inset-x-5 after:bottom-0 after:h-[2.5px] after:rounded-full after:bg-[#1F2A22]'
                     : 'font-normal text-[#5C5E55]'
                 }`}
               >
@@ -685,7 +684,7 @@ export const App: React.FC = () => {
                 {t.dotColor && (
                   <span
                     aria-hidden="true"
-                    className={`inline-block h-1.5 w-1.5 rounded-full ${t.dotColor}`}
+                    className={`inline-block size-1.5 rounded-full ${t.dotColor}`}
                   />
                 )}
               </button>
@@ -694,24 +693,26 @@ export const App: React.FC = () => {
         </div>
       </header>
 
-      {/* Main Workspace: Left Master Record Title Block + Active Tab Panel */}
+      {/* Main Workspace: Left Master Record Title Block (Showroom & Matrix) + Active Tab Panel */}
       <div className="relative flex flex-1 flex-col lg:flex-row">
-        <TitleBlockSidebar
-          masters={masters}
-          master={currentMaster}
-          activeMarket={activeMarket}
-          viewMode={viewMode}
-          service={currentServicesMap[activeMarket]}
-          listing={currentListingsMap[activeMarket]}
-          evaluation={activeEval}
-          legsVerified={legsVerified}
-          onChangeSku={setActiveSku}
-          onToggleLegsVerified={handleToggleLegsVerified}
-          onToggleTamperedSpecImage={handleToggleTamperedSpecImage}
-          onDraftControlledAll={() => runAiDraft('controlled', activeMarket)}
-          onHoverAnchor={setHoveredAnchor}
-          aiBusy={aiBusy}
-        />
+        {viewMode !== 'FIT_CHECK' && (
+          <TitleBlockSidebar
+            masters={masters}
+            master={currentMaster}
+            activeMarket={activeMarket}
+            viewMode={viewMode}
+            service={currentServicesMap[activeMarket]}
+            listing={currentListingsMap[activeMarket]}
+            evaluation={activeEval}
+            legsVerified={legsVerified}
+            onChangeSku={setActiveSku}
+            onToggleLegsVerified={handleToggleLegsVerified}
+            onToggleTamperedSpecImage={handleToggleTamperedSpecImage}
+            onDraftControlledAll={() => runAiDraft('controlled', activeMarket)}
+            onHoverAnchor={setHoveredAnchor}
+            aiBusy={aiBusy}
+          />
+        )}
 
         {viewMode === 'SHOWROOM' && (
           <ShowroomView
@@ -748,15 +749,17 @@ export const App: React.FC = () => {
 
         {viewMode === 'FIT_CHECK' && (
           <FitCheckWidget
+            masters={masters}
             master={currentMaster}
             market={activeMarket}
+            activeEval={activeEval}
             building={building}
             carryMode={carryMode}
             inspectAngleDeg={inspectAngleDeg}
             routeFit={routeFit}
             wholeMarginCm={wholeFit.worstWidthMarginCm}
             splitMarginCm={splitFit.worstWidthMarginCm}
-            detachableLegs={currentMaster.detachableLegs}
+            onSelectSku={setActiveSku}
             onSelectPreset={(presetId) => {
               const found = BUILDING_PRESETS.find((p) => p.presetId === presetId);
               if (found) setBuilding(found);
@@ -770,7 +773,6 @@ export const App: React.FC = () => {
             }}
             onTriggerCta={handleTriggerCta}
             onLogBuyerQuestion={handleLogBuyerQuestion}
-            onBackToShowroom={() => setViewMode('SHOWROOM')}
           />
         )}
 

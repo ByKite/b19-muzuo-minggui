@@ -15,7 +15,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
           background: '#1F2A22',
           color: '#FFFDF7',
           border: '1px solid #354539',
-          borderRadius: '4px',
+          borderRadius: '10px',
           fontSize: '13px',
           fontFamily: 'var(--sans)',
         },

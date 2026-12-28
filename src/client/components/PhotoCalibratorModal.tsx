@@ -6,6 +6,9 @@ import {
   calibrateFloorPhoto,
   snapQuadInRoi,
 } from '../../shared/engine';
+import { Badge } from './ui/badge';
+import { Button } from './ui/button';
+import { SegmentedControl } from './ui/segmented-control';
 import type {
   CalibrationRefType,
   PhotoCalibrationResult,
@@ -336,9 +339,9 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-[#1F211C]/55 backdrop-blur-[2px]" />
-        <Dialog.Content className="fixed inset-0 z-50 flex h-[100dvh] w-screen flex-col overflow-hidden bg-[#FFFDF7] sm:inset-auto sm:top-1/2 sm:left-1/2 sm:h-auto sm:max-h-[92vh] sm:w-[95vw] sm:max-w-[1020px] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:border sm:border-[#1F211C] sm:shadow-2xl">
+        <Dialog.Content className="fixed inset-0 z-50 flex h-[100dvh] w-screen flex-col overflow-hidden bg-[#FFFDF7] sm:inset-auto sm:top-1/2 sm:left-1/2 sm:h-auto sm:max-h-[92vh] sm:w-[95vw] sm:max-w-[1020px] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-[var(--radius-modal)] sm:border sm:border-[#D6D0C3] sm:shadow-2xl">
           {/* Header */}
-          <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[#D6D0C3] bg-[#F3F0E8] px-4 py-3 sm:px-5">
+          <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[#EAE5D9] bg-[#FAF7F0] px-4 py-3.5 sm:px-5">
             <div className="min-w-0">
               <Dialog.Title className="font-serif-muye flex items-center gap-2 text-[16px] font-semibold text-[#1F211C] sm:text-[18px]">
                 <Camera className="h-4 w-4 shrink-0 text-[#7C5D43]" aria-hidden="true" />
@@ -349,38 +352,30 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
               </Dialog.Description>
             </div>
             <Dialog.Close asChild>
-              <button
-                type="button"
-                aria-label="关闭测宽窗口"
-                className="btn-press inline-flex h-9 w-9 shrink-0 items-center justify-center border border-[#BFB8A9] bg-[#FFFDF7] text-[#1F211C]"
-              >
+              <Button variant="secondary" size="icon" aria-label="关闭测宽窗口">
                 <X className="h-4 w-4" aria-hidden="true" />
-              </button>
+              </Button>
             </Dialog.Close>
           </div>
 
           {/* Scrollable Body */}
-          <div className="flex-1 overflow-y-auto px-4 py-3 sm:px-5">
+          <div className="flex-1 overflow-y-auto px-4 py-3.5 sm:px-5">
             {/* 1-Row Scrollable Presets + Phone Camera Upload */}
             <div className="flex items-center justify-between gap-2">
               <div className="no-scrollbar flex min-w-0 items-center gap-1.5 overflow-x-auto whitespace-nowrap">
                 {CALIBRATION_SAMPLE_SCENES.map((s) => (
-                  <button
+                  <Button
                     key={s.id}
-                    type="button"
+                    variant={sampleId === s.id ? 'primary' : 'subtle'}
+                    size="sm"
                     onClick={() => applySamplePreset(s.id)}
-                    className={`btn-press min-h-[36px] shrink-0 border px-2.5 text-[12px] font-medium ${
-                      sampleId === s.id
-                        ? 'border-[#1F2A22] bg-[#1F2A22] text-[#FFFDF7]'
-                        : 'border-[#D6D0C3] bg-[#F3F0E8] text-[#1F211C]'
-                    }`}
                   >
                     {s.labelZh}
-                  </button>
+                  </Button>
                 ))}
               </div>
 
-              <label className="btn-press inline-flex min-h-[36px] shrink-0 cursor-pointer items-center gap-1 border border-[#7C5D43] bg-[#7C5D43]/10 px-3 text-[12px] font-semibold text-[#7C5D43]">
+              <label className="btn-press inline-flex min-h-[34px] shrink-0 cursor-pointer items-center gap-1.5 rounded-[var(--radius-md)] border border-[#7C5D43]/45 bg-[#7C5D43]/10 px-3 text-[12.5px] font-medium text-[#7C5D43] hover:bg-[#7C5D43]/15">
                 <Upload className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>拍照 / 相册</span>
                 <input
@@ -392,40 +387,40 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
               </label>
             </div>
 
-            <div className="mt-3 grid grid-cols-1 gap-4 lg:grid-cols-12">
+            <div className="mt-3.5 grid grid-cols-1 gap-4 lg:grid-cols-12">
               {/* Interactive Photo Canvas */}
               <div className="lg:col-span-7">
-                <div className="mb-2 flex flex-wrap items-center justify-between gap-1.5 border border-[#D6D0C3] bg-[#F3F0E8] px-2.5 py-1.5 text-[12px]">
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => setToolMode('DRAW_ROI')}
-                      className={`btn-press inline-flex min-h-[32px] items-center gap-1 border px-2.5 font-medium ${
-                        toolMode === 'DRAW_ROI'
-                          ? 'border-[#1F2A22] bg-[#1F2A22] text-[#FFFDF7]'
-                          : 'border-[#BFB8A9] bg-[#FFFDF7] text-[#1F211C]'
-                      }`}
-                    >
-                      <Crop className="h-3 w-3" aria-hidden="true" />
-                      <span>1. 圈出标定物</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setToolMode('EDIT_POINTS')}
-                      className={`btn-press inline-flex min-h-[32px] items-center gap-1 border px-2.5 font-medium ${
-                        toolMode === 'EDIT_POINTS'
-                          ? 'border-[#1F2A22] bg-[#1F2A22] text-[#FFFDF7]'
-                          : 'border-[#BFB8A9] bg-[#FFFDF7] text-[#1F211C]'
-                      }`}
-                    >
-                      <Crosshair className="h-3 w-3" aria-hidden="true" />
-                      <span>2. 微调角点</span>
-                    </button>
-                  </div>
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-lg)] border border-[#E2DCCF] bg-[#FAF7F0] px-2.5 py-2 text-[12px]">
+                  <SegmentedControl
+                    ariaLabel="标定操作模式"
+                    value={toolMode}
+                    onValueChange={setToolMode}
+                    size="sm"
+                    options={[
+                      {
+                        value: 'DRAW_ROI',
+                        label: (
+                          <>
+                            <Crop className="h-3 w-3" aria-hidden="true" />
+                            <span>1. 圈出标定物</span>
+                          </>
+                        ),
+                      },
+                      {
+                        value: 'EDIT_POINTS',
+                        label: (
+                          <>
+                            <Crosshair className="h-3 w-3" aria-hidden="true" />
+                            <span>2. 微调角点</span>
+                          </>
+                        ),
+                      },
+                    ]}
+                  />
                   <span className="text-[11.5px] text-[#5C5E55]">{snapNotice}</span>
                 </div>
 
-                <div className="relative flex justify-center border border-[#BFB8A9] bg-[#1F211C]">
+                <div className="relative flex justify-center overflow-hidden rounded-[var(--radius-card)] border border-[#C6BFB1] bg-[#1F211C]">
                   <svg
                     ref={svgRef}
                     viewBox={`0 0 ${imgSize.w} ${imgSize.h}`}
@@ -568,8 +563,8 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
                   </svg>
 
                   {(dragTarget || roiDraftStart) && (
-                    <div className="pointer-events-none absolute top-2.5 right-2.5 border-2 border-[#FFFDF7] bg-[#1F211C] p-1 shadow-lg">
-                      <canvas ref={loupeCanvasRef} width={96} height={96} className="block" />
+                    <div className="pointer-events-none absolute top-2.5 right-2.5 overflow-hidden rounded-[var(--radius-md)] border-2 border-[#FFFDF7] bg-[#1F211C] p-1 shadow-lg">
+                      <canvas ref={loupeCanvasRef} width={96} height={96} className="block rounded-[var(--radius-xs)]" />
                       <div className="font-mono-tech mt-0.5 text-center text-[10px] text-[#FFFDF7]">
                         4× 放大镜
                       </div>
@@ -579,34 +574,21 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
               </div>
 
               {/* Right: Reference Options + Solved Result */}
-              <div className="space-y-3 lg:col-span-5">
-                <div className="border border-[#D6D0C3] bg-[#F3F0E8] p-3">
-                  <div className="grid grid-cols-2 gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => setSceneType('ELEVATOR_FLOOR')}
-                      className={`btn-press min-h-[38px] border px-2 text-[12px] font-medium ${
-                        sceneType === 'ELEVATOR_FLOOR'
-                          ? 'border-[#1F2A22] bg-[#1F2A22] text-[#FFFDF7]'
-                          : 'border-[#BFB8A9] bg-[#FFFDF7] text-[#1F211C]'
-                      }`}
-                    >
-                      电梯平层 (门宽+进深)
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setSceneType('CORRIDOR_CORNER')}
-                      className={`btn-press min-h-[38px] border px-2 text-[12px] font-medium ${
-                        sceneType === 'CORRIDOR_CORNER'
-                          ? 'border-[#1F2A22] bg-[#1F2A22] text-[#FFFDF7]'
-                          : 'border-[#BFB8A9] bg-[#FFFDF7] text-[#1F211C]'
-                      }`}
-                    >
-                      L型拐角 (双测 W1/W2)
-                    </button>
-                  </div>
+              <div className="flex flex-col gap-3 lg:col-span-5">
+                <div className="rounded-[var(--radius-card)] border border-[#E2DCCF] bg-[#FAF7F0] p-3">
+                  <SegmentedControl
+                    ariaLabel="选择拍摄标定场景"
+                    value={sceneType}
+                    onValueChange={setSceneType}
+                    fullWidth
+                    size="sm"
+                    options={[
+                      { value: 'ELEVATOR_FLOOR', label: '电梯平层 (门宽+进深)' },
+                      { value: 'CORRIDOR_CORNER', label: 'L型拐角 (W1/W2)' },
+                    ]}
+                  />
 
-                  <div className="mt-2.5 space-y-1.5">
+                  <div className="mt-2.5 flex flex-col gap-1.5">
                     {(
                       [
                         {
@@ -633,10 +615,10 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
                           setRefType(opt.value);
                           if (opt.value === 'NONE') setRefCorners(null);
                         }}
-                        className={`btn-press flex w-full flex-col border p-2.5 text-left ${
+                        className={`btn-press flex w-full flex-col rounded-[var(--radius-md)] border p-2.5 text-left transition-all ${
                           refType === opt.value
-                            ? 'border-[#1F2A22] bg-[#FFFDF7]'
-                            : 'border-[#D6D0C3] bg-[#FFFDF7]/60'
+                            ? 'border-[#1F2A22] bg-[#FFFDF7] ring-1 ring-[#1F2A22]/20'
+                            : 'border-[#E2DCCF] bg-[#FFFDF7]/60 hover:border-[#BFB8A9]'
                         }`}
                       >
                         <span className="text-[12.5px] font-semibold text-[#1F211C]">
@@ -649,20 +631,16 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
                 </div>
 
                 <div
-                  className={`border p-3.5 ${
+                  className={`rounded-[var(--radius-card)] border p-3.5 ${
                     isPass
-                      ? 'border-[#23533A] bg-[#EDF4EF]'
-                      : 'border-[#B8352B] bg-[#FDF2F0]'
+                      ? 'border-[#23533A]/40 bg-[#EDF4EF]'
+                      : 'border-[#B8352B]/45 bg-[#FDF2F0]'
                   }`}
                 >
-                  <div className="flex items-center justify-between">
-                    <span
-                      className={`font-mono-tech text-[12px] font-semibold ${
-                        isPass ? 'text-[#23533A]' : 'text-[#B8352B]'
-                      }`}
-                    >
+                  <div className="flex items-center justify-between gap-2">
+                    <Badge tone={isPass ? 'pass' : 'danger'} className="font-mono-tech font-semibold">
                       {isPass ? 'CALIBRATED · 单应标定通过' : `BLOCKED · ${calibration.status}`}
-                    </span>
+                    </Badge>
                     <span className="font-mono-tech text-[11.5px] text-[#5C5E55]">
                       最短边 {calibration.minRefEdgePx.toFixed(1)} px
                     </span>
@@ -708,17 +686,15 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
           </div>
 
           {/* Sticky Bottom Action Bar */}
-          <div className="safe-pb flex shrink-0 items-center justify-end gap-2.5 border-t border-[#D6D0C3] bg-[#F3F0E8] px-4 py-3 sm:px-5">
+          <div className="safe-pb flex shrink-0 items-center justify-end gap-2.5 border-t border-[#EAE5D9] bg-[#FAF7F0] px-4 py-3 sm:px-5">
             <Dialog.Close asChild>
-              <button
-                type="button"
-                className="btn-press min-h-[42px] border border-[#BFB8A9] bg-[#FFFDF7] px-4 text-[13px] font-medium text-[#1F211C]"
-              >
+              <Button variant="secondary" size="md">
                 取消
-              </button>
+              </Button>
             </Dialog.Close>
-            <button
-              type="button"
+            <Button
+              variant="primary"
+              size="md"
               disabled={!isPass}
               onClick={() => {
                 if (!calibration.primarySpanCm) return;
@@ -745,11 +721,10 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
                 });
                 onOpenChange(false);
               }}
-              className="btn-press inline-flex min-h-[42px] items-center gap-1.5 bg-[#1F2A22] px-5 text-[13px] font-medium tracking-[0.03em] text-[#FFFDF7] hover:bg-[#2B3A2F] disabled:cursor-not-allowed disabled:bg-[#BFB8A9]"
             >
               <Check className="h-4 w-4" aria-hidden="true" />
               <span>带入入户几何测算</span>
-            </button>
+            </Button>
           </div>
         </Dialog.Content>
       </Dialog.Portal>

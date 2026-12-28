@@ -9,6 +9,8 @@ import type {
   RegionalService,
 } from '../../shared/types';
 import { SpecSheetPreviewSvg } from './SpecSheetPreviewSvg';
+import { Badge } from './ui/badge';
+import { Button } from './ui/button';
 
 export type WorkspaceTabMode = 'SHOWROOM' | 'FIT_CHECK' | 'MATRIX_4';
 
@@ -79,43 +81,44 @@ export const TitleBlockSidebar: React.FC<TitleBlockSidebarProps> = ({
   const topCn = CONSTRUCTION_PAIR[topMat.construction] ?? { zh: topMat.construction, en: '' };
   const topDisplay = `${topSp}${topCn.zh}${topMat.species === 'OAK' && topMat.construction === 'WOOD_VENEER' ? ' Oak Veneer' : ''}`;
 
-  const cartonA = master.cartons[0]?.outerDimensions;
-  const cartonAShort = cartonA
-    ? `${fmtCm(cartonA.lengthMm)}×${fmtCm(cartonA.widthMm)}×${fmtCm(cartonA.heightMm)}cm`
-    : '';
-
   const renderMasterRows = (isMobile: boolean) => (
     <>
-      <dl className="divide-y divide-[#D6D0C3] border-y border-[#D6D0C3] text-[13.5px]">
-        <div className="flex items-center justify-between py-2.5">
-          <dt className="w-12 shrink-0 text-[13px] text-[#5C5E55]">货号</dt>
-          <dd className="min-w-0 flex-1">
-            <select
-              aria-label="切换家具主档款号"
-              value={master.sku}
-              onChange={(e) => onChangeSku(e.target.value)}
-              className={`font-mono-tech w-full cursor-pointer border-0 bg-transparent py-0.5 font-semibold text-[#1F211C] focus:outline-none ${
-                isMobile ? 'text-[16px]' : 'text-[13.5px]'
-              }`}
-            >
-              {masters.map((m) => (
-                <option key={m.sku} value={m.sku}>
-                  {isMobile
-                    ? `${m.sku} · ${m.designNameZh}`
-                    : `${m.sku} · 「${m.muyeTier}」${Math.round(m.finished.lengthMm / 10)}cm`}
-                </option>
-              ))}
-            </select>
-          </dd>
-        </div>
+      {/* L1 Primary Sidebar Input: Clear Rounded Select Control */}
+      <div className="mb-3.5">
+        <label
+          htmlFor={isMobile ? 'sku-select-mobile' : 'sku-select-desktop'}
+          className="mb-1 block text-[11.5px] font-medium text-[#6B6B63]"
+        >
+          当前木作款号
+        </label>
+        <select
+          id={isMobile ? 'sku-select-mobile' : 'sku-select-desktop'}
+          aria-label="切换家具主档款号"
+          value={master.sku}
+          onChange={(e) => onChangeSku(e.target.value)}
+          className={`ui-select font-mono-tech min-h-[38px] w-full px-3 font-semibold text-[#1F211C] ${
+            isMobile ? 'text-[16px]' : 'text-[13px]'
+          }`}
+        >
+          {masters.map((m) => (
+            <option key={m.sku} value={m.sku}>
+              {isMobile
+                ? `${m.sku} · ${m.designNameZh}`
+                : `${m.sku} · 「${m.muyeTier}」${Math.round(m.finished.lengthMm / 10)}cm`}
+            </option>
+          ))}
+        </select>
+      </div>
 
+      {/* L2 Locked Fact Rows */}
+      <dl className="divide-y divide-[#D6D0C3]/80 border-y border-[#D6D0C3] text-[13px]">
         <div className="flex items-center justify-between py-2.5">
-          <dt className="w-12 shrink-0 text-[13px] text-[#5C5E55]">材系</dt>
+          <dt className="w-12 shrink-0 text-[12px] text-[#6B6B63]">材系</dt>
           <dd className="flex flex-1 items-baseline gap-2 text-[#1F211C]">
-            <span className="font-serif-muye text-[16px] font-semibold text-[#1F211C]">
+            <span className="font-serif-muye text-[15px] font-semibold text-[#1F211C]">
               {master.muyeTier}
             </span>
-            <span className="text-[12.5px] text-[#7C5D43]">
+            <span className="text-[12px] text-[#7C5D43]">
               {SERIES_MOTTO[master.muyeTier] ?? '自然木作体系'}
             </span>
           </dd>
@@ -125,12 +128,13 @@ export const TitleBlockSidebar: React.FC<TitleBlockSidebarProps> = ({
           data-ssot-anchor="finished"
           onMouseEnter={() => onHoverAnchor('finished')}
           onMouseLeave={() => onHoverAnchor(null)}
-          className="flex items-center justify-between py-2.5 transition-colors hover:bg-[#7C5D43]/[0.07]"
+          className="flex items-center justify-between rounded-[var(--radius-sm)] py-2.5 transition-colors hover:bg-[#7C5D43]/[0.07]"
         >
-          <dt className="w-12 shrink-0 text-[13px] text-[#5C5E55]">成品</dt>
+          <dt className="w-12 shrink-0 text-[12px] text-[#6B6B63]">成品</dt>
           <dd className="font-mono-tech flex flex-1 items-center gap-1.5 font-medium text-[#1F211C]">
             <span>
-              {fmtCm(master.finished.lengthMm)} × {fmtCm(master.finished.widthMm)} × {fmtCm(master.finished.heightMm)} cm
+              {fmtCm(master.finished.lengthMm)} × {fmtCm(master.finished.widthMm)} ×{' '}
+              {fmtCm(master.finished.heightMm)} cm
             </span>
             <Lock className="h-3.5 w-3.5 shrink-0 text-[#7C5D43]" aria-label="主档只读锁定" />
           </dd>
@@ -140,10 +144,10 @@ export const TitleBlockSidebar: React.FC<TitleBlockSidebarProps> = ({
           data-ssot-anchor="materials"
           onMouseEnter={() => onHoverAnchor('materials')}
           onMouseLeave={() => onHoverAnchor(null)}
-          className="py-2.5 transition-colors hover:bg-[#7C5D43]/[0.07]"
+          className="rounded-[var(--radius-sm)] py-2.5 transition-colors hover:bg-[#7C5D43]/[0.07]"
         >
           <div className="flex items-center justify-between">
-            <dt className="w-12 shrink-0 text-[13px] text-[#5C5E55]">桌面</dt>
+            <dt className="w-12 shrink-0 text-[12px] text-[#6B6B63]">桌面</dt>
             <dd className="flex flex-1 items-center gap-1.5 font-medium text-[#1F211C]">
               <span className="truncate">{topDisplay}</span>
               <Lock className="h-3.5 w-3.5 shrink-0 text-[#7C5D43]" />
@@ -171,7 +175,7 @@ export const TitleBlockSidebar: React.FC<TitleBlockSidebarProps> = ({
         </div>
 
         <div className="flex items-center justify-between py-2.5">
-          <dt className="w-12 shrink-0 text-[13px] text-[#5C5E55]">结构</dt>
+          <dt className="w-12 shrink-0 text-[12px] text-[#6B6B63]">结构</dt>
           <dd className="flex-1 font-medium text-[#1F211C]">
             {master.detachableLegs ? '可拆桌腿 ×4' : '整装不可拆'}
           </dd>
@@ -181,9 +185,9 @@ export const TitleBlockSidebar: React.FC<TitleBlockSidebarProps> = ({
           data-ssot-anchor="cartons"
           onMouseEnter={() => onHoverAnchor('cartons')}
           onMouseLeave={() => onHoverAnchor(null)}
-          className="flex items-center justify-between py-2.5 transition-colors hover:bg-[#7C5D43]/[0.07]"
+          className="flex items-center justify-between rounded-[var(--radius-sm)] py-2.5 transition-colors hover:bg-[#7C5D43]/[0.07]"
         >
-          <dt className="w-12 shrink-0 text-[13px] text-[#5C5E55]">分箱</dt>
+          <dt className="w-12 shrink-0 text-[12px] text-[#6B6B63]">分箱</dt>
           <dd className="flex flex-1 items-center gap-1.5 font-medium text-[#1F211C]">
             <span>{master.cartons.length} 箱</span>
             <Lock className="h-3.5 w-3.5 shrink-0 text-[#7C5D43]" />
@@ -192,10 +196,10 @@ export const TitleBlockSidebar: React.FC<TitleBlockSidebarProps> = ({
 
         {master.cartons.map((c, idx) => (
           <div key={c.id} className="flex items-center justify-between py-2">
-            <dt className="font-mono-tech w-12 shrink-0 text-[12.5px] text-[#5C5E55]">
+            <dt className="font-mono-tech w-12 shrink-0 text-[12px] text-[#6B6B63]">
               {idx === 0 ? 'A 箱' : 'B 箱'}
             </dt>
-            <dd className="font-mono-tech flex-1 text-[13px] text-[#1F211C]">
+            <dd className="font-mono-tech flex-1 text-[12.5px] text-[#1F211C]">
               {c.outerDimensions
                 ? `${fmtCm(c.outerDimensions.lengthMm)} × ${fmtCm(c.outerDimensions.widthMm)} × ${fmtCm(c.outerDimensions.heightMm)} cm`
                 : '待补测'}
@@ -209,15 +213,15 @@ export const TitleBlockSidebar: React.FC<TitleBlockSidebarProps> = ({
           onMouseLeave={() => onHoverAnchor(null)}
           className="flex items-center justify-between py-2.5"
         >
-          <dt className="w-12 shrink-0 text-[13px] text-[#5C5E55]">依据</dt>
-          <dd className="flex-1 text-[13px] text-[#5C5E55]">
+          <dt className="w-12 shrink-0 text-[12px] text-[#6B6B63]">依据</dt>
+          <dd className="flex-1 text-[12.5px] text-[#5C5E55]">
             木作主档 p.3 · v{master.revision}
           </dd>
         </div>
       </dl>
 
       {(viewMode === 'MATRIX_4' || specConflict || desktopSpecOpen) && (
-        <div className="mt-3 border border-[#D6D0C3] bg-[#FFFDF7] p-2">
+        <div className="mt-3 overflow-hidden rounded-[var(--radius-lg)] border border-[#D6D0C3] bg-[#FFFDF7] p-2">
           <SpecSheetPreviewSvg
             master={master}
             specImage={listing.specImage}
@@ -227,32 +231,34 @@ export const TitleBlockSidebar: React.FC<TitleBlockSidebarProps> = ({
         </div>
       )}
 
-      <div className="mt-3 grid grid-cols-2 gap-1.5">
-        <button
-          type="button"
-          onClick={() => {
-            setDesktopSpecOpen(true);
-            onToggleTamperedSpecImage();
-          }}
-          className={`btn-press inline-flex min-h-[36px] items-center justify-center gap-1 border px-2 text-[12px] font-medium ${
-            specConflict
-              ? 'border-[#B8352B] bg-[#B8352B]/10 text-[#B8352B]'
-              : 'border-[#BFB8A9] bg-[#FFFDF7] text-[#1F211C]'
-          }`}
-        >
-          <Upload className="h-3 w-3 shrink-0" />
-          <span>{specConflict ? '恢复2箱图' : '测3箱错图'}</span>
-        </button>
+      {/* L3 Quiet Utility Triggers (Demoted visually from primary controls) */}
+      <div className="mt-4">
+        <div className="mb-1.5 text-[11px] font-medium text-[#787870]">审校快捷工具</div>
+        <div className="grid grid-cols-2 gap-1.5">
+          <Button
+            variant={specConflict ? 'danger' : 'subtle'}
+            size="sm"
+            onClick={() => {
+              setDesktopSpecOpen(true);
+              onToggleTamperedSpecImage();
+            }}
+            className="w-full px-2 text-[12px]"
+          >
+            <Upload className="h-3 w-3 shrink-0" aria-hidden="true" />
+            <span>{specConflict ? '恢复2箱图' : '测3箱错图'}</span>
+          </Button>
 
-        <button
-          type="button"
-          disabled={aiBusy}
-          onClick={onDraftControlledAll}
-          className="btn-press inline-flex min-h-[36px] items-center justify-center gap-1 border border-[#BFB8A9] bg-[#FFFDF7] px-2 text-[12px] font-medium text-[#1F211C] disabled:opacity-50"
-        >
-          <Sparkles className="h-3 w-3 shrink-0 text-[#7C5D43]" />
-          <span>{aiBusy ? '起草中...' : `起草${activeMarket}文案`}</span>
-        </button>
+          <Button
+            variant="subtle"
+            size="sm"
+            disabled={aiBusy}
+            onClick={onDraftControlledAll}
+            className="w-full px-2 text-[12px]"
+          >
+            <Sparkles className="h-3 w-3 shrink-0 text-[#7C5D43]" aria-hidden="true" />
+            <span>{aiBusy ? '起草中...' : `起草${activeMarket}文案`}</span>
+          </Button>
+        </div>
       </div>
     </>
   );
@@ -261,26 +267,24 @@ export const TitleBlockSidebar: React.FC<TitleBlockSidebarProps> = ({
     <>
       {/* MOBILE COMPACT STRIP (<1024px) */}
       <div className="border-b border-[#D6D0C3] bg-[#EAE5D9] lg:hidden">
-        <div className="flex items-center justify-between gap-2 px-3.5 py-1.5">
+        <div className="flex items-center justify-between gap-2 px-3.5 py-2">
           <div className="flex min-w-0 items-center gap-1.5 text-[12.5px]">
             <Lock className="h-3.5 w-3.5 shrink-0 text-[#7C5D43]" />
-            <span className="font-mono-tech shrink-0 whitespace-nowrap font-semibold text-[#1F211C]">{master.sku}</span>
-            <span className="truncate text-[#5C5E55]">
-              {viewMode === 'FIT_CHECK'
-                ? `· A箱 ${cartonAShort} · 共${master.cartons.length}箱`
-                : `· ${fmtCm(master.finished.lengthMm)}×${fmtCm(master.finished.widthMm)}×${fmtCm(master.finished.heightMm)} · ${topSp}${topCn.zh} · ${master.cartons.length}箱`}
+            <span className="font-mono-tech shrink-0 whitespace-nowrap font-semibold text-[#1F211C]">
+              {master.sku}
             </span>
-            {specConflict && (
-              <span className="shrink-0 bg-[#B8352B] px-1.5 py-0.5 text-[11px] font-semibold text-[#FFFDF7]">
-                图3箱冲突
-              </span>
-            )}
+            <span className="truncate text-[#5C5E55]">
+              · {fmtCm(master.finished.lengthMm)}×{fmtCm(master.finished.widthMm)}×
+              {fmtCm(master.finished.heightMm)} · {topSp}
+              {topCn.zh} · {master.cartons.length}箱
+            </span>
+            {specConflict && <Badge tone="solidDanger">图3箱冲突</Badge>}
           </div>
 
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            size="xs"
             onClick={() => setMobileExpanded((v) => !v)}
-            className="btn-press inline-flex min-h-[32px] shrink-0 items-center gap-1 border border-[#BFB8A9] bg-[#FFFDF7] px-2.5 text-[12px] font-medium text-[#1F211C]"
           >
             <span>主档图签</span>
             {mobileExpanded || specConflict ? (
@@ -288,11 +292,11 @@ export const TitleBlockSidebar: React.FC<TitleBlockSidebarProps> = ({
             ) : (
               <ChevronDown className="h-3.5 w-3.5" />
             )}
-          </button>
+          </Button>
         </div>
 
         {(mobileExpanded || specConflict) && (
-          <div className="border-t border-[#D6D0C3] bg-[#E8E3D8] px-3.5 pt-2 pb-3.5">
+          <div className="border-t border-[#D6D0C3] bg-[#E8E3D8] px-3.5 pt-3 pb-4">
             {renderMasterRows(true)}
           </div>
         )}
@@ -301,16 +305,16 @@ export const TitleBlockSidebar: React.FC<TitleBlockSidebarProps> = ({
       {/* DESKTOP ARCHITECTURAL MASTER RECORD SIDEBAR (>=1024px) */}
       <aside
         aria-label="单源主档 Master Record"
-        className="hidden shrink-0 border-r border-[#D6D0C3] bg-[#E8E3D8]/75 lg:block lg:w-[272px] xl:w-[284px]"
+        className="hidden shrink-0 border-r border-[#D6D0C3] bg-[#EAE5D9]/80 lg:block lg:w-[272px] xl:w-[284px]"
       >
-        <div className="px-5 py-5">
-          <h2 className="font-serif-muye text-[18px] font-semibold text-[#1F211C]">
+        <div className="px-5 py-5 pb-16">
+          <h2 className="font-serif-muye text-[17px] font-semibold text-[#1F211C]">
             单源主档
           </h2>
-          <p className="mt-0.5 text-[12.5px] text-[#5C5E55]">
+          <p className="mt-0.5 text-[12px] text-[#6B6B63]">
             主创设计师核准参数 · 四站实时绑定
           </p>
-          <div className="mt-3.5">{renderMasterRows(false)}</div>
+          <div className="mt-4">{renderMasterRows(false)}</div>
         </div>
       </aside>
     </>

@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import {
-  BUILDING_PRESETS, createInitialCatalog, evaluateAllMarkets, evaluateCorridorTurn,
+  BUILDING_PRESETS, CUSTOM_FURNITURE_PRESETS,
+  computeSweptEnvelopeRings, computeWallOverlapViaPolygonClipping,
+  createInitialCatalog, evaluateAllMarkets, evaluateCorridorTurn,
   evaluateElevatorEntry, evaluateRouteFit,
 } from '../src/shared/engine';
 import type { Point2D } from '../src/shared/types';
@@ -186,5 +188,71 @@ describe('连续过门与送装决策', () => {
       measurementUncertaintyCm: 3.2, secondaryUncertaintyCm: 25.6 }, 'SPLIT_CARTONS', largeGates.SG).overallStatus).toBe('REVIEW');
     expect(decision.smoothedSuccessRate).toBe((decision.historicalSuccessCount + 1) / (decision.sampleOrders + 2));
     expect(decision.netSavingPerOrderSgd).toBeCloseTo(180 * (1 - decision.smoothedSuccessRate) - 12);
+  });
+});
+
+describe('polygon-clipping 布尔几何交叉核验与建筑标准预设', () => {
+  it('mfogel/polygon-clipping 布尔交集面积与 Sutherland-Hodgman 半平面裁剪误差 < 1e-6 cm²', () => {
+    fc.assert(
+      fc.property(
+        fc.integer({ min: 70, max: 160 }),
+        fc.integer({ min: 70, max: 160 }),
+        fc.integer({ min: 60, max: 260 }),
+        fc.integer({ min: 10, max: 90 }),
+        fc.integer({ min: 5, max: 85 }),
+        (w1, w2, l, b, deg) => {
+          const turn = evaluateCorridorTurn('布尔核验', l, b, 75, {
+            ...path,
+            corridorWidth1Cm: w1,
+            corridorWidth2Cm: w2,
+          }, deg);
+          const boolOverlap = computeWallOverlapViaPolygonClipping(turn.poseAtAngle.corners, w1, w2);
+          expect(Math.abs(boolOverlap.areaCm2 - turn.poseAtAngle.collisionAreaCm2)).toBeLessThan(1e-6);
+          if (turn.poseAtAngle.collisionAreaCm2 > 1e-4) {
+            expect(boolOverlap.rings.length).toBeGreaterThanOrEqual(1);
+          } else {
+            expect(boolOverlap.areaCm2).toBeLessThan(1e-6);
+          }
+        },
+      ),
+      { numRuns: 150 },
+    );
+  });
+
+  it('polygon-clipping 0°–90° 连续扫掠并集输出闭合非退化外轮廓环', () => {
+    const blocked = evaluateCorridorTurn('整桌', 140, 80, 75, path, 45);
+    const pass = evaluateCorridorTurn('拆箱A', 146, 12, 86, path, 45);
+    for (const turn of [blocked, pass]) {
+      const rings = computeSweptEnvelopeRings(turn.sweptEnvelopePolygons);
+      expect(rings).toHaveLength(1);
+      expect(rings[0]!.length).toBeGreaterThanOrEqual(8);
+      const envArea = area(rings[0]!);
+      expect(envArea).toBeGreaterThan(turn.lengthCm * turn.thicknessCm);
+    }
+    fc.assert(
+      fc.property(fc.integer({ min: 40, max: 260 }), fc.integer({ min: 8, max: 110 }), (l, b) => {
+        const turn = evaluateCorridorTurn('随机扫掠', Math.max(l, b), Math.min(l, b), 75, path, 45);
+        const rings = computeSweptEnvelopeRings(turn.sweptEnvelopePolygons);
+        expect(rings.length).toBe(1);
+        expect(area(rings[0]!)).toBeGreaterThanOrEqual(l * b - 1);
+      }),
+      { numRuns: 50 },
+    );
+  });
+
+  it('内置新加坡 BCA 无障碍电梯与国标 GB 50096 担架梯标准，以及多品类自定义家具预设', () => {
+    const bca = BUILDING_PRESETS.find((p) => p.presetId === 'sg-bca-accessible');
+    const gb = BUILDING_PRESETS.find((p) => p.presetId === 'cn-gb50096-stretcher');
+    expect(bca).toBeDefined();
+    expect(gb).toBeDefined();
+    expect(bca!.elevatorDoorWidthCm).toBe(90);
+    expect(gb!.cabinDepthCm).toBe(210);
+    expect(CUSTOM_FURNITURE_PRESETS.length).toBeGreaterThanOrEqual(3);
+    for (const preset of CUSTOM_FURNITURE_PRESETS) {
+      const turn = evaluateCorridorTurn(preset.labelZh, preset.lengthCm, preset.widthCm, preset.heightCm, bca!, 45);
+      const lift = evaluateElevatorEntry(preset.labelZh, [preset.lengthCm, preset.widthCm, preset.heightCm], gb!);
+      expect(Number.isFinite(turn.corridorWidthMarginCm)).toBe(true);
+      expect(Number.isFinite(lift.doorWidthMarginCm)).toBe(true);
+    }
   });
 });

@@ -9,6 +9,8 @@ import type {
   RegionalService,
   RouteFitSummary,
 } from '../../shared/types';
+import { Button } from './ui/button';
+import { SegmentedControl } from './ui/segmented-control';
 
 interface ShowroomViewProps {
   readonly master: FurnitureMaster;
@@ -37,13 +39,16 @@ interface ShowroomViewProps {
 }
 
 const MOBILE_MARKET_LABEL: Record<Market, string> = {
-  CN: '中国 CN',
-  SG: '新加坡 SG',
-  TH: '泰国 TH',
-  MY: '马来 MY',
+  CN: '中国',
+  SG: '新加坡',
+  TH: '泰国',
+  MY: '马来',
 };
 
-const TIER_DESCRIPTION: Record<FurnitureMaster['muyeTier'], { readonly title: string; readonly note: string }> = {
+const TIER_DESCRIPTION: Record<
+  FurnitureMaster['muyeTier'],
+  { readonly title: string; readonly note: string }
+> = {
   净: {
     title: '控制差异',
     note: '优先考虑稳定、协调与秩序感，精选浅色均匀木理，让桌面与空间界面保持克制。',
@@ -158,45 +163,39 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
     <main
       role="tabpanel"
       aria-label="商品展厅"
-      className="min-w-0 flex-1 bg-[#F3F0E8] px-4 py-5 sm:px-6 sm:py-7 lg:px-10 lg:py-8"
+      className="min-w-0 flex-1 bg-[#F3F0E8] px-4 pt-5 pb-16 sm:px-6 sm:pt-7 lg:px-10 lg:pt-8"
     >
       <div className="mx-auto max-w-[1040px]">
-        {/* Mobile-only 4-Market Switcher (keeps Room & Lift Fit Check tab uncluttered on phones) */}
-        <div
-          aria-label="切换销售国家站点"
-          className="mb-4 grid grid-cols-4 border border-[#D6D0C3] bg-[#E8E3D8]/60 p-0.5 lg:hidden"
-        >
-          {MARKETS.map((mkt) => {
-            const ev = evaluations[mkt];
-            const active = market === mkt;
-            return (
-              <button
-                key={mkt}
-                type="button"
-                onClick={() => onSelectMarket(mkt)}
-                className={`btn-press flex min-h-[38px] items-center justify-center gap-1 text-[12.5px] transition-colors ${
-                  active
-                    ? 'bg-[#FFFDF7] font-semibold text-[#1F211C] shadow-[0_1px_2px_rgba(31,33,28,0.06)]'
-                    : 'text-[#5C5E55]'
-                }`}
-              >
-                <span>{MOBILE_MARKET_LABEL[mkt]}</span>
-                <span
-                  aria-hidden="true"
-                  className={`inline-block h-1.5 w-1.5 rounded-full ${
-                    ev.publishAllowed ? 'bg-[#23533A]' : 'bg-[#B8352B]'
-                  }`}
-                />
-              </button>
-            );
-          })}
+        {/* Mobile-only 4-Market Switcher */}
+        <div className="mb-4 lg:hidden">
+          <SegmentedControl
+            ariaLabel="切换销售国家站点"
+            value={market}
+            onValueChange={onSelectMarket}
+            fullWidth
+            size="sm"
+            options={MARKETS.map((mkt) => ({
+              value: mkt,
+              label: (
+                <span className="inline-flex items-center gap-1">
+                  <span>{MOBILE_MARKET_LABEL[mkt]}</span>
+                  <span
+                    aria-hidden="true"
+                    className={`inline-block size-1.5 rounded-full ${
+                      evaluations[mkt].publishAllowed ? 'bg-[#23533A]' : 'bg-[#B8352B]'
+                    }`}
+                  />
+                </span>
+              ),
+            }))}
+          />
         </div>
 
         {/* Hard Compliance Block Alert Banner */}
         {blockIssues.length > 0 && (
           <div
             role="alert"
-            className="mb-5 flex flex-wrap items-center justify-between gap-3 border border-[#B8352B] bg-[#FDF2F0] px-4 py-3"
+            className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-card)] border border-[#B8352B]/60 bg-[#FDF2F0] px-4 py-3"
           >
             <div className="flex items-start gap-2 text-[13px]">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#B8352B]" aria-hidden="true" />
@@ -209,30 +208,22 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
                 </span>
               </div>
             </div>
-            <button
-              type="button"
-              onClick={onRestoreMarket}
-              className="btn-press inline-flex min-h-[36px] items-center gap-1.5 border border-[#1F211C] bg-[#FFFDF7] px-3 text-[12.5px] font-medium text-[#1F211C]"
-            >
+            <Button variant="danger" size="sm" onClick={onRestoreMarket}>
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
               <span>恢复主档值</span>
-            </button>
+            </Button>
           </div>
         )}
 
         {/* Stale Stamp Re-Review Banner */}
         {blockIssues.length === 0 && !evaluation.publishAllowed && warnIssues.length > 0 && (
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border border-[#9A5B13] bg-[#FBF4E6] px-4 py-2.5">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-card)] border border-[#9A5B13]/50 bg-[#FBF4E6] px-4 py-2.5">
             <span className="text-[13px] text-[#1F211C]">
               版本已更新（零事实冲突），待签发审批戳 ({evaluation.effectiveReviewState})。
             </span>
-            <button
-              type="button"
-              onClick={onApproveCleanEdit}
-              className="btn-press min-h-[34px] bg-[#1F2A22] px-3 text-[12.5px] font-medium text-[#FFFDF7]"
-            >
+            <Button variant="primary" size="sm" onClick={onApproveCleanEdit}>
               签发审批戳
-            </button>
+            </Button>
           </div>
         )}
 
@@ -241,11 +232,11 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
           {/* Left: Gallery Photograph */}
           <div className="lg:col-span-7">
             <figure className="m-0">
-              <div className="overflow-hidden border border-[#D6D0C3] bg-[#E8E3D8]">
+              <div className="overflow-hidden rounded-[var(--radius-card)] border border-[#D6D0C3] bg-[#E8E3D8] shadow-[var(--shadow-xs)]">
                 <img
                   src={master.heroImage}
                   alt={listing.title}
-                  className="block h-[240px] w-full object-cover sm:h-[340px] lg:h-[384px]"
+                  className="block h-[240px] w-full object-cover sm:h-[340px] lg:h-[388px]"
                 />
               </div>
               <figcaption className="mt-2.5 flex flex-wrap items-baseline justify-between gap-2 text-[12.5px] text-[#5C5E55]">
@@ -262,36 +253,41 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
           {/* Right: MUYE Consumer Buy Box */}
           <div className="flex flex-col justify-between lg:col-span-5">
             <div>
-              {/* Product Title + Quiet Inline Tamper Trigger */}
+              {/* Product Title + Quiet Ghost Inline Tamper Trigger */}
               <div
                 data-claim-anchor="materials"
                 onMouseEnter={() => onHoverAnchor('materials')}
                 onMouseLeave={() => onHoverAnchor(null)}
-                className={titleIssue ? 'border border-[#B8352B] bg-[#FDF2F0] p-2.5' : ''}
+                className={
+                  titleIssue
+                    ? 'rounded-[var(--radius-lg)] border border-[#B8352B]/70 bg-[#FDF2F0] p-2.5'
+                    : ''
+                }
               >
-                <div className="flex items-start justify-between gap-2.5">
+                <div className="flex items-start justify-between gap-2">
                   {editingCopy ? (
                     <input
                       type="text"
                       aria-label="编辑商品标题"
                       value={listing.title}
                       onChange={(e) => onUpdateListingPatch({ title: e.target.value })}
-                      className="w-full border border-[#7C5D43] bg-[#FFFDF7] px-2.5 py-1.5 text-[16px] font-semibold text-[#1F211C]"
+                      className="w-full rounded-[var(--radius-md)] border border-[#7C5D43] bg-[#FFFDF7] px-2.5 py-1.5 text-[16px] font-semibold text-[#1F211C]"
                     />
                   ) : (
                     <h1 className="font-serif-muye text-[24px] leading-[1.3] font-semibold text-[#1F211C] sm:text-[27px]">
                       {listing.title}
                     </h1>
                   )}
-                  <button
-                    type="button"
+                  <Button
+                    variant={editingCopy ? 'secondary' : 'ghost'}
+                    size="xs"
                     onClick={() => setEditingCopy((e) => !e)}
                     title="在线改字测试防伪门禁"
-                    className="btn-press inline-flex min-h-[32px] shrink-0 items-center gap-1 border border-[#BFB8A9] bg-[#FFFDF7] px-2.5 text-[12px] font-medium text-[#5C5E55] hover:border-[#1F211C] hover:text-[#1F211C]"
+                    className="mt-0.5 text-[#6B6B63]"
                   >
                     <Edit3 className="h-3 w-3" aria-hidden="true" />
-                    <span>{editingCopy ? '完成' : '改字测防伪'}</span>
-                  </button>
+                    <span>{editingCopy ? '完成' : '改字测试'}</span>
+                  </Button>
                 </div>
                 {titleIssue && (
                   <div className="mt-1.5 text-[12px] font-medium text-[#B8352B]">
@@ -310,7 +306,11 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
                 data-claim-anchor="finished"
                 onMouseEnter={() => onHoverAnchor('finished')}
                 onMouseLeave={() => onHoverAnchor(null)}
-                className={`mt-1 ${specIssue ? 'border border-[#B8352B] bg-[#FDF2F0] p-2' : ''}`}
+                className={`mt-1 ${
+                  specIssue
+                    ? 'rounded-[var(--radius-lg)] border border-[#B8352B]/70 bg-[#FDF2F0] p-2'
+                    : ''
+                }`}
               >
                 {editingCopy ? (
                   <input
@@ -318,7 +318,7 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
                     aria-label="编辑规格说明"
                     value={listing.specText}
                     onChange={(e) => onUpdateListingPatch({ specText: e.target.value })}
-                    className="font-mono-tech w-full border border-[#7C5D43] bg-[#FFFDF7] px-2 py-1 text-[16px] text-[#1F211C] sm:text-[13px]"
+                    className="font-mono-tech w-full rounded-[var(--radius-md)] border border-[#7C5D43] bg-[#FFFDF7] px-2.5 py-1 text-[16px] text-[#1F211C] sm:text-[13px]"
                   />
                 ) : (
                   <div
@@ -335,7 +335,7 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
                 )}
               </div>
 
-              {/* 下单前三问 (MUYE Hairline Table) */}
+              {/* 下单前三问 (Clean Hairline Rows) */}
               <div className="mt-5 border-t border-[#D6D0C3] pt-3.5">
                 <div className="font-serif-muye text-[15px] font-semibold text-[#1F211C]">
                   下单前三问
@@ -344,13 +344,16 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
                 <div className="mt-2 divide-y divide-[#DFD9CC] border-y border-[#DFD9CC] text-[13px]">
                   <div className="flex items-center justify-between gap-2 py-2.5">
                     <span className="w-[78px] shrink-0 font-medium text-[#1F211C]">{qLabels.fit}</span>
-                    <span className={`min-w-0 flex-1 truncate font-medium ${fitStatusTone}`} title={fitAnswer}>
+                    <span
+                      className={`min-w-0 flex-1 truncate font-medium ${fitStatusTone}`}
+                      title={fitAnswer}
+                    >
                       {fitAnswer}
                     </span>
                     <button
                       type="button"
                       onClick={onOpenFitCheck}
-                      className="btn-press inline-flex min-h-[30px] shrink-0 items-center gap-0.5 text-[12.5px] font-semibold text-[#7C5D43] hover:text-[#1F2A22] hover:underline"
+                      className="inline-flex min-h-[30px] shrink-0 items-center gap-0.5 rounded-[var(--radius-sm)] px-1.5 text-[12.5px] font-semibold text-[#7C5D43] hover:bg-[#7C5D43]/10 hover:text-[#1F2A22]"
                     >
                       <span>{isEnMarket ? 'Fit Check' : '去测算'}</span>
                       <ArrowRight className="h-3 w-3" aria-hidden="true" />
@@ -358,7 +361,9 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
                   </div>
 
                   <div className="flex items-center justify-between gap-2 py-2.5">
-                    <span className="w-[78px] shrink-0 font-medium text-[#1F211C]">{qLabels.surface}</span>
+                    <span className="w-[78px] shrink-0 font-medium text-[#1F211C]">
+                      {qLabels.surface}
+                    </span>
                     <span className="min-w-0 flex-1 truncate text-[#5C5E55]" title={surfaceAnswer}>
                       {surfaceAnswer}
                     </span>
@@ -367,7 +372,7 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
                       onClick={() =>
                         onLogBuyerQuestion('MATERIAL', `${market} 买家核实橡木贴面与基材保养`)
                       }
-                      className="min-h-[30px] shrink-0 text-[12.5px] text-[#5C5E55] hover:text-[#1F211C] hover:underline"
+                      className="min-h-[30px] shrink-0 rounded-[var(--radius-sm)] px-1.5 text-[12.5px] text-[#6B6B63] hover:bg-[#1F211C]/[0.05] hover:text-[#1F211C]"
                     >
                       {qLabels.ask}
                     </button>
@@ -377,17 +382,23 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
                     data-claim-anchor="service"
                     onMouseEnter={() => onHoverAnchor('service')}
                     onMouseLeave={() => onHoverAnchor(null)}
-                    className={`py-2.5 ${hintIssue ? 'bg-[#FDF2F0] px-2 ring-1 ring-[#B8352B]' : ''}`}
+                    className={`py-2.5 ${
+                      hintIssue
+                        ? 'rounded-[var(--radius-md)] bg-[#FDF2F0] px-2 ring-1 ring-[#B8352B]/70'
+                        : ''
+                    }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="w-[78px] shrink-0 font-medium text-[#1F211C]">{qLabels.delivery}</span>
+                      <span className="w-[78px] shrink-0 font-medium text-[#1F211C]">
+                        {qLabels.delivery}
+                      </span>
                       {editingCopy ? (
                         <input
                           type="text"
                           aria-label="编辑购买提示"
                           value={listing.purchaseHint}
                           onChange={(e) => onUpdateListingPatch({ purchaseHint: e.target.value })}
-                          className="min-w-0 flex-1 border border-[#7C5D43] bg-[#FFFDF7] px-2 py-1 text-[16px] text-[#1F211C] sm:text-[13px]"
+                          className="min-w-0 flex-1 rounded-[var(--radius-md)] border border-[#7C5D43] bg-[#FFFDF7] px-2 py-1 text-[16px] text-[#1F211C] sm:text-[13px]"
                         />
                       ) : (
                         <span
@@ -402,7 +413,7 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
                         onClick={() =>
                           onLogBuyerQuestion('DELIVERY', `${market} 买家追问跨海/离岛或步梯附加费`)
                         }
-                        className="min-h-[30px] shrink-0 text-[12.5px] text-[#5C5E55] hover:text-[#1F211C] hover:underline"
+                        className="min-h-[30px] shrink-0 rounded-[var(--radius-sm)] px-1.5 text-[12.5px] text-[#6B6B63] hover:bg-[#1F211C]/[0.05] hover:text-[#1F211C]"
                       >
                         {qLabels.ask}
                       </button>
@@ -418,8 +429,8 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
               </div>
             </div>
 
-            {/* MUYE Action Button Pair: Deep Pine Forest Primary + Warm Paper Outline Fit-Check Jump */}
-            <div className="mt-5 space-y-2.5">
+            {/* L1 Primary CTA + L2 Secondary Fit Check Jump (Unified 8px Radius) */}
+            <div className="mt-5 flex flex-col gap-2.5">
               {!ctaBlocked && isRouteWarning && cta.subNoteZh && (
                 <div className="flex items-center gap-1.5 text-[12.5px] font-medium text-[#B8352B]">
                   <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
@@ -427,42 +438,40 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
                 </div>
               )}
 
-              <button
-                type="button"
+              <Button
+                variant={ctaBlocked ? 'danger' : 'primary'}
+                size="lg"
                 disabled={ctaBlocked}
                 onClick={onTriggerCta}
-                className={`btn-press flex min-h-[46px] w-full items-center justify-center px-5 py-2.5 text-center text-[13.5px] font-medium tracking-[0.04em] ${
-                  ctaBlocked
-                    ? 'cursor-not-allowed border border-[#B8352B] bg-[#FDF2F0] text-[#B8352B]'
-                    : 'bg-[#1F2A22] text-[#FFFDF7] hover:bg-[#2B3A2F]'
-                }`}
+                className="w-full"
               >
-                <span>
-                  {cta.kind === 'ADD_TO_CART' && market === 'SG'
-                    ? `Add to cart · ${master.cartons.length}-carton delivery`
-                    : cta.labelLocal}
-                </span>
-              </button>
+                {cta.kind === 'ADD_TO_CART' && market === 'SG'
+                  ? `Add to cart · ${master.cartons.length}-carton delivery`
+                  : cta.labelLocal}
+              </Button>
 
-              <button
-                type="button"
+              <Button
+                variant="secondary"
+                size="lg"
                 onClick={onOpenFitCheck}
-                className="btn-press flex min-h-[44px] w-full items-center justify-between border border-[#1F2A22]/75 bg-[#FFFDF7] px-4 text-[13px] font-medium text-[#1F2A22] hover:bg-[#E8E3D8]/60"
+                className="w-full justify-between px-4"
               >
                 <span className="inline-flex items-center gap-2">
                   <Compass className="h-4 w-4 text-[#7C5D43]" aria-hidden="true" />
                   <span>进入独立入户测算 · 核验楼道与电梯</span>
                 </span>
-                <span className={`font-mono-tech inline-flex items-center gap-1 font-semibold ${fitStatusTone}`}>
+                <span
+                  className={`font-mono-tech inline-flex items-center gap-1 font-semibold ${fitStatusTone}`}
+                >
                   <span>{fitBadgeText}</span>
                   <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </span>
-              </button>
+              </Button>
             </div>
           </div>
         </div>
 
-        {/* MUYE Editorial Craft Strip (Inspired by muyejiaju.cn/products/ 净·然·野 & Space Scale) */}
+        {/* MUYE Editorial Craft Strip */}
         <section
           aria-label="木作材系与空间尺度说明"
           className="mt-8 grid grid-cols-1 gap-5 border-t border-[#D6D0C3] pt-6 sm:grid-cols-3 sm:gap-0 sm:divide-x sm:divide-[#D6D0C3]"
@@ -498,7 +507,7 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
               分箱与拆腿规格
             </h2>
             <p className="mt-1.5 mb-0 text-[13px] text-[#5C5E55]">{master.detachablePartsZh}</p>
-            <div className="font-mono-tech mt-1.5 space-y-0.5 text-[12.5px] text-[#1F211C]">
+            <div className="font-mono-tech mt-1.5 flex flex-col gap-0.5 text-[12.5px] text-[#1F211C]">
               {master.cartons.map((c) => (
                 <div key={c.id}>
                   {c.labelZh}：

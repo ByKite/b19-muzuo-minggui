@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 :root {
-  /* Extracted directly from https://www.muyejiaju.cn/ :root tokens */
+  /* Palette extracted from https://www.muyejiaju.cn/ :root tokens */
   --paper: #F3F0E8;
   --paper-deep: #E8E3D8;
   --white: #FFFDF7;
@@ -10,11 +10,23 @@
   --forest: #1F2A22;
   --wood: #7C5D43;
   --line: #D6D0C3;
-  --border-strong: #BFB8A9;
+  --border-strong: #C6BFB1;
 
   --state-pass: #23533A;
   --state-amber: #9A5B13;
   --state-vermilion: #B8352B;
+
+  /* Unified Concentric Radius Scale (shadcn/ui + Radix Themes + Geist rules) */
+  --radius-xs: 4px;     /* Micro tags, SVG inline badges */
+  --radius-sm: 6px;     /* Segmented inner items (10px - 4px), compact badges */
+  --radius-md: 8px;     /* All buttons, inputs, selects, icon controls */
+  --radius-lg: 10px;    /* Segmented outer tracks, inner panels */
+  --radius-card: 12px;  /* Cards, drafting sheet, product frames, popovers, alerts */
+  --radius-modal: 16px; /* Dialogs and drawers */
+
+  --shadow-xs: 0 1px 2px rgba(31, 33, 28, 0.05);
+  --shadow-sm: 0 2px 6px rgba(31, 33, 28, 0.06), 0 1px 2px rgba(31, 33, 28, 0.04);
+  --shadow-popover: 0 12px 28px -6px rgba(31, 33, 28, 0.14), 0 4px 10px -4px rgba(31, 33, 28, 0.08);
 
   --serif: "Songti SC", "Noto Serif SC", "STSong", "SimSun", Georgia, serif;
   --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Noto Sans SC", "Noto Sans Thai", "Microsoft YaHei", sans-serif;
@@ -41,7 +53,7 @@ body {
   scrollbar-width: thin;
   scrollbar-color: var(--border-strong) var(--paper);
   scroll-padding-top: 6rem;
-  scroll-padding-bottom: calc(3.5rem + env(safe-area-inset-bottom, 0px));
+  scroll-padding-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px));
   text-underline-offset: 4px;
   overflow-wrap: break-word;
   -webkit-font-smoothing: antialiased;
@@ -92,8 +104,30 @@ p {
   padding-bottom: max(0px, env(safe-area-inset-bottom));
 }
 
+/* Unified form select styling (consistent 8px radius, hairline border, crisp focus) */
+.ui-select {
+  appearance: none;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-strong);
+  background-color: var(--white);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%235C5E55' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  padding-right: 30px;
+  box-shadow: var(--shadow-xs);
+  transition: border-color 150ms var(--ease-out), background-color 150ms var(--ease-out);
+}
+
+.ui-select:hover:not(:disabled) {
+  border-color: #9A9282;
+}
+
+.ui-select:focus-visible {
+  border-color: var(--forest);
+}
+
 .btn-press {
-  transition: transform 160ms var(--ease-out), background-color 160ms var(--ease-out), border-color 160ms var(--ease-out), color 160ms var(--ease-out), opacity 160ms var(--ease-out);
+  transition: transform 150ms var(--ease-out), background-color 150ms var(--ease-out), border-color 150ms var(--ease-out), color 150ms var(--ease-out), opacity 150ms var(--ease-out), box-shadow 150ms var(--ease-out);
 }
 
 .btn-press:active:not(:disabled) {

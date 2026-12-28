@@ -55,6 +55,46 @@ export const BUILDING_PRESETS: readonly BuildingPathParams[] = [
     elevatorDoorWidthCm: 80, elevatorDoorHeightCm: 200, cabinWidthCm: 135, cabinDepthCm: 130,
     cabinHeightCm: 215, corridorWidth1Cm: 88, corridorWidth2Cm: 88, roomDoorWidthCm: 80, measurementUncertaintyCm: 0,
   },
+  {
+    presetId: 'sg-bca-accessible', presetLabelZh: '新加坡 BCA 无障碍标准梯 · 90 cm 梯门 / 120 cm 走廊',
+    elevatorDoorWidthCm: 90, elevatorDoorHeightCm: 210, cabinWidthCm: 120, cabinDepthCm: 140,
+    cabinHeightCm: 220, corridorWidth1Cm: 120, corridorWidth2Cm: 120, roomDoorWidthCm: 85, measurementUncertaintyCm: 0,
+  },
+  {
+    presetId: 'cn-gb50096-stretcher', presetLabelZh: '国标 GB 50096 担架梯 · 90 cm 梯门 / 110×210 cm 轿厢',
+    elevatorDoorWidthCm: 90, elevatorDoorHeightCm: 210, cabinWidthCm: 110, cabinDepthCm: 210,
+    cabinHeightCm: 230, corridorWidth1Cm: 120, corridorWidth2Cm: 120, roomDoorWidthCm: 86, measurementUncertaintyCm: 0,
+  },
+];
+
+export interface CustomFurniturePreset {
+  readonly id: string;
+  readonly labelZh: string;
+  readonly categoryZh: string;
+  readonly lengthCm: number;
+  readonly widthCm: number;
+  readonly heightCm: number;
+  readonly detachable: boolean;
+  readonly boxACm: readonly [number, number, number];
+  readonly boxBCm: readonly [number, number, number] | null;
+}
+
+export const CUSTOM_FURNITURE_PRESETS: readonly CustomFurniturePreset[] = [
+  {
+    id: 'sideboard-160', labelZh: '木作餐边柜 160', categoryZh: '柜体',
+    lengthCm: 160, widthCm: 45, heightCm: 82, detachable: false,
+    boxACm: [168, 52, 88], boxBCm: null,
+  },
+  {
+    id: 'sofa-220', labelZh: '三人实木框架沙发 220', categoryZh: '沙发',
+    lengthCm: 220, widthCm: 92, heightCm: 78, detachable: false,
+    boxACm: [226, 96, 82], boxBCm: null,
+  },
+  {
+    id: 'desk-150', labelZh: '书房长书桌 150', categoryZh: '书桌',
+    lengthCm: 150, widthCm: 70, heightCm: 75, detachable: true,
+    boxACm: [156, 76, 12], boxBCm: [78, 24, 18],
+  },
 ];
 
 const elevator = {

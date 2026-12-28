@@ -1,8 +1,86 @@
+import polygonClipping from 'polygon-clipping';
 import type {
   BuildingPathParams, CorridorTurnEvaluation, ElevatorEntryEvaluation, FurnitureMaster,
   MarketGateEvaluation, Point2D, RouteFitSummary,
 } from '../types';
 import { axes } from './presets';
+
+const POLY_GRID_SCALE = 1000;
+
+function toClosedRing(poly: readonly Point2D[], quantize = false): [number, number][] {
+  if (poly.length < 3) return [];
+  const ring: [number, number][] = poly.map(([x, y]) =>
+    quantize ? [Math.round(x * POLY_GRID_SCALE), Math.round(y * POLY_GRID_SCALE)] : [x, y],
+  );
+  const [fx, fy] = ring[0]!;
+  const [lx, ly] = ring[ring.length - 1]!;
+  if (fx !== lx || fy !== ly) ring.push([fx, fy]);
+  return ring;
+}
+
+/**
+ * Independent 2D boolean polygon intersection via `mfogel/polygon-clipping` (Martinez-Rueda-Feito).
+ * Computes exact overlap polygons & total interference area between the furniture OBB and inner corner wall.
+ */
+export function computeWallOverlapViaPolygonClipping(
+  corners: readonly Point2D[],
+  w1: number,
+  w2: number,
+): { readonly rings: readonly (readonly Point2D[])[]; readonly areaCm2: number } {
+  const itemRing = toClosedRing(corners);
+  if (itemRing.length < 4) return { rings: [], areaCm2: 0 };
+  const extent = Math.max(w1, w2) + 2000;
+  const innerWallRing: [number, number][] = [
+    [w2, w1],
+    [extent, w1],
+    [extent, extent],
+    [w2, extent],
+    [w2, w1],
+  ];
+  try {
+    const clipped = polygonClipping.intersection([itemRing], [innerWallRing]);
+    const rings: Point2D[][] = [];
+    let totalArea = 0;
+    for (const poly of clipped) {
+      const outer = poly[0];
+      if (!outer || outer.length < 4) continue;
+      const pts: Point2D[] = outer.slice(0, -1).map(([x, y]) => [x, y]);
+      rings.push(pts);
+      totalArea += area(pts);
+    }
+    return { rings, areaCm2: totalArea };
+  } catch {
+    const fallback = clip(clip(corners, 0, w2), 1, w1);
+    const a = area(fallback);
+    return a > eps ? { rings: [fallback], areaCm2: a } : { rings: [], areaCm2: 0 };
+  }
+}
+
+/**
+ * Exact 2D swept-path union polygon across all turning poses via `mfogel/polygon-clipping`.
+ * Quantizes coordinates onto a 0.001 cm integer grid and reduces pairwise to avoid
+ * floating-point collinear ring degeneracies in Martinez-Rueda-Feito sweep lines.
+ */
+export function computeSweptEnvelopeRings(
+  sweptPolygons: readonly (readonly Point2D[])[],
+): readonly (readonly Point2D[])[] {
+  const valid = sweptPolygons.map((p) => toClosedRing(p, true)).filter((r) => r.length >= 4);
+  if (valid.length === 0) return [];
+  try {
+    let acc: polygonClipping.MultiPolygon = [[valid[0]!]];
+    for (let i = 1; i < valid.length; i++) {
+      acc = polygonClipping.union(acc, [[valid[i]!]]);
+    }
+    return acc
+      .map((poly) => poly[0])
+      .filter((ring): ring is [number, number][] => Boolean(ring && ring.length >= 4))
+      .map((ring) =>
+        ring.slice(0, -1).map(([x, y]): Point2D => [x / POLY_GRID_SCALE, y / POLY_GRID_SCALE]),
+      );
+  } catch {
+    return sweptPolygons;
+  }
+}
 
 const rad = Math.PI / 180;
 const halfPi = Math.PI / 2;

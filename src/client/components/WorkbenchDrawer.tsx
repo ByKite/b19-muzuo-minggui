@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { ChevronDown, ChevronUp, Download, Send } from 'lucide-react';
+import { Button } from './ui/button';
 import {
   cleanListing,
   CONTROLLED_GLOSSARY,
@@ -212,18 +213,14 @@ export const WorkbenchDrawer: React.FC<WorkbenchDrawerProps> = ({
           </span>
         </div>
 
-        <button
-          type="button"
-          onClick={onToggleOpen}
-          className="btn-press inline-flex min-h-[34px] shrink-0 items-center gap-1 px-2 text-[12.5px] font-semibold whitespace-nowrap text-[#1F2A22] hover:text-[#7C5D43]"
-        >
+        <Button variant="ghost" size="sm" onClick={onToggleOpen} className="text-[#1F2A22]">
           <span>{open ? '收起工作台' : '展开工作台'}</span>
           {open ? (
             <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
           ) : (
             <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
           )}
-        </button>
+        </Button>
       </div>
 
       {/* Expanded L2 5-Tab Operational Workbench */}
@@ -256,15 +253,11 @@ export const WorkbenchDrawer: React.FC<WorkbenchDrawerProps> = ({
               ))}
             </div>
 
-            <button
-              type="button"
-              onClick={handleExportJson}
-              className="btn-press inline-flex min-h-[32px] shrink-0 items-center gap-1 border border-[#BFB8A9] bg-[#FFFDF7] px-2.5 text-[12px] font-medium text-[#1F211C]"
-            >
+            <Button variant="secondary" size="xs" onClick={handleExportJson}>
               <Download className="h-3 w-3" aria-hidden="true" />
               <span className="hidden sm:inline">导出三表 JSON</span>
               <span className="sm:hidden">JSON</span>
-            </button>
+            </Button>
           </div>
 
           <div className="p-4">
@@ -274,7 +267,7 @@ export const WorkbenchDrawer: React.FC<WorkbenchDrawerProps> = ({
                   <div className="font-serif-muye mb-2 text-[14.5px] font-semibold text-[#1F211C]">
                     四岗流转 (主创 DESIGNER / 运营 OPS / 物流 LOGISTICS / 客服 CS)
                   </div>
-                  <div className="overflow-x-auto border border-[#D6D0C3]">
+                  <div className="overflow-x-auto rounded-[var(--radius-lg)] border border-[#D6D0C3]">
                     <table className="w-full min-w-[460px] border-collapse text-left">
                       <thead className="bg-[#F3F0E8] text-[11.5px] text-[#5C5E55]">
                         <tr>
@@ -307,7 +300,7 @@ export const WorkbenchDrawer: React.FC<WorkbenchDrawerProps> = ({
                                 <button
                                   type="button"
                                   onClick={() => onResolveTicket(t.ticketId)}
-                                  className="border border-[#23533A] bg-[#FFFDF7] px-2 py-0.5 text-[11px] font-medium text-[#23533A]"
+                                  className="rounded-[var(--radius-sm)] border border-[#23533A]/60 bg-[#FFFDF7] px-2 py-0.5 text-[11px] font-medium text-[#23533A] hover:bg-[#EDF4EF]"
                                 >
                                   办结
                                 </button>
@@ -322,17 +315,17 @@ export const WorkbenchDrawer: React.FC<WorkbenchDrawerProps> = ({
                   </div>
                 </div>
 
-                <div className="border border-[#D6D0C3] bg-[#F3F0E8]/60 p-3.5 lg:col-span-5">
+                <div className="rounded-[var(--radius-card)] border border-[#D6D0C3] bg-[#FAF7F0] p-3.5 lg:col-span-5">
                   <div className="font-serif-muye text-[14px] font-semibold text-[#1F211C]">
                     客服防伪试答器 ({activeMarket})
                   </div>
-                  <div className="mt-2 flex flex-col gap-1">
+                  <div className="mt-2 flex flex-col gap-1.5">
                     {CS_TRIAL_SAMPLES.map((s, i) => (
                       <button
                         key={i}
                         type="button"
                         onClick={() => setCsDraft(s.text)}
-                        className="border border-[#D6D0C3] bg-[#FFFDF7] px-2.5 py-1.5 text-left text-[11.5px] text-[#1F211C] hover:border-[#7C5D43]"
+                        className="rounded-[var(--radius-md)] border border-[#E2DCCF] bg-[#FFFDF7] px-2.5 py-1.5 text-left text-[11.5px] text-[#1F211C] transition-colors hover:border-[#7C5D43]"
                       >
                         {s.label}
                       </button>
@@ -342,18 +335,14 @@ export const WorkbenchDrawer: React.FC<WorkbenchDrawerProps> = ({
                     rows={2}
                     value={csDraft}
                     onChange={(e) => setCsDraft(e.target.value)}
-                    className="mt-2 w-full border border-[#BFB8A9] bg-[#FFFDF7] p-2 text-[16px] text-[#1F211C] sm:text-[12.5px]"
+                    className="mt-2 w-full rounded-[var(--radius-md)] border border-[#C6BFB1] bg-[#FFFDF7] p-2 text-[16px] text-[#1F211C] sm:text-[12.5px]"
                   />
-                  <button
-                    type="button"
-                    onClick={handleRunCsTrial}
-                    className="btn-press mt-2 inline-flex min-h-[38px] items-center gap-1.5 bg-[#1F2A22] px-3.5 text-[12px] font-medium text-[#FFFDF7]"
-                  >
+                  <Button variant="primary" size="sm" onClick={handleRunCsTrial} className="mt-2">
                     <Send className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>校验话术并分流工单</span>
-                  </button>
+                  </Button>
                   {csResultMsg && (
-                    <div className="mt-2 border border-[#7C5D43]/40 bg-[#FFFDF7] px-2.5 py-1.5 text-[12px] text-[#1F211C]">
+                    <div className="mt-2 rounded-[var(--radius-md)] border border-[#7C5D43]/35 bg-[#FFFDF7] px-2.5 py-1.5 text-[12px] text-[#1F211C]">
                       {csResultMsg}
                     </div>
                   )}
@@ -430,7 +419,7 @@ export const WorkbenchDrawer: React.FC<WorkbenchDrawerProps> = ({
                   <h4 className="font-serif-muye mb-1.5 text-[14px] font-semibold text-[#1F211C]">
                     表 1：家具主档 (FurnitureMaster · 单一事实源)
                   </h4>
-                  <div className="overflow-x-auto border border-[#D6D0C3]">
+                  <div className="overflow-x-auto rounded-[var(--radius-lg)] border border-[#D6D0C3]">
                     <table className="w-full min-w-[540px] border-collapse text-left">
                       <thead className="bg-[#F3F0E8] text-[11.5px] text-[#5C5E55]">
                         <tr>
@@ -471,7 +460,7 @@ export const WorkbenchDrawer: React.FC<WorkbenchDrawerProps> = ({
                     <h4 className="font-serif-muye mb-1.5 text-[14px] font-semibold text-[#1F211C]">
                       表 2：地区服务 (RegionalService)
                     </h4>
-                    <div className="overflow-x-auto border border-[#D6D0C3]">
+                    <div className="overflow-x-auto rounded-[var(--radius-lg)] border border-[#D6D0C3]">
                       <table className="w-full border-collapse text-left">
                         <thead className="bg-[#F3F0E8] text-[11.5px] text-[#5C5E55]">
                           <tr>
@@ -507,7 +496,7 @@ export const WorkbenchDrawer: React.FC<WorkbenchDrawerProps> = ({
                                         coverageSummaryZh: summaryMap[dp],
                                       });
                                     }}
-                                    className="border border-[#BFB8A9] bg-[#FFFDF7] px-1.5 py-0.5 text-[12px] text-[#1F211C] disabled:bg-[#F3F0E8]"
+                                    className="rounded-[var(--radius-sm)] border border-[#CFC8B9] bg-[#FFFDF7] px-2 py-1 text-[12px] text-[#1F211C] disabled:bg-[#F3F0E8]"
                                   >
                                     <option value="DOWNSTAIRS">仅送楼下 (DOWNSTAIRS)</option>
                                     <option value="DOORSTEP">送至门口 (DOORSTEP)</option>
@@ -531,7 +520,7 @@ export const WorkbenchDrawer: React.FC<WorkbenchDrawerProps> = ({
                     <h4 className="font-serif-muye mb-1.5 text-[14px] font-semibold text-[#1F211C]">
                       表 3：上架文案 (MarketListing)
                     </h4>
-                    <div className="overflow-x-auto border border-[#D6D0C3]">
+                    <div className="overflow-x-auto rounded-[var(--radius-lg)] border border-[#D6D0C3]">
                       <table className="w-full border-collapse text-left">
                         <thead className="bg-[#F3F0E8] text-[11.5px] text-[#5C5E55]">
                           <tr>
@@ -573,19 +562,19 @@ export const WorkbenchDrawer: React.FC<WorkbenchDrawerProps> = ({
             {tab === 'VALUE' && (
               <div className="grid grid-cols-1 gap-4 text-[13px] lg:grid-cols-12">
                 <div className="grid grid-cols-3 gap-3 lg:col-span-6">
-                  <div className="border border-[#D6D0C3] bg-[#F3F0E8]/45 p-3">
+                  <div className="rounded-[var(--radius-card)] border border-[#D6D0C3] bg-[#FAF7F0] p-3">
                     <div className="text-[12px] text-[#5C5E55]">入户尺寸咨询</div>
                     <div className="font-mono-tech mt-1 text-[22px] font-semibold text-[#1F211C]">
                       {faqStats.fitInquiries} 次
                     </div>
                   </div>
-                  <div className="border border-[#D6D0C3] bg-[#F3F0E8]/45 p-3">
+                  <div className="rounded-[var(--radius-card)] border border-[#D6D0C3] bg-[#FAF7F0] p-3">
                     <div className="text-[12px] text-[#5C5E55]">实木/贴面咨询</div>
                     <div className="font-mono-tech mt-1 text-[22px] font-semibold text-[#1F211C]">
                       {faqStats.materialInquiries} 次
                     </div>
                   </div>
-                  <div className="border border-[#D6D0C3] bg-[#F3F0E8]/45 p-3">
+                  <div className="rounded-[var(--radius-card)] border border-[#D6D0C3] bg-[#FAF7F0] p-3">
                     <div className="text-[12px] text-[#5C5E55]">跨海运费咨询</div>
                     <div className="font-mono-tech mt-1 text-[22px] font-semibold text-[#1F211C]">
                       {faqStats.deliveryInquiries} 次
@@ -593,7 +582,7 @@ export const WorkbenchDrawer: React.FC<WorkbenchDrawerProps> = ({
                   </div>
                 </div>
 
-                <div className="border border-[#D6D0C3] p-3 lg:col-span-6">
+                <div className="rounded-[var(--radius-card)] border border-[#D6D0C3] p-3 lg:col-span-6">
                   <div className="font-serif-muye mb-1.5 font-semibold text-[#1F211C]">
                     未解买家追问归口台账
                   </div>
@@ -619,7 +608,7 @@ export const WorkbenchDrawer: React.FC<WorkbenchDrawerProps> = ({
                   <h4 className="font-serif-muye mb-1.5 text-[14px] font-semibold text-[#1F211C]">
                     全店批量巡检（3 款木作 × 4 国 = {batchReport.total} 页）
                   </h4>
-                  <div className="overflow-x-auto border border-[#D6D0C3]">
+                  <div className="overflow-x-auto rounded-[var(--radius-lg)] border border-[#D6D0C3]">
                     <table className="w-full border-collapse text-left">
                       <thead className="bg-[#F3F0E8] text-[11.5px] text-[#5C5E55]">
                         <tr>
@@ -662,7 +651,7 @@ export const WorkbenchDrawer: React.FC<WorkbenchDrawerProps> = ({
                   <h4 className="font-serif-muye mb-1.5 text-[14px] font-semibold text-[#1F211C]">
                     四语受控材质词库
                   </h4>
-                  <div className="overflow-x-auto border border-[#D6D0C3]">
+                  <div className="overflow-x-auto rounded-[var(--radius-lg)] border border-[#D6D0C3]">
                     <table className="w-full border-collapse text-left">
                       <thead className="bg-[#F3F0E8] text-[11.5px] text-[#5C5E55]">
                         <tr>
