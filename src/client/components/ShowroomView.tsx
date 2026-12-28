@@ -6,6 +6,7 @@ import {
   Compass,
   Edit3,
   FileText,
+  FolderUp,
   Package,
   RotateCcw,
 } from 'lucide-react';
@@ -47,6 +48,7 @@ interface ShowroomViewProps {
   readonly onSelectSku: (sku: string) => void;
   readonly onSelectMarket: (market: Market) => void;
   readonly onOpenFitCheck: () => void;
+  readonly onOpenCatalogImport: () => void;
   readonly onOpenOpsDelivery: () => void;
   readonly onUpdateListingPatch: (
     patch: Partial<Pick<MarketListing, 'title' | 'specText' | 'purchaseHint'>>,
@@ -179,6 +181,7 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
   onSelectSku,
   onSelectMarket,
   onOpenFitCheck,
+  onOpenCatalogImport,
   onOpenOpsDelivery,
   onUpdateListingPatch,
   onRestoreMarket,
@@ -205,6 +208,24 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
 
   const localCopy = LOCALIZED_CARD_COPY[market];
   const tierInfo = TIER_DESCRIPTION[master.muyeTier];
+  const topMaterial = master.materials.find((m) => m.partId === 'TOP');
+  const dynamicSurfaceAnswer = (() => {
+    if (!topMaterial || topMaterial.construction === 'WOOD_VENEER') {
+      return localCopy.surfaceAnswer;
+    }
+    if (topMaterial.construction === 'SOLID_WOOD') {
+      return market === 'CN'
+        ? '实木桌面（已核对主档用料证明）'
+        : market === 'SG'
+          ? 'Solid wood tabletop (verified in master spec)'
+          : market === 'TH'
+            ? 'หน้าโต๊ะไม้จริง (ยืนยันตามข้อมูลหลัก)'
+            : 'Permukaan kayu padu (disahkan dalam spesifikasi induk)';
+    }
+    return market === 'CN'
+      ? '人造板/复合结构桌面（以主档为准）'
+      : 'Engineered composite tabletop (per master spec)';
+  })();
 
   const isComplianceBlocked = !evaluation.publishAllowed;
   const isRouteBlocked =
@@ -304,28 +325,40 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
       className="min-w-0 flex-1 bg-[#F3F0E8] px-4 pt-5 pb-14 sm:px-6 lg:px-10 lg:pt-7"
     >
       <div className="mx-auto max-w-[1120px]">
-        {/* Top Clean Switcher Row: Product Selection + 4-Market Switcher + On-Demand Master Spec Sheet */}
+        {/* Top Clean Switcher Row: Product Selection / Client Import + 4-Market Switcher */}
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-[#D6D0C3] pb-3.5">
-          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="选择餐桌款式">
-            {masters.map((m) => {
-              const selected = m.sku === master.sku;
-              const lenCm = fmtCm(m.finished.lengthMm);
-              return (
-                <button
-                  key={m.sku}
-                  type="button"
-                  onClick={() => onSelectSku(m.sku)}
-                  className={`btn-press inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-[var(--radius-md)] border px-3 text-[13px] transition-colors ${
-                    selected
-                      ? 'border-[#1F2A22] bg-[#1F2A22] font-semibold text-[#FFFDF7]'
-                      : 'border-[#D6D0C3] bg-[#FFFDF7] font-medium text-[#3F4139] hover:border-[#9A9282]'
-                  }`}
-                >
-                  <span className="font-serif-muye">「{m.muyeTier}」</span>
-                  <span className="font-mono-tech">{lenCm} 餐桌</span>
-                </button>
-              );
-            })}
+          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="商品主档切换">
+            {masters.length === 1 ? (
+              <div className="inline-flex min-h-[36px] items-center gap-2 rounded-[var(--radius-md)] border border-[#1F2A22] bg-[#1F2A22] px-3 text-[13px] font-semibold text-[#FFFDF7]">
+                <span className="font-serif-muye">{master.designNameZh}</span>
+                <span className="font-mono-tech text-[11.5px] font-normal text-[#DFDDD4]">
+                  {master.sku}
+                </span>
+              </div>
+            ) : (
+              masters.map((m) => {
+                const selected = m.sku === master.sku;
+                return (
+                  <button
+                    key={m.sku}
+                    type="button"
+                    onClick={() => onSelectSku(m.sku)}
+                    className={`btn-press inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-[var(--radius-md)] border px-3 text-[13px] transition-colors ${
+                      selected
+                        ? 'border-[#1F2A22] bg-[#1F2A22] font-semibold text-[#FFFDF7]'
+                        : 'border-[#D6D0C3] bg-[#FFFDF7] font-medium text-[#3F4139] hover:border-[#9A9282]'
+                    }`}
+                  >
+                    <span className="font-serif-muye">{m.designNameZh}</span>
+                  </button>
+                );
+              })
+            )}
+
+            <Button variant="secondary" size="sm" onClick={onOpenCatalogImport}>
+              <FolderUp className="h-3.5 w-3.5 text-[#7C5D43]" aria-hidden="true" />
+              <span>导入客户资料</span>
+            </Button>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
@@ -544,7 +577,7 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
                       {localCopy.qSurface}
                     </span>
                     <span className="min-w-0 flex-1 leading-snug text-[#5C5E55]">
-                      {localCopy.surfaceAnswer}
+                      {dynamicSurfaceAnswer}
                     </span>
                     <button
                       type="button"
@@ -700,7 +733,7 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
       {/* On-Demand Master Record & Material Evidence Sheet (Replaces Permanent Left Sidebar!) */}
       <Sheet open={masterSheetOpen} onOpenChange={setMasterSheetOpen}>
         <SheetContent
-          title={`主档依据 · 沐野「${master.muyeTier}」${lCm} 餐桌`}
+          title={`主档依据 · ${master.designNameZh}`}
           description={`单源主档已锁定（第 ${master.revision} 版）· 资料来源：${master.evidenceDoc}`}
         >
           <div className="space-y-4 text-[13px]">
@@ -774,9 +807,7 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
               </div>
               <div className="flex justify-between text-[12.5px]">
                 <span className="text-[#5C5E55]">所选款式</span>
-                <span className="font-medium text-[#1F211C]">
-                  沐野「{master.muyeTier}」{lCm} 餐桌
-                </span>
+                <span className="font-medium text-[#1F211C]">{master.designNameZh}</span>
               </div>
               <div className="flex justify-between text-[12.5px]">
                 <span className="text-[#5C5E55]">销售市场</span>

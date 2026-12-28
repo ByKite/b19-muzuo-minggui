@@ -1,16 +1,19 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import * as Switch from '@radix-ui/react-switch';
 import {
   CheckCircle2,
   Download,
   FileWarning,
+  FolderUp,
   RotateCcw,
   Send,
   ShieldAlert,
   Sparkles,
+  Upload,
 } from 'lucide-react';
 import {
   cleanListing,
+  CLIENT_CATALOG_TEMPLATE_JSON,
   CONTROLLED_GLOSSARY,
   evaluateMarketListing,
   MARKETS,
@@ -75,6 +78,9 @@ interface OpsToolsSheetProps {
     nextStats?: BuyerFaqStats,
   ) => void;
   readonly onResolveTicket: (ticketId: string) => void;
+  readonly onImportCatalogJson: (
+    rawText: string,
+  ) => { readonly ok: true; readonly count: number } | { readonly ok: false; readonly error: string };
 }
 
 const MARKET_NAME_ZH: Record<Market, string> = {
@@ -162,9 +168,15 @@ export const OpsToolsSheet: React.FC<OpsToolsSheetProps> = ({
   onUpdateRegionalService,
   onAppendTicketsAndFaq,
   onResolveTicket,
+  onImportCatalogJson,
 }) => {
   const [csDraft, setCsDraft] = useState<string>(CS_TRIAL_SAMPLES[0].text);
   const [csResultMsg, setCsResultMsg] = useState<string | null>(null);
+  const [importStatus, setImportStatus] = useState<{
+    readonly ok: boolean;
+    readonly text: string;
+  } | null>(null);
+  const catalogFileInputRef = useRef<HTMLInputElement | null>(null);
 
   const master = masters.find((m) => m.sku === activeSku) ?? masters[0]!;
   const skuServices = services.filter((s) => s.sku === activeSku);
@@ -249,6 +261,33 @@ export const OpsToolsSheet: React.FC<OpsToolsSheetProps> = ({
     URL.revokeObjectURL(url);
   };
 
+  const handleDownloadCatalogTemplate = () => {
+    const blob = new Blob([CLIENT_CATALOG_TEMPLATE_JSON], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'client-catalog-template.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleImportFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result !== 'string') return;
+      const res = onImportCatalogJson(reader.result);
+      setImportStatus(
+        res.ok
+          ? { ok: true, text: `已成功导入 ${res.count} 款客户产品主档并同步至展厅、四地对账与入户测算。` }
+          : { ok: false, text: res.error },
+      );
+    };
+    reader.readAsText(file, 'utf-8');
+    e.target.value = '';
+  };
+
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
@@ -263,7 +302,7 @@ export const OpsToolsSheet: React.FC<OpsToolsSheetProps> = ({
                 ['DEMO', '演示案例'],
                 ['DELIVERY', '配送设置'],
                 ['FLOW', `工单试答 (${openTickets.length})`],
-                ['AUDIT', `批量巡检 (${batchReport.publishable}/${batchReport.total})`],
+                ['AUDIT', `资料导入 (${masters.length}款)`],
               ] as const
             ).map(([id, label]) => (
               <TabsTrigger
@@ -564,12 +603,78 @@ export const OpsToolsSheet: React.FC<OpsToolsSheetProps> = ({
             </div>
           </TabsContent>
 
-          {/* TAB 4: 全店批量巡检与四语词库 */}
+          {/* TAB 4: 客户产品资料导入、全店批量巡检与四语词库 */}
           <TabsContent value="AUDIT" className="space-y-4">
+            {/* Client Product Catalog Import Card */}
+            <div className="rounded-[var(--radius-card)] border border-[#D6D0C3] bg-[#FFFDF7] p-3.5">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <div className="flex items-center gap-1.5 text-[13.5px] font-semibold text-[#1F211C]">
+                    <FolderUp className="h-4 w-4 text-[#7C5D43]" aria-hidden="true" />
+                    <span>导入客户产品资料 (JSON)</span>
+                  </div>
+                  <p className="mt-1 mb-0 text-[12px] leading-snug text-[#5C5E55]">
+                    当前默认仅载入大赛 B19 测试数据（MY-DT-140）。交付客户时直接导入对方产品主档 JSON，即可自动生成四地商品页、对账台账与入户通道测算。
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => catalogFileInputRef.current?.click()}
+                >
+                  <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>上传客户 JSON 资料</span>
+                </Button>
+                <input
+                  ref={catalogFileInputRef}
+                  type="file"
+                  accept=".json,application/json"
+                  onChange={handleImportFile}
+                  className="sr-only"
+                />
+
+                <Button variant="secondary" size="sm" onClick={handleDownloadCatalogTemplate}>
+                  <Download className="h-3.5 w-3.5 text-[#7C5D43]" aria-hidden="true" />
+                  <span>下载导入模板</span>
+                </Button>
+
+                <Button
+                  variant="subtle"
+                  size="sm"
+                  onClick={() => {
+                    const res = onImportCatalogJson(CLIENT_CATALOG_TEMPLATE_JSON);
+                    setImportStatus(
+                      res.ok
+                        ? { ok: true, text: `已载入示例客户扩展款（MY-CUST-160），展厅与入户测算已支持切换。` }
+                        : { ok: false, text: res.error },
+                    );
+                  }}
+                >
+                  <Sparkles className="h-3.5 w-3.5 text-[#7C5D43]" aria-hidden="true" />
+                  <span>试导客户示例款</span>
+                </Button>
+              </div>
+
+              {importStatus && (
+                <div
+                  className={`mt-2.5 rounded-[var(--radius-md)] border px-3 py-2 text-[12px] ${
+                    importStatus.ok
+                      ? 'border-[#23533A]/35 bg-[#EDF4EF] text-[#23533A]'
+                      : 'border-[#B8352B]/35 bg-[#FDF2F0] text-[#B8352B]'
+                  }`}
+                >
+                  {importStatus.text}
+                </div>
+              )}
+            </div>
+
             <div className="rounded-[var(--radius-card)] border border-[#E2DCCF] bg-[#FAF7F0] p-3.5">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[13.5px] font-semibold text-[#1F211C]">
-                  全店批量巡检（3 款餐桌 × 4 市场 = {batchReport.total} 页）
+                  全店批量巡检（{masters.length} 款商品 × 4 市场 = {batchReport.total} 页）
                 </span>
                 <Badge tone={batchReport.publishable === batchReport.total ? 'pass' : 'danger'}>
                   通过 {batchReport.publishable} / {batchReport.total}

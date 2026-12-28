@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import {
-  MARKETS, RED_TEAM_META, applyRedTeamAttack, createInitialCatalog, evaluateAllMarkets,
-  evaluateMarketListing, restoreListingFromMaster, runBatchCatalogAudit, trialCustomerServiceReply,
+  CLIENT_CATALOG_TEMPLATE_JSON, MARKETS, RED_TEAM_META, applyRedTeamAttack,
+  createInitialCatalog, evaluateAllMarkets, evaluateMarketListing, parseImportedCatalogJson,
+  restoreListingFromMaster, runBatchCatalogAudit, trialCustomerServiceReply,
   verifyDesignerSolidWoodLegs,
 } from '../src/shared/engine';
 import type { MarketListing } from '../src/shared/types';
@@ -13,16 +14,29 @@ const evaluate = (changes: Partial<MarketListing>) => evaluateMarketListing(mast
 const blocks = (changes: Partial<MarketListing>) => evaluate(changes).issues.filter(i => i.severity === 'BLOCK');
 
 describe('四地上架审校', () => {
-  it('三个 SKU 均具备四地有效审批；新加坡默认仅送楼下；待核运费不等于免运费', () => {
-    expect(masters.map(m => m.sku)).toEqual(['MY-DT-140', 'MY-DT-180', 'MY-DT-240']);
+  it('默认仅载入大赛 B19 测试商品 MY-DT-140；新加坡默认仅送楼下；待核运费不等于免运费', () => {
+    expect(masters.map(m => m.sku)).toEqual(['MY-DT-140']);
     expect(sg.deliveryPoint).toBe('DOWNSTAIRS');
     expect(page.purchaseHint).toContain('Ground-floor drop-off only');
     const audit = runBatchCatalogAudit(masters, services, listings);
-    expect(audit).toMatchObject({ total: 12, publishable: 12, blocked: 0, zoneInquiries: 6 });
+    expect(audit).toMatchObject({ total: 4, publishable: 4, blocked: 0, zoneInquiries: 2 });
     for (const row of audit.rows) {
       expect(row.effectiveReviewState).toBe('APPROVED');
       if (row.market === 'TH' || row.market === 'MY') expect(row.freeShippingAllowed).toBe(false);
     }
+  });
+
+  it('导入客户产品资料 JSON 后自动生成四地商品页并纳入全店批量巡检', () => {
+    const imported = parseImportedCatalogJson(CLIENT_CATALOG_TEMPLATE_JSON);
+    expect(imported.masters).toHaveLength(1);
+    expect(imported.masters[0].sku).toBe('MY-CUST-160');
+    const mergedMasters = [...masters, ...imported.masters];
+    const mergedServices = [...services, ...imported.services];
+    const mergedListings = [...listings, ...imported.listings];
+    const audit = runBatchCatalogAudit(mergedMasters, mergedServices, mergedListings);
+    expect(audit).toMatchObject({ total: 8, publishable: 8, blocked: 0, zoneInquiries: 4 });
+    expect(() => parseImportedCatalogJson('[]')).toThrow();
+    expect(() => parseImportedCatalogJson('[{"sku":""}]')).toThrow();
   });
 
   it.each(RED_TEAM_META)('$market · $ruleTag 拦截并按主档恢复', ({ id, ruleTag, market }) => {
@@ -131,6 +145,6 @@ describe('四地上架审校', () => {
     expect(c.faqStats.unresolvedLog).toHaveLength(3);
     expect(trialCustomerServiceReply(master, sg, '桌面什么材质？').ticket).toBeNull();
     const audit = runBatchCatalogAudit(masters, services, listings.map(l => l === page ? { ...l, title: 'solid oak' } : l));
-    expect(audit).toMatchObject({ total: 12, blocked: 1, publishable: 11 });
+    expect(audit).toMatchObject({ total: 4, blocked: 1, publishable: 3 });
   });
 });

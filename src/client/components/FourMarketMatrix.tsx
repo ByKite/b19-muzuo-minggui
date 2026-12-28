@@ -7,6 +7,7 @@ import {
   Clock,
   Eye,
   FileSearch,
+  FolderUp,
   RotateCcw,
 } from 'lucide-react';
 import { MARKETS } from '../../shared/engine';
@@ -39,6 +40,7 @@ interface FourMarketMatrixProps {
   readonly evaluations: Record<Market, MarketGateEvaluation>;
   readonly baselineDigests: Record<Market, string>;
   readonly onChangeSku: (sku: string) => void;
+  readonly onOpenCatalogImport: () => void;
   readonly onSelectSingleMarket: (market: Market) => void;
   readonly onRestoreMarket: (market: Market) => void;
   readonly onRestoreAllClean: () => void;
@@ -80,6 +82,7 @@ export const FourMarketMatrix: React.FC<FourMarketMatrixProps> = ({
   evaluations,
   baselineDigests,
   onChangeSku,
+  onOpenCatalogImport,
   onSelectSingleMarket,
   onRestoreMarket,
   onRestoreAllClean,
@@ -91,13 +94,14 @@ export const FourMarketMatrix: React.FC<FourMarketMatrixProps> = ({
   const fmtCm = (mm: number) => Math.round(mm / 10);
   const masterDimText = `${fmtCm(master.finished.lengthMm)} × ${fmtCm(master.finished.widthMm)} × ${fmtCm(master.finished.heightMm)} cm`;
   const masterMaterialText = master.materials
-    .map((m) =>
-      m.partId === 'TOP'
-        ? '桌面北美白橡木贴面'
-        : m.construction === 'SOLID_WOOD'
-          ? '桌腿白橡实木（已核）'
-          : '桌腿材质待补核',
-    )
+    .map((m) => {
+      const label = m.partLabelZh;
+      if (m.construction === 'WOOD_VENEER') return `${label}橡木贴面`;
+      if (m.construction === 'SOLID_WOOD') return `${label}实木（已核）`;
+      if (m.construction === 'ENGINEERED_WOOD') return `${label}人造板`;
+      if (m.construction === 'METAL') return `${label}金属`;
+      return `${label}材质待补核`;
+    })
     .join(' · ');
 
   const summary = useMemo(() => {
@@ -307,24 +311,38 @@ export const FourMarketMatrix: React.FC<FourMarketMatrixProps> = ({
         {/* Top Summary & Filter Strip */}
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--radius-card)] border border-[#D6D0C3] bg-[#FFFDF7] px-4 py-3 shadow-[var(--shadow-xs)]">
           <div className="flex flex-wrap items-center gap-3">
-            <div className="w-[220px]">
-              <Select value={master.sku} onValueChange={onChangeSku}>
-                <SelectTrigger aria-label="选择对账款式" size="sm">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {masters.map((m) => (
-                    <SelectItem
-                      key={m.sku}
-                      value={m.sku}
-                      description={`成品 ${fmtCm(m.finished.lengthMm)} × ${fmtCm(m.finished.widthMm)} × ${fmtCm(m.finished.heightMm)} cm · ${m.cartons.length} 箱`}
-                    >
-                      沐野「{m.muyeTier}」{fmtCm(m.finished.lengthMm)} 餐桌
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
+            {masters.length === 1 ? (
+              <div className="inline-flex h-9 items-center gap-2 rounded-[var(--radius-md)] border border-[#D6D0C3] bg-[#FAF7F0] px-3 text-[13px] font-semibold text-[#1F211C]">
+                <span>{master.designNameZh}</span>
+                <span className="font-mono-tech text-[11.5px] font-normal text-[#6B6B63]">
+                  {master.sku}
+                </span>
+              </div>
+            ) : (
+              <div className="w-[230px]">
+                <Select value={master.sku} onValueChange={onChangeSku}>
+                  <SelectTrigger aria-label="选择对账款式" size="sm">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {masters.map((m) => (
+                      <SelectItem
+                        key={m.sku}
+                        value={m.sku}
+                        description={`成品 ${fmtCm(m.finished.lengthMm)} × ${fmtCm(m.finished.widthMm)} × ${fmtCm(m.finished.heightMm)} cm · ${m.cartons.length} 箱`}
+                      >
+                        {m.designNameZh}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+
+            <Button variant="secondary" size="sm" onClick={onOpenCatalogImport}>
+              <FolderUp className="h-3.5 w-3.5 text-[#7C5D43]" aria-hidden="true" />
+              <span>导入客户资料</span>
+            </Button>
 
             <div className="flex flex-wrap items-center gap-2 text-[12.5px]">
               <Badge tone="pass">{summary.ready} 个直售正常</Badge>
@@ -594,7 +612,7 @@ export const FourMarketMatrix: React.FC<FourMarketMatrixProps> = ({
         {inspectMarket && inspectedEval && inspectedListing && inspectedService && (
           <SheetContent
             title={`${MARKET_NAME_ZH[inspectMarket]}站点审校详情`}
-            description={`当前款号：沐野「${master.muyeTier}」${fmtCm(master.finished.lengthMm)} 餐桌 · ${inspectedService.priceDisplay}`}
+            description={`当前款号：${master.designNameZh} (${master.sku}) · ${inspectedService.priceDisplay}`}
           >
             <div className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-lg)] border border-[#E2DCCF] bg-[#FAF7F0] px-3.5 py-2.5">

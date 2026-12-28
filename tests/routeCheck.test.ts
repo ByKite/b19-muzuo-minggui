@@ -3,13 +3,25 @@ import polygonClipping from 'polygon-clipping';
 import { describe, expect, it } from 'vitest';
 import {
   applyTemplateToMeasurements, BUILDING_PRESETS, createInitialCatalog, createMeasurementsFromTemplate,
-  evaluateCorridorTurn, evaluateFullRoute, ROUTE_TEMPLATES,
+  evaluateCorridorTurn, evaluateFullRoute, parseImportedCatalogJson, ROUTE_TEMPLATES,
   type CustomRouteItem, type FieldMeasurement, type RouteMeasurements, type SceneId,
 } from '../src/shared/engine';
 import type { Point2D } from '../src/shared/types';
 
 const sg = createMeasurementsFromTemplate('sg-hdb');
-const [small, , large] = createInitialCatalog().masters;
+const small = createInitialCatalog().masters[0];
+const large = parseImportedCatalogJson(JSON.stringify([{
+  sku: 'TEST-LARGE-240',
+  designNameZh: '客户长餐桌 240 测试样件',
+  lengthCm: 240,
+  widthCm: 80,
+  heightCm: 75,
+  detachableLegs: true,
+  cartons: [
+    { id: 'A', labelZh: 'A 箱 · 桌面', lengthCm: 248, widthCm: 86, heightCm: 14, weightKg: 42 },
+    { id: 'B', labelZh: 'B 箱 · 桌腿', lengthCm: 78, widthCm: 24, heightCm: 18, weightKg: 11 },
+  ],
+}])).masters[0];
 const measure = (valueCm: number | null, uncertaintyCm = 0): FieldMeasurement =>
   ({ valueCm, source: uncertaintyCm ? 'photo' : 'manual', uncertaintyCm });
 const item = (lengthCm: number, widthCm: number, heightCm: number): CustomRouteItem =>

@@ -70,13 +70,26 @@ function span(H: Matrix, [a, b]: Segment) {
 }
 
 // 单位正方形的两个消失方向。用竖线或正交约束消除透视缩短，再判定纸张方向。
+function resolvedZoom(input: PhotoCalibrationInput) {
+  const z = input.zoomFactor;
+  return typeof z === 'number' && Number.isFinite(z) && z > 0 ? z : 1;
+}
+
+function resolvedFocal35mm(input: PhotoCalibrationInput) {
+  if (typeof input.focal35mmEquiv === 'number' && Number.isFinite(input.focal35mmEquiv)) {
+    return input.focal35mmEquiv;
+  }
+  return 26 * resolvedZoom(input);
+}
+
 function reference(input: PhotoCalibrationInput, q: Quad) {
   const H = solvePlanarHomography(unitSquare, q);
   const cx = input.imageWidthPx / 2, cy = input.imageHeightPx / 2;
   const g = H[2][0], h = H[2][1];
   const a = H[0][0] - cx * g, b = H[0][1] - cx * h;
   const d = H[1][0] - cy * g, e = H[1][1] - cy * h;
-  const f0 = (input.focal35mmEquiv ?? 26) / 36 * Math.max(input.imageWidthPx, input.imageHeightPx);
+  const focal35 = resolvedFocal35mm(input);
+  const f0 = focal35 / 36 * Math.max(input.imageWidthPx, input.imageHeightPx);
   let f2 = -(a * b + d * e) / (g * h);
   if (input.verticalTopPx) {
     const [x, y] = input.primarySegmentPx[0], [u, v] = input.verticalTopPx;
@@ -84,15 +97,16 @@ function reference(input: PhotoCalibrationInput, q: Quad) {
     const verticalF2 = -((x - cx) * (v - cy) - (y - cy) * (u - cx)) * (a * e - b * d) / line;
     if (Number.isFinite(verticalF2) && verticalF2 > 0) f2 = verticalF2;
   }
-  const f = (input.verticalTopPx || !input.focal35mmEquiv) && f2 > 0.1 * f0 ** 2 && f2 < 25 * f0 ** 2 ? Math.sqrt(f2) : f0;
+  const hasExplicitFocal = input.focal35mmEquiv !== undefined || (input.zoomFactor !== undefined && input.zoomFactor !== 1);
+  const f = (input.verticalTopPx || !hasExplicitFocal) && f2 > 0.1 * f0 ** 2 && f2 < 60 * f0 ** 2 ? Math.sqrt(f2) : f0;
   const wide = Math.hypot(a, d, f * g) >= Math.hypot(b, e, f * h);
   const [long, short] = input.refType === 'A4_PAPER' ? [29.7, 21] : [8.56, 5.4];
   const [width, height] = wide ? [long, short] : [short, long];
   const dst: Quad = [[0, 0], [width, 0], [width, height], [0, height]];
   const ratio = width / height;
   const metricF2 = (ratio ** 2 * (b * b + e * e) - a * a - d * d) / (g * g - ratio ** 2 * h * h);
-  const metricF = metricF2 > 0.1 * f0 ** 2 && metricF2 < 25 * f0 ** 2 ? Math.sqrt(metricF2) : null;
-  const fitF = !input.focal35mmEquiv && metricF ? metricF : f;
+  const metricF = metricF2 > 0.1 * f0 ** 2 && metricF2 < 60 * f0 ** 2 ? Math.sqrt(metricF2) : null;
+  const fitF = metricF ?? f;
   return { dst, H, cx, cy, fitF, f0, metricF };
 }
 
@@ -226,20 +240,92 @@ function refineRigidQuad(q: Quad, ref: ReturnType<typeof reference>, scale: numb
   }
 }
 
+function coarseEstimateNoRef(
+  input: PhotoCalibrationInput,
+  effectiveZoom: number,
+  effectiveFocal: number,
+): PhotoCalibrationResult {
+  const { primarySegmentPx, secondarySegmentPx, imageWidthPx, imageHeightPx, sceneType } = input;
+  const fPx = (effectiveFocal / 36) * Math.max(imageWidthPx, imageHeightPx);
+  const primaryPx = distance(primarySegmentPx[0], primarySegmentPx[1]);
+  if (!(fPx > 0) || !(primaryPx > 4)) {
+    return {
+      status: 'REJECTED_DEGENERATE',
+      minRefEdgePx: 0,
+      primarySpanCm: null,
+      secondarySpanCm: null,
+      conservativePrimaryCm: null,
+      primaryUncertaintyCm: null,
+      secondaryUncertaintyCm: null,
+      estimatedVerticalHeightCm: null,
+      verticalUncertaintyCm: null,
+      effectiveZoom,
+      effectiveFocal35mm: effectiveFocal,
+      isWideAngle: effectiveZoom < 0.85,
+      messageZh: '测量线过短，请拖动两端点对准通道最窄两侧。',
+    };
+  }
+  // Typical handheld standing camera-to-threshold distance (cm): ~132 cm for elevator sill, ~168 cm for corridor corner
+  const assumedFloorDistCm = sceneType === 'CORRIDOR_CORNER' ? 168 : 132;
+  const rawPrimaryCm = (primaryPx * assumedFloorDistCm) / fPx;
+  const primarySpanCm = Math.round(Math.max(30, Math.min(350, rawPrimaryCm)) * 10) / 10;
+  // Wide uncertainty band because absolute scale without reference object depends on shooting distance
+  const relErr = effectiveZoom < 0.85 ? 0.2 : 0.18;
+  const primaryUncertaintyCm = Math.round(Math.max(14, primarySpanCm * relErr) * 10) / 10;
+
+  let secondarySpanCm: number | null = null;
+  let secondaryUncertaintyCm: number | null = null;
+  if (secondarySegmentPx) {
+    const secPx = distance(secondarySegmentPx[0], secondarySegmentPx[1]);
+    if (secPx > 4) {
+      // Secondary segment typically recedes in depth; apply modest foreshortening multiplier for elevator cabin depth
+      const depthGain = sceneType === 'ELEVATOR_FLOOR' ? 2.85 : 1.0;
+      const rawSecCm = (secPx * assumedFloorDistCm * depthGain) / fPx;
+      secondarySpanCm = Math.round(Math.max(35, Math.min(360, rawSecCm)) * 10) / 10;
+      secondaryUncertaintyCm = Math.round(Math.max(16, secondarySpanCm * (relErr + 0.04)) * 10) / 10;
+    }
+  }
+
+  return {
+    status: 'ESTIMATED_NO_REF',
+    minRefEdgePx: 0,
+    primarySpanCm,
+    primaryUncertaintyCm,
+    conservativePrimaryCm: Math.round(Math.max(10, primarySpanCm - primaryUncertaintyCm) * 10) / 10,
+    secondarySpanCm,
+    secondaryUncertaintyCm,
+    estimatedVerticalHeightCm: null,
+    verticalUncertaintyCm: null,
+    effectiveZoom,
+    effectiveFocal35mm: effectiveFocal,
+    isWideAngle: effectiveZoom < 0.85,
+    messageZh: `未放置参照物，当前按 ${effectiveZoom}× 镜头视场粗略估算（误差约 ±${primaryUncertaintyCm.toFixed(0)} cm，仅供参考）；如需精确值建议地面平放 A4 纸或用卷尺复核。`,
+  };
+}
+
 export function calibrateFloorPhoto(input: PhotoCalibrationInput): PhotoCalibrationResult {
   const { refCornersPx: q, primarySegmentPx, secondarySegmentPx, imageWidthPx, imageHeightPx } = input;
+  const effectiveZoom = resolvedZoom(input);
+  const effectiveFocal = resolvedFocal35mm(input);
+  const isWideAngle = effectiveZoom < 0.85;
   let minRefEdgePx = 0;
   const reject = (status: PhotoCalibrationResult['status'], messageZh: string): PhotoCalibrationResult => ({
     status, messageZh, minRefEdgePx, primarySpanCm: null, secondarySpanCm: null, conservativePrimaryCm: null,
     primaryUncertaintyCm: null, secondaryUncertaintyCm: null, estimatedVerticalHeightCm: null, verticalUncertaintyCm: null,
+    effectiveZoom, effectiveFocal35mm: effectiveFocal, isWideAngle,
   });
-  if (input.refType === 'NONE' || !q) return reject('REJECTED_NO_REF', '请在地面放置 A4 纸或标准门禁卡。');
+  if (input.refType === 'NONE' || !q) {
+    if (input.allowCoarseNoRef && input.refType === 'NONE') {
+      return coarseEstimateNoRef(input, effectiveZoom, effectiveFocal);
+    }
+    return reject('REJECTED_NO_REF', '请在地面放置 A4 纸或标准门禁卡。');
+  }
   const scale = Math.min(imageWidthPx, imageHeightPx) / 960;
   try {
-    if (!(scale > 0) || !Number.isFinite(scale) || (input.focal35mmEquiv ?? 26) <= 0) throw new Error('图像参数无效');
+    if (!(scale > 0) || !Number.isFinite(scale) || effectiveFocal <= 0) throw new Error('图像参数无效');
     normalize(q);
     minRefEdgePx = Math.min(...q.map((p, i) => distance(p, q[(i + 1) % 4])));
-    if (minRefEdgePx < 18 * scale) return reject('REJECTED_TOO_SMALL', '参照物短边像素不足，请靠近后重拍。');
+    if (minRefEdgePx < 18 * scale) return reject('REJECTED_TOO_SMALL', '参照物短边像素不足，请靠近或使用 0.6× 广角后重拍。');
     const ref = reference(input, q);
     const activeQ = refineRigidQuad(q, ref, scale);
     const J = input.refType === 'ID1_ACCESS_CARD' ? rigidJacobian(activeQ, ref) : null;
@@ -255,17 +341,33 @@ export function calibrateFloorPhoto(input: PhotoCalibrationInput): PhotoCalibrat
         if (v !== null) errors[j] = Math.max(errors[j], Math.abs((perturbed[j] ?? 0) - v));
       });
     }
-    const uncertain = errors[0] > 5.5;
+    // Ultra-wide lenses (< 0.85×, e.g. 0.5× / 0.6×) exhibit radial barrel distortion toward image edges.
+    // Add a calibrated wide-angle radial uncertainty margin proportional to segment edge eccentricity.
+    if (isWideAngle) {
+      const cx = imageWidthPx / 2, cy = imageHeightPx / 2;
+      const maxR = Math.hypot(cx, cy) || 1;
+      const segEcc = (seg: Segment) =>
+        Math.max(distance(seg[0], [cx, cy]), distance(seg[1], [cx, cy])) / maxR;
+      const wideStrength = Math.min(1, (0.85 - effectiveZoom) / 0.35);
+      errors[0] += base[0] * (0.012 + 0.018 * wideStrength * segEcc(primarySegmentPx));
+      if (base[1] !== null && secondarySegmentPx) {
+        errors[1] += base[1] * (0.015 + 0.022 * wideStrength * segEcc(secondarySegmentPx));
+      }
+    }
+    const maxAllowedErr = isWideAngle ? 7.5 : 5.5;
+    const uncertain = errors[0] > maxAllowedErr;
     return {
       status: uncertain ? 'REJECTED_TOO_SMALL' : 'CALIBRATED', minRefEdgePx, primarySpanCm: base[0],
       primaryUncertaintyCm: errors[0], conservativePrimaryCm: base[0] - errors[0],
       secondarySpanCm: base[1], secondaryUncertaintyCm: base[1] === null ? null : errors[1],
       estimatedVerticalHeightCm: base[2], verticalUncertaintyCm: base[2] === null ? null : errors[2],
-      messageZh: uncertain ? '角点扰动导致测宽误差超过 5.5 cm，请靠近重拍。'
-        : J ? '按刚性卡片估算，误差基于固定焦距与角点扰动。' : '已标定地面，请按保守净宽复核。',
+      effectiveZoom, effectiveFocal35mm: effectiveFocal, isWideAngle,
+      messageZh: uncertain ? `误差超过 ${maxAllowedErr.toFixed(1)} cm，请靠近地面参照物重拍。`
+        : isWideAngle ? `已按 ${effectiveZoom}× 广角（等效 ${effectiveFocal.toFixed(1)} mm）自动标定，并计入广角边缘畸变余量。`
+        : J ? '已自动识别地面门禁卡，按 6-DoF 刚性平面完成测算。' : '已自动识别地面 A4 纸，请按保守净宽复核。',
     };
   } catch {
-    return reject('REJECTED_DEGENERATE', '请检查参照物四角顺序和测量线，避免共线或跨过消失线。');
+    return reject('REJECTED_DEGENERATE', '无法识别有效地面透视平面，请保持地面标定物完整入镜。');
   }
 }
 
@@ -381,4 +483,217 @@ export function snapQuadInRoi(rgba: Uint8ClampedArray | Uint8Array, width: numbe
   const sums = hull.map(([x, y]) => x + y);
   const i = sums.indexOf(Math.min(...sums));
   return refineEdges(hull.slice(i).concat(hull.slice(0, i)), mask, stride, x0, y0);
+}
+
+/**
+ * Fully automatic floor reference object detection (A4 sheet or ID-1 access card).
+ * Eliminates manual box drawing and manual corner tweaking:
+ * 1. Downsample floor region for fast connected-component candidate search.
+ * 2. Score interior rectangular blobs by isolation, surrounding floor contrast, solidity & aspect ratio.
+ * 3. Refine the top candidate at full resolution via `snapQuadInRoi` sub-pixel edge fitting.
+ */
+export function autoDetectReferenceQuad(
+  rgba: Uint8ClampedArray | Uint8Array,
+  width: number,
+  height: number,
+  refType: PhotoCalibrationInput['refType'],
+): Quad | null {
+  if (refType === 'NONE' || width < 40 || height < 40 || rgba.length < width * height * 4) {
+    return null;
+  }
+
+  const step = Math.max(1, Math.floor(Math.max(width, height) / 480));
+  const dw = Math.floor(width / step);
+  const dh = Math.floor(height / step);
+  const yStart = Math.floor(dh * 0.34);
+  const yEnd = Math.floor(dh * 0.98);
+  const xMargin = Math.max(2, Math.floor(dw * 0.02));
+
+  // Sample floor band luminance & mean RGB for adaptive thresholding
+  const lumHist = new Uint32Array(256);
+  let floorPixels = 0;
+  let sumR = 0, sumG = 0, sumB = 0;
+  for (let y = yStart; y < yEnd; y++) {
+    for (let x = xMargin; x < dw - xMargin; x++) {
+      const p = 4 * (y * step * width + x * step);
+      const r = rgba[p]!, g = rgba[p + 1]!, b = rgba[p + 2]!;
+      const lum = Math.min(255, Math.round(0.299 * r + 0.587 * g + 0.114 * b));
+      lumHist[lum]++;
+      sumR += r; sumG += g; sumB += b;
+      floorPixels++;
+    }
+  }
+  if (floorPixels < 200) return null;
+
+  let acc = 0, p75 = 180;
+  for (let i = 0; i < 256; i++) {
+    acc += lumHist[i]!;
+    if (acc >= floorPixels * 0.75) {
+      p75 = i;
+      break;
+    }
+  }
+  const meanR = sumR / floorPixels;
+  const meanG = sumG / floorPixels;
+  const meanB = sumB / floorPixels;
+
+  const mask = new Uint8Array(dw * dh);
+  if (refType === 'A4_PAPER') {
+    const lumThresh = Math.max(202, Math.min(244, p75 + 24));
+    for (let y = yStart; y < yEnd; y++) {
+      for (let x = xMargin; x < dw - xMargin; x++) {
+        const p = 4 * (y * step * width + x * step);
+        const r = rgba[p]!, g = rgba[p + 1]!, b = rgba[p + 2]!;
+        const maxC = Math.max(r, g, b), minC = Math.min(r, g, b);
+        const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+        if (lum >= lumThresh && maxC - minC <= 36) {
+          mask[y * dw + x] = 1;
+        }
+      }
+    }
+  } else {
+    // ID-1 access / transit card: stands out on neutral floor by saturation OR strong local contrast
+    for (let y = yStart; y < yEnd; y++) {
+      for (let x = xMargin; x < dw - xMargin; x++) {
+        const p = 4 * (y * step * width + x * step);
+        const r = rgba[p]!, g = rgba[p + 1]!, b = rgba[p + 2]!;
+        const maxC = Math.max(r, g, b), minC = Math.min(r, g, b);
+        const sat = maxC - minC;
+        const dr = r - meanR, dg = g - meanG, db = b - meanB;
+        const dist2 = dr * dr + dg * dg + db * db;
+        // Colored card (e.g. green/blue/red/teal) or very sharp isolated dark card on light neutral floor
+        if ((sat >= 26 && dist2 >= 2800) || (dist2 >= 18000 && sat >= 14)) {
+          mask[y * dw + x] = 1;
+        }
+      }
+    }
+  }
+
+  const totalArea = dw * dh;
+  const minFrac = refType === 'A4_PAPER' ? 0.004 : 0.0005;
+  const maxFrac = refType === 'A4_PAPER' ? 0.16 : 0.045;
+  const queue = new Int32Array(dw * dh);
+
+  type Candidate = { x0: number; y0: number; x1: number; y1: number; score: number };
+  const candidates: Candidate[] = [];
+
+  for (let start = yStart * dw; start < yEnd * dw; start++) {
+    if (mask[start] !== 1) continue;
+    let head = 0, tail = 0;
+    queue[tail++] = start;
+    mask[start] = 2;
+    let count = 0;
+    let minX = dw, maxX = 0, minY = dh, maxY = 0;
+    let touchesBoundary = false;
+    let cR = 0, cG = 0, cB = 0;
+
+    while (head < tail) {
+      const idx = queue[head++];
+      const cx = idx % dw;
+      const cy = Math.floor(idx / dw);
+      count++;
+      if (cx < minX) minX = cx;
+      if (cx > maxX) maxX = cx;
+      if (cy < minY) minY = cy;
+      if (cy > maxY) maxY = cy;
+      if (cy <= yStart + 1 || cy >= yEnd - 2 || cx <= xMargin + 1 || cx >= dw - xMargin - 2) {
+        touchesBoundary = true;
+      }
+      const p = 4 * (cy * step * width + cx * step);
+      cR += rgba[p]!; cG += rgba[p + 1]!; cB += rgba[p + 2]!;
+
+      const n1 = idx - 1, n2 = idx + 1, n3 = idx - dw, n4 = idx + dw;
+      if (cx > 0 && mask[n1] === 1) { mask[n1] = 2; queue[tail++] = n1; }
+      if (cx + 1 < dw && mask[n2] === 1) { mask[n2] = 2; queue[tail++] = n2; }
+      if (cy > 0 && mask[n3] === 1) { mask[n3] = 2; queue[tail++] = n3; }
+      if (cy + 1 < dh && mask[n4] === 1) { mask[n4] = 2; queue[tail++] = n4; }
+    }
+
+    if (touchesBoundary) continue;
+    const frac = count / totalArea;
+    if (frac < minFrac || frac > maxFrac) continue;
+    const bw = maxX - minX + 1;
+    const bh = maxY - minY + 1;
+    if (bw < 6 || bh < 4) continue;
+    const fillRatio = count / (bw * bh);
+    if (fillRatio < 0.36) continue;
+    const aspect = Math.max(bw, bh) / Math.min(bw, bh);
+    if (aspect > (refType === 'A4_PAPER' ? 3.2 : 5.2)) continue;
+
+    // Measure contrast against a 4-pixel ring surrounding the bounding box (must be isolated on floor!)
+    const pad = Math.max(4, Math.round(Math.min(bw, bh) * 0.25));
+    let bgR = 0, bgG = 0, bgB = 0, bgN = 0;
+    const rx0 = Math.max(0, minX - pad), rx1 = Math.min(dw - 1, maxX + pad);
+    const ry0 = Math.max(0, minY - pad), ry1 = Math.min(dh - 1, maxY + pad);
+    for (let y = ry0; y <= ry1; y++) {
+      for (let x = rx0; x <= rx1; x++) {
+        if (x >= minX - 1 && x <= maxX + 1 && y >= minY - 1 && y <= maxY + 1) continue;
+        const p = 4 * (y * step * width + x * step);
+        bgR += rgba[p]!; bgG += rgba[p + 1]!; bgB += rgba[p + 2]!;
+        bgN++;
+      }
+    }
+    if (bgN < 12) continue;
+    const dr = cR / count - bgR / bgN;
+    const dg = cG / count - bgG / bgN;
+    const db = cB / count - bgB / bgN;
+    const ringContrast = Math.hypot(dr, dg, db);
+    if (ringContrast < (refType === 'A4_PAPER' ? 28 : 34)) continue;
+
+    // Prefer floor-centered, high-contrast, crisp rectangular candidates
+    const centerBias = 1 - Math.abs((minX + maxX) / (2 * dw) - 0.5) * 0.5;
+    const lowerBias = 0.7 + 0.6 * ((minY + maxY) / (2 * dh));
+    const score = ringContrast * fillRatio * centerBias * lowerBias * Math.sqrt(count);
+    candidates.push({ x0: minX * step, y0: minY * step, x1: (maxX + 1) * step, y1: (maxY + 1) * step, score });
+  }
+
+  candidates.sort((a, b) => b.score - a.score);
+
+  for (const cand of candidates.slice(0, 6)) {
+    const bw = cand.x1 - cand.x0;
+    const bh = cand.y1 - cand.y0;
+    const padX = Math.max(14, Math.round(bw * 0.26));
+    const padY = Math.max(14, Math.round(bh * 0.26));
+    const roi: Roi = {
+      x: Math.max(0, cand.x0 - padX),
+      y: Math.max(0, cand.y0 - padY),
+      w: Math.min(width, cand.x1 + padX) - Math.max(0, cand.x0 - padX),
+      h: Math.min(height, cand.y1 + padY) - Math.max(0, cand.y0 - padY),
+    };
+    const quad = snapQuadInRoi(rgba, width, height, roi);
+    if (!quad) continue;
+    try {
+      normalize(quad);
+      const edges = quad.map((p, i) => distance(p, quad[(i + 1) % 4]));
+      const minE = Math.min(...edges);
+      const maxE = Math.max(...edges);
+      const scale = Math.min(width, height) / 960;
+      if (minE < 14 * scale) continue;
+      if (maxE / minE > (refType === 'A4_PAPER' ? 3.2 : 4.5)) continue;
+      // Reject skewed wall/shadow slivers: opposite edges of a perspective rectangle must stay balanced
+      const oppRatio1 = Math.max(edges[0]!, edges[2]!) / Math.max(1e-6, Math.min(edges[0]!, edges[2]!));
+      const oppRatio2 = Math.max(edges[1]!, edges[3]!) / Math.max(1e-6, Math.min(edges[1]!, edges[3]!));
+      if (oppRatio1 > 1.55 || oppRatio2 > 1.55) continue;
+      // Verify all 4 interior corner angles lie in [35°, 145°]
+      let anglesValid = true;
+      for (let i = 0; i < 4; i++) {
+        const prev = quad[(i + 3) % 4]!;
+        const curr = quad[i]!;
+        const next = quad[(i + 1) % 4]!;
+        const ux = prev[0] - curr[0], uy = prev[1] - curr[1];
+        const vx = next[0] - curr[0], vy = next[1] - curr[1];
+        const cosA = (ux * vx + uy * vy) / (Math.hypot(ux, uy) * Math.hypot(vx, vy) || 1);
+        const deg = Math.acos(Math.max(-1, Math.min(1, cosA))) * (180 / Math.PI);
+        if (deg < 35 || deg > 145) {
+          anglesValid = false;
+          break;
+        }
+      }
+      if (!anglesValid) continue;
+      return quad;
+    } catch {
+      continue;
+    }
+  }
+  return null;
 }

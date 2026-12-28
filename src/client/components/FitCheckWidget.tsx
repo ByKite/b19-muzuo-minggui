@@ -10,16 +10,15 @@ import {
   Clock,
   ClipboardCheck,
   Eraser,
+  FolderUp,
   HelpCircle,
   Info,
-  Ruler,
   SlidersHorizontal,
 } from 'lucide-react';
 import {
   evaluateFullRoute,
   ROUTE_TEMPLATES,
   type AccessMode,
-  type CustomRouteItem,
   type FieldMeasurement,
   type FullRouteReport,
   type RouteMeasurements,
@@ -45,20 +44,19 @@ import { Tabs, TabsList, TabsTrigger } from './ui/tabs';
 interface FitCheckWidgetProps {
   readonly masters: readonly FurnitureMaster[];
   readonly master: FurnitureMaster;
-  readonly isCustomItem: boolean;
-  readonly customItem: CustomRouteItem;
   readonly market: Market;
   readonly activeEval: MarketGateEvaluation;
+  readonly activeScene: SceneId;
+  readonly onChangeActiveScene: (scene: SceneId) => void;
   readonly measurements: RouteMeasurements;
   readonly carryMode: 'WHOLE_TABLE' | 'SPLIT_CARTONS';
   readonly report: FullRouteReport;
   readonly onSelectSku: (sku: string) => void;
-  readonly onSelectCustom: () => void;
-  readonly onChangeCustomItem: (next: CustomRouteItem) => void;
   readonly onChangeMeasurements: (next: RouteMeasurements) => void;
   readonly onApplyTemplate: (templateId: string, mode: 'REPLACE_ALL' | 'FILL_EMPTY') => void;
   readonly onChangeCarryMode: (mode: 'WHOLE_TABLE' | 'SPLIT_CARTONS') => void;
-  readonly onOpenPhotoCalibrator: (scene: 'ELEVATOR_FLOOR' | 'CORRIDOR_CORNER') => void;
+  readonly onOpenPhotoCalibrator: (scene: SceneId) => void;
+  readonly onOpenCatalogImport: () => void;
   readonly onOpenDeliveryZoneSheet: () => void;
   readonly onCreateReviewTicket: (summaryZh: string) => void;
 }
@@ -121,24 +119,22 @@ function manualField(valueCm: number | null): FieldMeasurement {
 export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
   masters,
   master,
-  isCustomItem,
-  customItem,
   market,
   activeEval,
+  activeScene,
+  onChangeActiveScene,
   measurements,
   carryMode,
   report,
   onSelectSku,
-  onSelectCustom,
-  onChangeCustomItem,
   onChangeMeasurements,
   onApplyTemplate,
   onChangeCarryMode,
   onOpenPhotoCalibrator,
+  onOpenCatalogImport,
   onOpenDeliveryZoneSheet,
   onCreateReviewTicket,
 }) => {
-  const [activeScene, setActiveScene] = useState<SceneId>('L_CORRIDOR');
   const [highlightedField, setHighlightedField] = useState<string | null>(null);
   const [showAdvancedFields, setShowAdvancedFields] = useState(false);
   const [showBasisDetail, setShowBasisDetail] = useState(false);
@@ -184,11 +180,11 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
     });
     // Only adjust if user is on a scene they just explicitly disabled by changing accessMode
     if (nextMode === 'STAIR' && activeScene === 'ELEVATOR') {
-      setActiveScene('STAIR');
+      onChangeActiveScene('STAIR');
     } else if (nextMode === 'ELEVATOR' && activeScene === 'STAIR') {
-      setActiveScene('ELEVATOR');
+      onChangeActiveScene('ELEVATOR');
     } else if (nextMode === 'GROUND_FLOOR' && (activeScene === 'ELEVATOR' || activeScene === 'STAIR')) {
-      setActiveScene('DOORWAY');
+      onChangeActiveScene('DOORWAY');
     }
   };
 
@@ -323,8 +319,9 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
   };
 
   // Unified Primary CTA determination (Single source of truth from FullRouteReport!)
+  const hasSplitOption = master.detachableLegs && master.cartons.length > 1;
   const primaryCta = useMemo(() => {
-    if (!isCustomItem && carryMode === 'WHOLE_TABLE' && report.overallStatus === 'BLOCKED') {
+    if (hasSplitOption && carryMode === 'WHOLE_TABLE' && report.overallStatus === 'BLOCKED') {
       if (report.splitOverallStatus === 'PASS' || report.splitOverallStatus === 'TIGHT') {
         return {
           label: '改用拆腿分箱方案',
@@ -338,7 +335,7 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
       return {
         label: `查看受阻环节（${bn.labelZh}）`,
         variant: 'primary' as const,
-        action: () => setActiveScene(report.bottleneckScene!),
+        action: () => onChangeActiveScene(report.bottleneckScene!),
       };
     }
     if (report.overallStatus === 'BLOCKED' || report.overallStatus === 'REVIEW') {
@@ -347,7 +344,7 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
         variant: 'primary' as const,
         action: () => {
           onCreateReviewTicket(
-            `${isCustomItem ? customItem.labelZh : master.sku} ${report.overallHeadlineZh}（${report.overallSubZh}）`,
+            `${master.sku} ${report.overallHeadlineZh}（${report.overallSubZh}）`,
           );
           setSummarySheetOpen(true);
         },
@@ -359,7 +356,7 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
         variant: 'secondary' as const,
         action: () => {
           if (report.unknownScenes.length > 0 && !report.unknownScenes.includes(activeScene)) {
-            setActiveScene(report.unknownScenes[0]!);
+            onChangeActiveScene(report.unknownScenes[0]!);
           }
         },
       };
@@ -377,12 +374,12 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
       action: () => setSummarySheetOpen(true),
     };
   }, [
-    isCustomItem,
-    customItem.labelZh,
+    hasSplitOption,
     master.sku,
     carryMode,
     report,
     activeScene,
+    onChangeActiveScene,
     activeEval.requiresZoneInquiry,
     market,
     onChangeCarryMode,
@@ -390,15 +387,9 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
     onOpenDeliveryZoneSheet,
   ]);
 
-  const activeFurnitureTitle = isCustomItem
-    ? customItem.labelZh || '自定义家具'
-    : `沐野「${master.muyeTier}」${fmtCm(master.finished.lengthMm)} 餐桌`;
-
-  const activeFurnitureDims = isCustomItem
-    ? customItem.lengthCm && customItem.widthCm && customItem.heightCm
-      ? `${customItem.lengthCm} × ${customItem.widthCm} × ${customItem.heightCm} cm`
-      : '请填写实测尺寸'
-    : `${fmtCm(master.finished.lengthMm)} × ${fmtCm(master.finished.widthMm)} × ${fmtCm(master.finished.heightMm)} cm · ${master.cartons.length} 箱`;
+  const activeFurnitureTitle = master.designNameZh;
+  const activeFurnitureDims = `${fmtCm(master.finished.lengthMm)} × ${fmtCm(master.finished.widthMm)} × ${fmtCm(master.finished.heightMm)} cm · ${master.cartons.length} 箱`;
+  const activeSkuPreview = skuPreviews.find((p) => p.sku === master.sku) ?? skuPreviews[0]!;
 
   return (
     <main
@@ -409,91 +400,129 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
       <div className="mx-auto max-w-[1360px] space-y-3">
         {/* ROW 1: Compact Furniture & Route Strip (Fits tight on 1440×820 & 1366×768!) */}
         <div className="flex flex-col gap-2.5 rounded-[var(--radius-card)] border border-[#D6D0C3] bg-[#FFFDF7] px-3.5 py-2.5 shadow-[var(--shadow-xs)] lg:flex-row lg:items-center lg:justify-between">
-          {/* Mobile 1-row furniture trigger */}
+          {/* Mobile 1-row furniture summary + switcher/import */}
           <div className="flex items-center justify-between gap-2 lg:hidden">
-            <button
-              type="button"
-              onClick={() => setMobilePickerOpen(true)}
-              className="flex min-w-0 flex-1 cursor-pointer items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[#D6D0C3] bg-[#FAF7F0] px-3 py-2 text-left"
-            >
-              <div className="min-w-0">
-                <div className="truncate text-[13.5px] font-semibold text-[#1F211C]">
-                  {activeFurnitureTitle}
+            {masters.length > 1 ? (
+              <button
+                type="button"
+                onClick={() => setMobilePickerOpen(true)}
+                className="flex min-w-0 flex-1 cursor-pointer items-center justify-between gap-2 rounded-[var(--radius-md)] border border-[#D6D0C3] bg-[#FAF7F0] px-3 py-2 text-left"
+              >
+                <div className="min-w-0">
+                  <div className="truncate text-[13.5px] font-semibold text-[#1F211C]">
+                    {activeFurnitureTitle}
+                  </div>
+                  <div className="font-mono-tech text-[11.5px] text-[#5C5E55]">
+                    {activeFurnitureDims}
+                  </div>
                 </div>
-                <div className="font-mono-tech text-[11.5px] text-[#5C5E55]">
-                  {activeFurnitureDims}
+                <span className="inline-flex shrink-0 items-center gap-0.5 text-[12px] font-medium text-[#7C5D43]">
+                  <span>切换商品</span>
+                  <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </span>
+              </button>
+            ) : (
+              <div className="flex min-w-0 flex-1 items-center gap-2.5 rounded-[var(--radius-md)] border border-[#D6D0C3] bg-[#FAF7F0] px-2.5 py-2">
+                <img
+                  src={master.heroImage}
+                  alt=""
+                  className="h-8 w-10 shrink-0 rounded-[4px] object-cover"
+                  aria-hidden="true"
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-[13px] font-semibold text-[#1F211C]">
+                    {activeFurnitureTitle}
+                  </div>
+                  <div className="font-mono-tech text-[11px] text-[#5C5E55]">
+                    {activeFurnitureDims}
+                  </div>
                 </div>
+                <Button variant="secondary" size="xs" onClick={onOpenCatalogImport}>
+                  <FolderUp className="h-3.5 w-3.5 text-[#7C5D43]" aria-hidden="true" />
+                  <span>导入资料</span>
+                </Button>
               </div>
-              <span className="inline-flex shrink-0 items-center gap-0.5 text-[12px] font-medium text-[#7C5D43]">
-                <span>切换家具</span>
-                <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </span>
-            </button>
+            )}
           </div>
 
-          {/* Desktop 4-item inline product strip */}
+          {/* Desktop Product Strip (Strictly catalog items + client catalog JSON import; ZERO custom furniture!) */}
           <div
-            className="hidden flex-wrap items-center gap-1.5 lg:flex"
+            className="hidden flex-wrap items-center gap-2 lg:flex"
             role="group"
-            aria-label="选择待测算家具"
+            aria-label="当前测算商品"
           >
-            {masters.map((m, idx) => {
-              const selected = !isCustomItem && m.sku === master.sku;
-              const prev = skuPreviews[idx]!;
-              return (
-                <button
-                  key={m.sku}
-                  type="button"
-                  onClick={() => onSelectSku(m.sku)}
-                  className={`btn-press inline-flex h-9 cursor-pointer items-center gap-2 rounded-[var(--radius-md)] border px-2.5 text-[12.5px] transition-colors ${
-                    selected
-                      ? 'border-[#1F2A22] bg-[#1F2A22] font-semibold text-[#FFFDF7]'
-                      : 'border-[#D6D0C3] bg-[#FAF7F0] font-medium text-[#1F211C] hover:border-[#9E9585]'
-                  }`}
-                >
-                  <img
-                    src={m.heroImage}
-                    alt=""
-                    className="h-5 w-7 rounded-[3px] object-cover"
-                    aria-hidden="true"
-                  />
-                  <span>
-                    「{m.muyeTier}」{fmtCm(m.finished.lengthMm)}
-                  </span>
-                  <span
-                    className={`font-mono-tech rounded-[4px] px-1.5 py-0.5 text-[11px] font-semibold ${
+            {masters.length === 1 ? (
+              <div className="inline-flex h-9 items-center gap-2.5 rounded-[var(--radius-md)] border border-[#1F2A22] bg-[#1F2A22] px-3 text-[12.5px] font-semibold text-[#FFFDF7]">
+                <img
+                  src={master.heroImage}
+                  alt=""
+                  className="h-5 w-7 rounded-[3px] object-cover"
+                  aria-hidden="true"
+                />
+                <span>{master.designNameZh}</span>
+                <span className="font-mono-tech text-[11.5px] font-normal text-[#DFDDD4]">
+                  {fmtCm(master.finished.lengthMm)}×{fmtCm(master.finished.widthMm)}×
+                  {fmtCm(master.finished.heightMm)} cm · {master.cartons.length}箱
+                </span>
+                <span className="font-mono-tech rounded-[4px] bg-[#FFFDF7]/15 px-1.5 py-0.5 text-[11px] font-semibold text-[#FFFDF7]">
+                  {activeSkuPreview.status === 'PASS' ||
+                  activeSkuPreview.status === 'TIGHT' ||
+                  activeSkuPreview.status === 'BLOCKED'
+                    ? formatMargin(activeSkuPreview.marginCm)
+                    : statusShortLabel(activeSkuPreview.status)}
+                </span>
+              </div>
+            ) : (
+              masters.map((m, idx) => {
+                const selected = m.sku === master.sku;
+                const prev = skuPreviews[idx]!;
+                return (
+                  <button
+                    key={m.sku}
+                    type="button"
+                    onClick={() => onSelectSku(m.sku)}
+                    className={`btn-press inline-flex h-9 cursor-pointer items-center gap-2 rounded-[var(--radius-md)] border px-2.5 text-[12.5px] transition-colors ${
                       selected
-                        ? 'bg-[#FFFDF7]/15 text-[#FFFDF7]'
-                        : prev.status === 'BLOCKED'
-                          ? 'bg-[#FDF2F0] text-[#B8352B]'
-                          : prev.status === 'REVIEW' || prev.status === 'TIGHT'
-                            ? 'bg-[#FBF4E6] text-[#9A5B13]'
-                            : 'bg-[#EDF4EF] text-[#23533A]'
+                        ? 'border-[#1F2A22] bg-[#1F2A22] font-semibold text-[#FFFDF7]'
+                        : 'border-[#D6D0C3] bg-[#FAF7F0] font-medium text-[#1F211C] hover:border-[#9E9585]'
                     }`}
                   >
-                    {prev.status === 'PASS' || prev.status === 'TIGHT' || prev.status === 'BLOCKED'
-                      ? formatMargin(prev.marginCm)
-                      : statusShortLabel(prev.status)}
-                  </span>
-                </button>
-              );
-            })}
+                    <img
+                      src={m.heroImage}
+                      alt=""
+                      className="h-5 w-7 rounded-[3px] object-cover"
+                      aria-hidden="true"
+                    />
+                    <span>{m.designNameZh}</span>
+                    <span
+                      className={`font-mono-tech rounded-[4px] px-1.5 py-0.5 text-[11px] font-semibold ${
+                        selected
+                          ? 'bg-[#FFFDF7]/15 text-[#FFFDF7]'
+                          : prev.status === 'BLOCKED'
+                            ? 'bg-[#FDF2F0] text-[#B8352B]'
+                            : prev.status === 'REVIEW' || prev.status === 'TIGHT'
+                              ? 'bg-[#FBF4E6] text-[#9A5B13]'
+                              : 'bg-[#EDF4EF] text-[#23533A]'
+                      }`}
+                    >
+                      {prev.status === 'PASS' ||
+                      prev.status === 'TIGHT' ||
+                      prev.status === 'BLOCKED'
+                        ? formatMargin(prev.marginCm)
+                        : statusShortLabel(prev.status)}
+                    </span>
+                  </button>
+                );
+              })
+            )}
 
-            <button
-              type="button"
-              onClick={onSelectCustom}
-              className={`btn-press inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[var(--radius-md)] border px-3 text-[12.5px] transition-colors ${
-                isCustomItem
-                  ? 'border-[#1F2A22] bg-[#1F2A22] font-semibold text-[#FFFDF7]'
-                  : 'border-dashed border-[#BFB8A9] bg-[#FAF7F0] font-medium text-[#5C5E55] hover:border-[#7C5D43] hover:text-[#1F211C]'
-              }`}
-            >
-              <Ruler className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>自定义家具</span>
-            </button>
+            <Button variant="secondary" size="sm" onClick={onOpenCatalogImport}>
+              <FolderUp className="h-3.5 w-3.5 text-[#7C5D43]" aria-hidden="true" />
+              <span>导入客户产品资料</span>
+            </Button>
           </div>
 
-          {/* Right Controls: Access Mode + Template Picker */}
+          {/* Right Controls: Access Mode + Template Picker (NO duplicate top camera button!) */}
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex items-center gap-1.5">
               <span className="shrink-0 text-[12px] font-medium text-[#5C5E55]">上楼方式</span>
@@ -540,20 +569,6 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
                 </Select>
               </div>
             </div>
-
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() =>
-                onOpenPhotoCalibrator(
-                  activeScene === 'L_CORRIDOR' ? 'CORRIDOR_CORNER' : 'ELEVATOR_FLOOR',
-                )
-              }
-              className="hidden sm:inline-flex"
-            >
-              <Camera className="h-3.5 w-3.5 text-[#7C5D43]" aria-hidden="true" />
-              <span>拍照测宽</span>
-            </Button>
           </div>
         </div>
 
@@ -592,91 +607,8 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
           </div>
         )}
 
-        {/* Custom Furniture Honest Dimension Bar (ZERO fabricated packaging!) */}
-        {isCustomItem && (
-          <div className="rounded-[var(--radius-card)] border border-[#C6BFB1] bg-[#FFFDF7] p-3.5 shadow-[var(--shadow-xs)]">
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[13px] font-semibold text-[#1F211C]">自定义家具实测尺寸</span>
-                <div className="w-[172px]">
-                  <Select
-                    value={customItem.measurementBasis}
-                    onValueChange={(v) =>
-                      onChangeCustomItem({
-                        ...customItem,
-                        measurementBasis: v as CustomRouteItem['measurementBasis'],
-                      })
-                    }
-                  >
-                    <SelectTrigger size="sm" aria-label="选择尺寸口径">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="BARE_FURNITURE" description="尚未包含运输外箱">
-                        裸件成品尺寸
-                      </SelectItem>
-                      <SelectItem value="PACKED_SINGLE" description="含纸箱整件外尺寸">
-                        含包装整件尺寸
-                      </SelectItem>
-                      <SelectItem value="SPLIT_CARTONS" description="自行输入两箱实测外箱">
-                        拆箱两箱实测
-                      </SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-              {report.basisNoticeZh && (
-                <span className="text-[12px] text-[#9A5B13]">{report.basisNoticeZh}</span>
-              )}
-            </div>
-
-            <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-6">
-              <DimensionField
-                compact
-                label={customItem.measurementBasis === 'SPLIT_CARTONS' ? '第一箱长' : '家具总长'}
-                valueCm={customItem.lengthCm}
-                onChangeCm={(v) => onChangeCustomItem({ ...customItem, lengthCm: v })}
-              />
-              <DimensionField
-                compact
-                label={customItem.measurementBasis === 'SPLIT_CARTONS' ? '第一箱宽' : '家具总宽'}
-                valueCm={customItem.widthCm}
-                onChangeCm={(v) => onChangeCustomItem({ ...customItem, widthCm: v })}
-              />
-              <DimensionField
-                compact
-                label={customItem.measurementBasis === 'SPLIT_CARTONS' ? '第一箱高' : '家具总高'}
-                valueCm={customItem.heightCm}
-                onChangeCm={(v) => onChangeCustomItem({ ...customItem, heightCm: v })}
-              />
-              {customItem.measurementBasis === 'SPLIT_CARTONS' && (
-                <>
-                  <DimensionField
-                    compact
-                    label="第二箱长"
-                    valueCm={customItem.secondBoxLengthCm ?? null}
-                    onChangeCm={(v) => onChangeCustomItem({ ...customItem, secondBoxLengthCm: v })}
-                  />
-                  <DimensionField
-                    compact
-                    label="第二箱宽"
-                    valueCm={customItem.secondBoxWidthCm ?? null}
-                    onChangeCm={(v) => onChangeCustomItem({ ...customItem, secondBoxWidthCm: v })}
-                  />
-                  <DimensionField
-                    compact
-                    label="第二箱高"
-                    valueCm={customItem.secondBoxHeightCm ?? null}
-                    onChangeCm={(v) => onChangeCustomItem({ ...customItem, secondBoxHeightCm: v })}
-                  />
-                </>
-              )}
-            </div>
-          </div>
-        )}
-
         {/* ROW 2: 6 Pure-Chinese Physical Scenario Tabs (Radix Tabs) */}
-        <Tabs value={activeScene} onValueChange={(v) => setActiveScene(v as SceneId)}>
+        <Tabs value={activeScene} onValueChange={(v) => onChangeActiveScene(v as SceneId)}>
           <TabsList
             aria-label="入户物理场景切换"
             className="grid w-full grid-cols-2 gap-1.5 rounded-[var(--radius-card)] border border-[#D6D0C3] bg-[#EAE5D9]/80 p-1.5 sm:grid-cols-3 lg:grid-cols-6"
@@ -763,7 +695,6 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
                     onFocusField={() => setHighlightedField('doorway.widthCm')}
                     onBlurField={() => setHighlightedField(null)}
                     onChangeCm={(v) => setDoorwayField('widthCm', v)}
-                    onOpenCamera={() => onOpenPhotoCalibrator('ELEVATOR_FLOOR')}
                   />
                   <DimensionField
                     compact
@@ -830,7 +761,6 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
                     onFocusField={() => setHighlightedField('elevator.doorWidthCm')}
                     onBlurField={() => setHighlightedField(null)}
                     onChangeCm={(v) => setElevatorField('doorWidthCm', v)}
-                    onOpenCamera={() => onOpenPhotoCalibrator('ELEVATOR_FLOOR')}
                   />
                   <DimensionField
                     compact
@@ -864,7 +794,6 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
                     onFocusField={() => setHighlightedField('elevator.cabinDepthCm')}
                     onBlurField={() => setHighlightedField(null)}
                     onChangeCm={(v) => setElevatorField('cabinDepthCm', v)}
-                    onOpenCamera={() => onOpenPhotoCalibrator('ELEVATOR_FLOOR')}
                   />
                   <div className="col-span-2 lg:col-span-1">
                     <DimensionField
@@ -896,7 +825,6 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
                     onFocusField={() => setHighlightedField('lCorridor.width1Cm')}
                     onBlurField={() => setHighlightedField(null)}
                     onChangeCm={(v) => setLCorridorField('width1Cm', v)}
-                    onOpenCamera={() => onOpenPhotoCalibrator('CORRIDOR_CORNER')}
                   />
                   <DimensionField
                     compact
@@ -909,7 +837,6 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
                     onFocusField={() => setHighlightedField('lCorridor.width2Cm')}
                     onBlurField={() => setHighlightedField(null)}
                     onChangeCm={(v) => setLCorridorField('width2Cm', v)}
-                    onOpenCamera={() => onOpenPhotoCalibrator('CORRIDOR_CORNER')}
                   />
                   <div className="col-span-2 lg:col-span-1">
                     <DimensionField
@@ -1128,6 +1055,25 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
                 </>
               )}
             </div>
+
+            {/* SINGLE Unambiguous Photo Auto-Calibration Entry for Active Scene */}
+            <div className="mt-3.5 border-t border-[#EAE4D7] pt-3">
+              <Button
+                variant="secondary"
+                size="md"
+                onClick={() => onOpenPhotoCalibrator(activeScene)}
+                className="w-full justify-center"
+              >
+                <Camera className="h-4 w-4 text-[#7C5D43]" aria-hidden="true" />
+                <span>
+                  拍照自动测
+                  {SCENE_TABS.find((s) => s.id === activeScene)?.label ?? currentStage.labelZh}
+                </span>
+              </Button>
+              <p className="mt-1.5 mb-0 text-center text-[11px] leading-snug text-[#787870]">
+                自动识别 A4 纸或门禁卡 · 支持 0.6× 广角拍摄
+              </p>
+            </div>
           </section>
 
           {/* COLUMN 2 (CENTER): True-Scale Architectural CAD Drawing + Physical Spec Strip */}
@@ -1222,7 +1168,7 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
                     <button
                       key={id}
                       type="button"
-                      onClick={() => setActiveScene(id)}
+                      onClick={() => onChangeActiveScene(id)}
                       className="inline-flex cursor-pointer items-center gap-1 rounded-[var(--radius-sm)] bg-[#FFFDF7] px-2 py-0.5 text-[11.5px] font-semibold text-[#B8352B] ring-1 ring-[#B8352B]/30 hover:bg-[#FDF2F0]"
                     >
                       <span>另见{statusShortLabel(report.stages[id].status)}：{report.stages[id].labelZh}</span>
@@ -1264,7 +1210,7 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
             </div>
 
             {/* 3. Carry Mode Comparison (Radix RadioGroup — shows both flat & side margins!) */}
-            {!isCustomItem && (
+            {hasSplitOption && (
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
                   <span className="text-[12.5px] font-semibold text-[#1F211C]">搬运方案对比</span>
@@ -1399,12 +1345,12 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
         </Button>
       </div>
 
-      {/* Mobile Bottom Sheet Furniture Picker */}
+      {/* Mobile Bottom Sheet Furniture Picker (Catalog SKUs + Client JSON Import) */}
       <Sheet open={mobilePickerOpen} onOpenChange={setMobilePickerOpen}>
-        <SheetContent side="bottom" title="选择待测算家具" description="按你已填的通道最窄尺寸实时评估">
+        <SheetContent side="bottom" title="选择待测算商品" description="按你已填的通道最窄尺寸实时评估">
           <div className="space-y-2">
             {masters.map((m, idx) => {
-              const selected = !isCustomItem && m.sku === master.sku;
+              const selected = m.sku === master.sku;
               const prev = skuPreviews[idx]!;
               return (
                 <button
@@ -1428,7 +1374,7 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
                     />
                     <div>
                       <div className="text-[14px] font-semibold text-[#1F211C]">
-                        沐野「{m.muyeTier}」{fmtCm(m.finished.lengthMm)} 餐桌
+                        {m.designNameZh}
                       </div>
                       <div className="font-mono-tech text-[12px] text-[#5C5E55]">
                         {fmtCm(m.finished.lengthMm)} × {fmtCm(m.finished.widthMm)} ×{' '}
@@ -1443,24 +1389,18 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
               );
             })}
 
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="md"
               onClick={() => {
-                onSelectCustom();
                 setMobilePickerOpen(false);
+                onOpenCatalogImport();
               }}
-              className={`flex w-full cursor-pointer items-center justify-between rounded-[var(--radius-lg)] border border-dashed p-3 text-left ${
-                isCustomItem
-                  ? 'border-[#1F2A22] bg-[#FAF7F0]'
-                  : 'border-[#BFB8A9] bg-[#FFFDF7]'
-              }`}
+              className="w-full justify-center"
             >
-              <span className="inline-flex items-center gap-2 text-[14px] font-semibold text-[#1F211C]">
-                <Ruler className="h-4 w-4 text-[#7C5D43]" aria-hidden="true" />
-                <span>自定义家具尺寸（自由输入 cm）</span>
-              </span>
-              <ChevronRight className="h-4 w-4 text-[#6B6B63]" aria-hidden="true" />
-            </button>
+              <FolderUp className="h-4 w-4 text-[#7C5D43]" aria-hidden="true" />
+              <span>导入客户产品资料 (JSON)</span>
+            </Button>
           </div>
         </SheetContent>
       </Sheet>

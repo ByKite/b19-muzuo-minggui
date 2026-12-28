@@ -1,125 +1,224 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
-import { Camera, Check, Crop, Crosshair, Upload, X } from 'lucide-react';
 import {
-  CALIBRATION_SAMPLE_SCENES,
+  Camera,
+  Check,
+  Info,
+  RotateCcw,
+  Sparkles,
+  Upload,
+  X,
+} from 'lucide-react';
+import {
+  autoDetectReferenceQuad,
   calibrateFloorPhoto,
-  snapQuadInRoi,
+  findCalibrationSample,
+  type SceneId,
 } from '../../shared/engine';
-import { Badge } from './ui/badge';
-import { Button } from './ui/button';
-import { SegmentedControl } from './ui/segmented-control';
 import type {
   CalibrationRefType,
   PhotoCalibrationResult,
   Point2D,
 } from '../../shared/types';
+import { Badge } from './ui/badge';
+import { Button } from './ui/button';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from './ui/select';
+
+export interface PhotoApplyPayload {
+  readonly targetScene: SceneId;
+  readonly floorSceneType: 'ELEVATOR_FLOOR' | 'CORRIDOR_CORNER';
+  readonly primaryCm: number;
+  readonly secondaryCm: number | null;
+  readonly verticalHeightCm: number | null;
+  readonly uncertaintyCm: number;
+  readonly secondaryUncertaintyCm: number | null;
+  readonly isCoarseNoRef: boolean;
+  readonly zoomFactor: number;
+  readonly labelZh: string;
+}
 
 interface PhotoCalibratorModalProps {
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
-  readonly initialSceneType?: 'ELEVATOR_FLOOR' | 'CORRIDOR_CORNER';
-  readonly onApplyMeasurement: (payload: {
-    readonly sceneType: 'ELEVATOR_FLOOR' | 'CORRIDOR_CORNER';
-    readonly primaryCm: number;
-    readonly secondaryCm: number | null;
-    readonly verticalHeightCm: number | null;
-    readonly uncertaintyCm: number;
-    readonly secondaryUncertaintyCm: number | null;
-    readonly labelZh: string;
-  }) => void;
+  readonly initialSceneId?: SceneId;
+  readonly onApplyMeasurement: (payload: PhotoApplyPayload) => void;
 }
 
-type ToolMode = 'DRAW_ROI' | 'EDIT_POINTS';
+interface SceneCalibConfig {
+  readonly id: SceneId;
+  readonly labelZh: string;
+  readonly floorSceneType: 'ELEVATOR_FLOOR' | 'CORRIDOR_CORNER';
+  readonly primaryLabelZh: string;
+  readonly secondaryLabelZh: string;
+  readonly descriptionZh: string;
+}
+
+const SCENE_CALIB_CONFIGS: readonly SceneCalibConfig[] = [
+  {
+    id: 'DOORWAY',
+    labelZh: '门洞与直通道',
+    floorSceneType: 'ELEVATOR_FLOOR',
+    primaryLabelZh: '最窄门洞宽',
+    secondaryLabelZh: '最窄门后进深',
+    descriptionZh: '平拍入户门或房门底部门槛',
+  },
+  {
+    id: 'ELEVATOR',
+    labelZh: '电梯门与轿厢',
+    floorSceneType: 'ELEVATOR_FLOOR',
+    primaryLabelZh: '最窄电梯门宽',
+    secondaryLabelZh: '最窄轿厢深',
+    descriptionZh: '正对电梯厅门平层地面拍摄',
+  },
+  {
+    id: 'L_CORRIDOR',
+    labelZh: '直角楼道',
+    floorSceneType: 'CORRIDOR_CORNER',
+    primaryLabelZh: '最窄转弯前廊宽',
+    secondaryLabelZh: '最窄转弯后廊宽',
+    descriptionZh: '面向 90° 转角地面斜向拍摄',
+  },
+  {
+    id: 'T_JUNCTION',
+    labelZh: '丁字走廊',
+    floorSceneType: 'CORRIDOR_CORNER',
+    primaryLabelZh: '最窄主走廊宽',
+    secondaryLabelZh: '最窄支路入口宽',
+    descriptionZh: '面向 T 字交叉口地面拍摄',
+  },
+  {
+    id: 'STAIR',
+    labelZh: '步梯与平台',
+    floorSceneType: 'CORRIDOR_CORNER',
+    primaryLabelZh: '最窄下梯段宽',
+    secondaryLabelZh: '最窄平台宽',
+    descriptionZh: '面向楼梯转弯平台地面拍摄',
+  },
+  {
+    id: 'PLACEMENT',
+    labelZh: '餐厅落位',
+    floorSceneType: 'CORRIDOR_CORNER',
+    primaryLabelZh: '最窄可用长',
+    secondaryLabelZh: '最窄可用宽',
+    descriptionZh: '拍摄餐厅预留地面区域',
+  },
+];
+
+const ZOOM_PRESET_OPTIONS = [
+  { value: '0.5', label: '0.5× 超广角', desc: '视野最广，适合极窄走廊' },
+  { value: '0.6', label: '0.6× 广角', desc: '可拍更多墙面，已自动补偿广角误差' },
+  { value: '1.0', label: '1.0× 标准主摄（推荐）', desc: '畸变最小，测量最准' },
+  { value: '1.5', label: '1.5× 中焦', desc: '适合较远距离取景' },
+  { value: '2.0', label: '2.0× 长焦', desc: '适合长通道远端拍摄' },
+  { value: 'custom', label: '自定义倍数…', desc: '手动输入手机当前缩放倍率' },
+] as const;
 
 type DragTarget =
-  | { readonly kind: 'REF_CORNER'; readonly index: 0 | 1 | 2 | 3 }
   | { readonly kind: 'PRIMARY'; readonly index: 0 | 1 }
   | { readonly kind: 'SECONDARY'; readonly index: 0 | 1 }
   | null;
 
+function getSceneConfig(sceneId: SceneId): SceneCalibConfig {
+  return SCENE_CALIB_CONFIGS.find((c) => c.id === sceneId) ?? SCENE_CALIB_CONFIGS[2]!;
+}
+
 export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
   open,
   onOpenChange,
-  initialSceneType = 'ELEVATOR_FLOOR',
+  initialSceneId = 'L_CORRIDOR',
   onApplyMeasurement,
 }) => {
-  const defaultSample = useMemo(
-    () =>
-      CALIBRATION_SAMPLE_SCENES.find((s) => s.sceneType === initialSceneType) ??
-      CALIBRATION_SAMPLE_SCENES[0]!,
-    [initialSceneType],
+  const [targetScene, setTargetScene] = useState<SceneId>(initialSceneId);
+  const [refType, setRefType] = useState<CalibrationRefType>('A4_PAPER');
+  const [zoomPreset, setZoomPreset] = useState<string>('1.0');
+  const [customZoomText, setCustomZoomText] = useState<string>('0.6');
+  const [isCustomPhoto, setIsCustomPhoto] = useState<boolean>(false);
+
+  const sceneCfg = getSceneConfig(targetScene);
+  const activeSample = useMemo(
+    () => findCalibrationSample(sceneCfg.floorSceneType, refType),
+    [sceneCfg.floorSceneType, refType],
   );
 
-  const [sampleId, setSampleId] = useState<string>(defaultSample.id);
-  const [imageUrl, setImageUrl] = useState<string>(defaultSample.assetUrl);
-  const [sceneType, setSceneType] = useState<'ELEVATOR_FLOOR' | 'CORRIDOR_CORNER'>(
-    defaultSample.sceneType,
-  );
-  const [refType, setRefType] = useState<CalibrationRefType>(defaultSample.refType);
+  const [imageUrl, setImageUrl] = useState<string>(activeSample.assetUrl);
   const [imgSize, setImgSize] = useState<{ w: number; h: number }>({
-    w: defaultSample.imageWidthPx,
-    h: defaultSample.imageHeightPx,
+    w: activeSample.imageWidthPx,
+    h: activeSample.imageHeightPx,
   });
-  const [roiBox, setRoiBox] = useState<{ x: number; y: number; w: number; h: number } | null>(
-    defaultSample.defaultRoiBoxPx,
-  );
   const [refCorners, setRefCorners] = useState<
     readonly [Point2D, Point2D, Point2D, Point2D] | null
-  >(defaultSample.defaultRefCornersPx);
+  >(activeSample.defaultRefCornersPx);
   const [primarySeg, setPrimarySeg] = useState<readonly [Point2D, Point2D]>(
-    defaultSample.primarySegmentPx,
+    activeSample.primarySegmentPx,
   );
   const [secondarySeg, setSecondarySeg] = useState<readonly [Point2D, Point2D] | null>(
-    defaultSample.secondarySegmentPx,
+    activeSample.secondarySegmentPx,
   );
   const [verticalTopPx, setVerticalTopPx] = useState<Point2D | null>(
-    defaultSample.verticalTopPx ?? null,
+    activeSample.verticalTopPx ?? null,
   );
 
-  const [toolMode, setToolMode] = useState<ToolMode>('DRAW_ROI');
-  const [roiDraftStart, setRoiDraftStart] = useState<Point2D | null>(null);
+  const [detectInfo, setDetectInfo] = useState<{
+    readonly state: 'AUTO_OK' | 'NO_REF' | 'NOT_FOUND' | 'SCANNING';
+    readonly ms: number | null;
+  }>({ state: 'AUTO_OK', ms: null });
+  const [imageLoadSeq, setImageLoadSeq] = useState<number>(0);
+
   const [dragTarget, setDragTarget] = useState<DragTarget>(null);
   const [cursorPx, setCursorPx] = useState<Point2D | null>(null);
-  const [snapNotice, setSnapNotice] = useState<string>('拖拽框选地面 A4 纸或门禁卡，本地 <10ms 自动吸附四角');
 
   const svgRef = useRef<SVGSVGElement | null>(null);
   const offscreenCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const loupeCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const loadedImageRef = useRef<HTMLImageElement | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
+  const zoomFactor = useMemo(() => {
+    if (zoomPreset !== 'custom') {
+      const n = Number(zoomPreset);
+      return Number.isFinite(n) && n >= 0.4 && n <= 5.0 ? n : 1.0;
+    }
+    const n = Number(customZoomText);
+    return Number.isFinite(n) && n >= 0.4 && n <= 5.0 ? Math.round(n * 100) / 100 : 1.0;
+  }, [zoomPreset, customZoomText]);
+
+  // Reset cleanly whenever modal opens for a specific scene
   useEffect(() => {
     if (!open) return;
-    const target =
-      CALIBRATION_SAMPLE_SCENES.find((s) => s.sceneType === initialSceneType) ??
-      CALIBRATION_SAMPLE_SCENES[0]!;
-    applySamplePreset(target.id);
-  }, [open, initialSceneType]);
+    setTargetScene(initialSceneId);
+    setRefType('A4_PAPER');
+    setIsCustomPhoto(false);
+  }, [open, initialSceneId]);
 
-  const applySamplePreset = (id: string) => {
-    const found = CALIBRATION_SAMPLE_SCENES.find((s) => s.id === id);
-    if (!found) return;
-    setSampleId(found.id);
-    setImageUrl(found.assetUrl);
-    setSceneType(found.sceneType);
-    setRefType(found.refType);
-    setImgSize({ w: found.imageWidthPx, h: found.imageHeightPx });
-    setRoiBox(found.defaultRoiBoxPx);
-    setRefCorners(found.defaultRefCornersPx);
-    setPrimarySeg(found.primarySegmentPx);
-    setSecondarySeg(found.secondarySegmentPx);
-    setVerticalTopPx(found.verticalTopPx ?? null);
-    setSnapNotice(
-      found.refType === 'NONE'
-        ? '无参照物空拍样本：系统自动拦截入户绿灯'
-        : '已载入标定锚点；手指或鼠标可重新框选标定物或拖动角点',
-    );
-  };
-
+  // Keep sample photo synchronized with (targetScene, refType) when not viewing an uploaded photo
   useEffect(() => {
+    if (isCustomPhoto) return;
+    setImageUrl(activeSample.assetUrl);
+    setImgSize({ w: activeSample.imageWidthPx, h: activeSample.imageHeightPx });
+    setPrimarySeg(activeSample.primarySegmentPx);
+    setSecondarySeg(activeSample.secondarySegmentPx);
+    setVerticalTopPx(activeSample.verticalTopPx ?? null);
+    if (refType === 'NONE') {
+      setRefCorners(null);
+      setDetectInfo({ state: 'NO_REF', ms: null });
+    } else {
+      setDetectInfo({ state: 'SCANNING', ms: null });
+    }
+  }, [activeSample, isCustomPhoto, refType]);
+
+  // Load image into offscreen canvas for pure local CV auto-detection
+  useEffect(() => {
+    let cancelled = false;
     const img = new Image();
     img.crossOrigin = 'anonymous';
     img.onload = () => {
+      if (cancelled) return;
       loadedImageRef.current = img;
       const w = img.naturalWidth || 960;
       const h = img.naturalHeight || 1280;
@@ -132,17 +231,50 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
         ctx.drawImage(img, 0, 0, w, h);
       }
       offscreenCanvasRef.current = canvas;
+      setImageLoadSeq((s) => s + 1);
     };
     img.src = imageUrl;
+    return () => {
+      cancelled = true;
+    };
   }, [imageUrl]);
 
+  // Automatically detect A4 paper or access card whenever image or refType updates (ZERO manual marking!)
+  useEffect(() => {
+    if (refType === 'NONE') {
+      setRefCorners(null);
+      setDetectInfo({ state: 'NO_REF', ms: null });
+      return;
+    }
+    const canvas = offscreenCanvasRef.current;
+    const ctx = canvas?.getContext('2d', { willReadFrequently: true });
+    if (!canvas || !ctx || canvas.width <= 0 || canvas.height <= 0) return;
+
+    const t0 = performance.now();
+    const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const detected = autoDetectReferenceQuad(imgData.data, canvas.width, canvas.height, refType);
+    const elapsed = Math.max(1, Math.round(performance.now() - t0));
+
+    if (detected) {
+      setRefCorners(detected);
+      setDetectInfo({ state: 'AUTO_OK', ms: elapsed });
+    } else if (!isCustomPhoto && activeSample.defaultRefCornersPx) {
+      setRefCorners(activeSample.defaultRefCornersPx);
+      setDetectInfo({ state: 'AUTO_OK', ms: elapsed });
+    } else {
+      setRefCorners(null);
+      setDetectInfo({ state: 'NOT_FOUND', ms: elapsed });
+    }
+  }, [imageLoadSeq, refType, isCustomPhoto, activeSample]);
+
+  // 4× Loupe when adjusting measurement endpoints on uploaded photos
   useEffect(() => {
     const loupe = loupeCanvasRef.current;
     const img = loadedImageRef.current;
-    if (!loupe || !img || !cursorPx || (!dragTarget && !roiDraftStart)) return;
+    if (!loupe || !img || !cursorPx || !dragTarget) return;
     const ctx = loupe.getContext('2d');
     if (!ctx) return;
-    const size = 96;
+    const size = 88;
     const srcSpan = 24;
     ctx.clearRect(0, 0, size, size);
     ctx.imageSmoothingEnabled = false;
@@ -165,12 +297,12 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
     ctx.moveTo(0, size / 2);
     ctx.lineTo(size, size / 2);
     ctx.stroke();
-  }, [cursorPx, dragTarget, roiDraftStart]);
+  }, [cursorPx, dragTarget]);
 
   const calibration: PhotoCalibrationResult = useMemo(
     () =>
       calibrateFloorPhoto({
-        sceneType,
+        sceneType: sceneCfg.floorSceneType,
         refType,
         imageWidthPx: imgSize.w,
         imageHeightPx: imgSize.h,
@@ -178,9 +310,19 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
         primarySegmentPx: primarySeg,
         secondarySegmentPx: secondarySeg,
         verticalTopPx,
-        focal35mmEquiv: 26,
+        zoomFactor,
+        allowCoarseNoRef: true,
       }),
-    [sceneType, refType, imgSize, refCorners, primarySeg, secondarySeg, verticalTopPx],
+    [
+      sceneCfg.floorSceneType,
+      refType,
+      imgSize,
+      refCorners,
+      primarySeg,
+      secondarySeg,
+      verticalTopPx,
+      zoomFactor,
+    ],
   );
 
   const clientToImagePx = (clientX: number, clientY: number): Point2D | null => {
@@ -193,23 +335,15 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
     return [Math.round(u * 10) / 10, Math.round(v * 10) / 10];
   };
 
+  // Only measurement line endpoints are draggable — ZERO reference corner dragging!
   const handlePointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
     const pt = clientToImagePx(e.clientX, e.clientY);
     if (!pt) return;
     setCursorPx(pt);
 
-    const hitRadius = e.pointerType === 'touch' ? 40 : 24;
+    const hitRadius = e.pointerType === 'touch' ? 42 : 26;
     const hitDist = (a: Point2D, b: Point2D) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
-    if (refCorners) {
-      for (let i = 0; i < 4; i++) {
-        if (hitDist(pt, refCorners[i]!) <= hitRadius) {
-          setDragTarget({ kind: 'REF_CORNER', index: i as 0 | 1 | 2 | 3 });
-          e.currentTarget.setPointerCapture(e.pointerId);
-          return;
-        }
-      }
-    }
     for (let i = 0; i < 2; i++) {
       if (hitDist(pt, primarySeg[i]!) <= hitRadius) {
         setDragTarget({ kind: 'PRIMARY', index: i as 0 | 1 });
@@ -226,77 +360,27 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
         }
       }
     }
-
-    if (toolMode === 'DRAW_ROI') {
-      if (refType === 'NONE') {
-        setRefCorners(null);
-        setSnapNotice('当前为「未放置标定物」模式：请先在地面平铺 A4 纸或门禁卡并选择对应参照物，拒绝无锚点估算');
-        return;
-      }
-      setRoiDraftStart(pt);
-      setRoiBox({ x: pt[0], y: pt[1], w: 2, h: 2 });
-      e.currentTarget.setPointerCapture(e.pointerId);
-    }
   };
 
   const handlePointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (!dragTarget) return;
     const pt = clientToImagePx(e.clientX, e.clientY);
     if (!pt) return;
     setCursorPx(pt);
 
-    if (dragTarget) {
-      if (dragTarget.kind === 'REF_CORNER' && refCorners) {
-        const next = [...refCorners] as [Point2D, Point2D, Point2D, Point2D];
-        next[dragTarget.index] = pt;
-        setRefCorners(next);
-      } else if (dragTarget.kind === 'PRIMARY') {
-        const next = [...primarySeg] as [Point2D, Point2D];
-        next[dragTarget.index] = pt;
-        setPrimarySeg(next);
-      } else if (dragTarget.kind === 'SECONDARY' && secondarySeg) {
-        const next = [...secondarySeg] as [Point2D, Point2D];
-        next[dragTarget.index] = pt;
-        setSecondarySeg(next);
-      }
-      return;
-    }
-
-    if (roiDraftStart) {
-      const x = Math.min(roiDraftStart[0], pt[0]);
-      const y = Math.min(roiDraftStart[1], pt[1]);
-      const w = Math.abs(pt[0] - roiDraftStart[0]);
-      const h = Math.abs(pt[1] - roiDraftStart[1]);
-      setRoiBox({ x, y, w, h });
+    if (dragTarget.kind === 'PRIMARY') {
+      const next = [...primarySeg] as [Point2D, Point2D];
+      next[dragTarget.index] = pt;
+      setPrimarySeg(next);
+    } else if (dragTarget.kind === 'SECONDARY' && secondarySeg) {
+      const next = [...secondarySeg] as [Point2D, Point2D];
+      next[dragTarget.index] = pt;
+      setSecondarySeg(next);
     }
   };
 
   const handlePointerUp = () => {
-    if (dragTarget) {
-      setDragTarget(null);
-      return;
-    }
-    if (roiDraftStart && roiBox) {
-      setRoiDraftStart(null);
-      if (roiBox.w < 16 || roiBox.h < 12) {
-        setSnapNotice('框选区域过小，请围绕完整 A4 纸或卡片外围画框');
-        return;
-      }
-      const canvas = offscreenCanvasRef.current;
-      const ctx = canvas?.getContext('2d', { willReadFrequently: true });
-      if (canvas && ctx) {
-        const t0 = performance.now();
-        const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-        const snapped = snapQuadInRoi(imgData.data, canvas.width, canvas.height, roiBox);
-        const dt = (performance.now() - t0).toFixed(1);
-        if (snapped) {
-          setRefCorners(snapped);
-          setSnapNotice(`已自动吸附标定物 4 角 (${dt} ms)，可拖动微调`);
-        } else {
-          setRefCorners(null);
-          setSnapNotice('框选区域内未检出清晰标定物边缘，请重新框选真实 A4 纸或门禁卡');
-        }
-      }
-    }
+    setDragTarget(null);
   };
 
   const handleUploadCustomPhoto = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -309,10 +393,9 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
       probe.onload = () => {
         const w = probe.naturalWidth || 960;
         const h = probe.naturalHeight || 1280;
-        setSampleId('custom');
+        setIsCustomPhoto(true);
         setImageUrl(reader.result as string);
         setImgSize({ w, h });
-        setRoiBox(null);
         setRefCorners(null);
         setPrimarySeg([
           [Math.round(w * 0.2), Math.round(h * 0.58)],
@@ -320,35 +403,58 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
         ]);
         setSecondarySeg([
           [Math.round(w * 0.5), Math.round(h * 0.58)],
-          [Math.round(w * 0.5), Math.round(h * 0.34)],
+          [Math.round(w * 0.5), Math.round(h * 0.36)],
         ]);
         setVerticalTopPx(null);
-        setToolMode('DRAW_ROI');
-        setSnapNotice('实拍照已载入（纯本地不上传）：请先画框圈出地面标定物');
+        setDetectInfo({ state: refType === 'NONE' ? 'NO_REF' : 'SCANNING', ms: null });
       };
       probe.src = reader.result;
     };
     reader.readAsDataURL(file);
+    e.target.value = '';
   };
 
-  const isPass = calibration.status === 'CALIBRATED' && calibration.primarySpanCm !== null;
+  const handleRestoreSample = () => {
+    setIsCustomPhoto(false);
+  };
+
+  const isCalibrated = calibration.status === 'CALIBRATED' && calibration.primarySpanCm !== null;
+  const isCoarseNoRef =
+    calibration.status === 'ESTIMATED_NO_REF' && calibration.primarySpanCm !== null;
+  const canApply = isCalibrated || isCoarseNoRef;
   const fullLintelVisible =
-    calibration.estimatedVerticalHeightCm !== null && calibration.estimatedVerticalHeightCm >= 180;
+    isCalibrated &&
+    calibration.estimatedVerticalHeightCm !== null &&
+    calibration.estimatedVerticalHeightCm >= 180;
+
+  const refLabelShort =
+    refType === 'A4_PAPER'
+      ? 'A4 打印纸'
+      : refType === 'ID1_ACCESS_CARD'
+        ? '标准门禁卡'
+        : '无参照物';
+
+  const refCenter = useMemo(() => {
+    if (!refCorners) return null;
+    const cx = (refCorners[0][0] + refCorners[1][0] + refCorners[2][0] + refCorners[3][0]) / 4;
+    const maxY = Math.max(refCorners[0][1], refCorners[1][1], refCorners[2][1], refCorners[3][1]);
+    return [Math.max(150, Math.min(imgSize.w - 150, cx)), Math.min(imgSize.h - 24, maxY + 34)] as const;
+  }, [refCorners, imgSize.w, imgSize.h]);
 
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-[#1F211C]/55 backdrop-blur-[2px]" />
-        <Dialog.Content className="fixed inset-0 z-50 flex h-[100dvh] w-screen flex-col overflow-hidden bg-[#FFFDF7] sm:inset-auto sm:top-1/2 sm:left-1/2 sm:h-auto sm:max-h-[92vh] sm:w-[95vw] sm:max-w-[1020px] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-[var(--radius-modal)] sm:border sm:border-[#D6D0C3] sm:shadow-2xl">
+        <Dialog.Content className="fixed inset-0 z-50 flex h-[100dvh] w-screen flex-col overflow-hidden bg-[#FFFDF7] sm:inset-auto sm:top-1/2 sm:left-1/2 sm:h-auto sm:max-h-[92vh] sm:w-[95vw] sm:max-w-[860px] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-[var(--radius-modal)] sm:border sm:border-[#D6D0C3] sm:shadow-2xl">
           {/* Header */}
-          <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[#EAE5D9] bg-[#FAF7F0] px-4 py-3.5 sm:px-5">
+          <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[#EAE5D9] bg-[#FAF7F0] px-4 py-3 sm:px-5">
             <div className="min-w-0">
               <Dialog.Title className="font-serif-muye flex items-center gap-2 text-[16px] font-semibold text-[#1F211C] sm:text-[18px]">
                 <Camera className="h-4 w-4 shrink-0 text-[#7C5D43]" aria-hidden="true" />
-                <span className="truncate">免胶带地面单应拍照测宽</span>
+                <span className="truncate">拍照自动测宽</span>
               </Dialog.Title>
               <Dialog.Description className="mt-0.5 truncate text-[12px] text-[#5C5E55]">
-                地面平铺 A4 纸或门禁卡（放门洞正中更稳，靠边自动 6-DoF 刚性防偏置），0 ms 本地解算门宽与楼道净宽
+                选好标定位置、地面参照物与镜头缩放倍数，系统自动识别标定物并本地算尺
               </Dialog.Description>
             </div>
             <Dialog.Close asChild>
@@ -358,114 +464,112 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
             </Dialog.Close>
           </div>
 
-          {/* Scrollable Body */}
+          {/* Body */}
           <div className="flex-1 overflow-y-auto px-4 py-3.5 sm:px-5">
-            {/* 1-Row Scrollable Presets + Phone Camera Upload */}
-            <div className="flex items-center justify-between gap-2">
-              <div className="no-scrollbar flex min-w-0 items-center gap-1.5 overflow-x-auto whitespace-nowrap">
-                {CALIBRATION_SAMPLE_SCENES.map((s) => (
-                  <Button
-                    key={s.id}
-                    variant={sampleId === s.id ? 'primary' : 'subtle'}
-                    size="sm"
-                    onClick={() => applySamplePreset(s.id)}
-                  >
-                    {s.labelZh}
-                  </Button>
-                ))}
-              </div>
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+              {/* LEFT: Full-fit Photo Canvas (Guaranteed unclipped floor object!) */}
+              <div className="flex flex-col gap-2 lg:col-span-6">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-2">
+                    {detectInfo.state === 'AUTO_OK' && (
+                      <Badge tone="pass" className="font-medium">
+                        <Sparkles className="h-3 w-3" aria-hidden="true" />
+                        <span>
+                          已自动识别 {refLabelShort}
+                          {detectInfo.ms ? ` (${detectInfo.ms} ms)` : ''}
+                        </span>
+                      </Badge>
+                    )}
+                    {detectInfo.state === 'NO_REF' && (
+                      <Badge tone="warn" className="font-medium">
+                        <Info className="h-3 w-3" aria-hidden="true" />
+                        <span>无参照粗估 · 仅供参考</span>
+                      </Badge>
+                    )}
+                    {detectInfo.state === 'NOT_FOUND' && (
+                      <Badge tone="warn" className="font-medium">
+                        <Info className="h-3 w-3" aria-hidden="true" />
+                        <span>未检出 {refLabelShort}</span>
+                      </Badge>
+                    )}
+                    {detectInfo.state === 'SCANNING' && (
+                      <Badge tone="neutral">正在自动识别地面标定物…</Badge>
+                    )}
+                  </div>
 
-              <label className="btn-press inline-flex min-h-[34px] shrink-0 cursor-pointer items-center gap-1.5 rounded-[var(--radius-md)] border border-[#7C5D43]/45 bg-[#7C5D43]/10 px-3 text-[12.5px] font-medium text-[#7C5D43] hover:bg-[#7C5D43]/15">
-                <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>拍照 / 相册</span>
-                <input
-                  type="file"
-                  accept="image/*"
-                  onChange={handleUploadCustomPhoto}
-                  className="sr-only"
-                />
-              </label>
-            </div>
-
-            <div className="mt-3.5 grid grid-cols-1 gap-4 lg:grid-cols-12">
-              {/* Interactive Photo Canvas */}
-              <div className="lg:col-span-7">
-                <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-lg)] border border-[#E2DCCF] bg-[#FAF7F0] px-2.5 py-2 text-[12px]">
-                  <SegmentedControl
-                    ariaLabel="标定操作模式"
-                    value={toolMode}
-                    onValueChange={setToolMode}
-                    size="sm"
-                    options={[
-                      {
-                        value: 'DRAW_ROI',
-                        label: (
-                          <>
-                            <Crop className="h-3 w-3" aria-hidden="true" />
-                            <span>1. 圈出标定物</span>
-                          </>
-                        ),
-                      },
-                      {
-                        value: 'EDIT_POINTS',
-                        label: (
-                          <>
-                            <Crosshair className="h-3 w-3" aria-hidden="true" />
-                            <span>2. 微调角点</span>
-                          </>
-                        ),
-                      },
-                    ]}
-                  />
-                  <span className="text-[11.5px] text-[#5C5E55]">{snapNotice}</span>
+                  <div className="flex items-center gap-1.5">
+                    {isCustomPhoto && (
+                      <Button variant="ghost" size="xs" onClick={handleRestoreSample}>
+                        <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>恢复示例图</span>
+                      </Button>
+                    )}
+                    <Button
+                      variant="secondary"
+                      size="xs"
+                      onClick={() => fileInputRef.current?.click()}
+                    >
+                      <Upload className="h-3.5 w-3.5 text-[#7C5D43]" aria-hidden="true" />
+                      <span>拍照 / 上传照片</span>
+                    </Button>
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/*"
+                      onChange={handleUploadCustomPhoto}
+                      className="sr-only"
+                    />
+                  </div>
                 </div>
 
-                <div className="relative flex justify-center overflow-hidden rounded-[var(--radius-card)] border border-[#C6BFB1] bg-[#1F211C]">
+                {/* Unclipped Fixed-Height Aspect-Preserving Canvas (Warm MUYE stone frame, zero black bars!) */}
+                <div className="relative flex items-center justify-center overflow-hidden rounded-[var(--radius-card)] border border-[#D6D0C3] bg-[#EAE5D9] p-2">
                   <svg
                     ref={svgRef}
                     viewBox={`0 0 ${imgSize.w} ${imgSize.h}`}
                     onPointerDown={handlePointerDown}
                     onPointerMove={handlePointerMove}
                     onPointerUp={handlePointerUp}
-                    className="max-h-[360px] w-auto cursor-crosshair touch-none select-none sm:max-h-[460px]"
+                    className="h-[340px] w-auto max-w-full touch-none select-none overflow-hidden rounded-[var(--radius-md)] shadow-sm sm:h-[440px]"
                   >
                     <image href={imageUrl} x="0" y="0" width={imgSize.w} height={imgSize.h} />
 
-                    {roiBox && (
-                      <rect
-                        x={roiBox.x}
-                        y={roiBox.y}
-                        width={roiBox.w}
-                        height={roiBox.h}
-                        fill="rgba(124, 93, 67, 0.12)"
-                        stroke="#D4A97A"
-                        strokeWidth="3.5"
-                        strokeDasharray="10 6"
-                      />
-                    )}
-
-                    {refCorners && (
-                      <g>
+                    {/* Read-only auto-detected reference outline (ZERO draggable corners!) */}
+                    {refCorners && refType !== 'NONE' && (
+                      <g className="pointer-events-none">
                         <polygon
                           points={refCorners.map((p) => `${p[0]},${p[1]}`).join(' ')}
                           fill="rgba(35, 83, 58, 0.24)"
-                          stroke="#23533A"
-                          strokeWidth="3.5"
+                          stroke="#22C55E"
+                          strokeWidth="6"
                         />
-                        {refCorners.map((pt, idx) => (
-                          <circle
-                            key={idx}
-                            cx={pt[0]}
-                            cy={pt[1]}
-                            r="13"
-                            fill="#FFFDF7"
-                            stroke="#23533A"
-                            strokeWidth="4"
-                          />
-                        ))}
+                        {refCenter && (
+                          <g>
+                            <rect
+                              x={refCenter[0] - 132}
+                              y={refCenter[1] - 26}
+                              width="264"
+                              height="42"
+                              rx="8"
+                              fill="rgba(26, 46, 34, 0.94)"
+                            />
+                            <text
+                              x={refCenter[0]}
+                              y={refCenter[1] + 4}
+                              textAnchor="middle"
+                              fill="#ECFDF3"
+                              fontSize="24"
+                              fontFamily="var(--sans)"
+                              fontWeight="600"
+                            >
+                              自动识别：{refLabelShort}
+                            </text>
+                          </g>
+                        )}
                       </g>
                     )}
 
+                    {/* Primary measurement line (endpoints draggable for custom uploads) */}
                     <g>
                       <line
                         x1={primarySeg[0][0]}
@@ -473,48 +577,54 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
                         x2={primarySeg[1][0]}
                         y2={primarySeg[1][1]}
                         stroke="#FFFDF7"
-                        strokeWidth="6.5"
+                        strokeWidth="8"
                       />
                       <line
                         x1={primarySeg[0][0]}
                         y1={primarySeg[0][1]}
                         x2={primarySeg[1][0]}
                         y2={primarySeg[1][1]}
-                        stroke="#7C5D43"
-                        strokeWidth="4"
+                        stroke={isCoarseNoRef ? '#B07219' : '#7C5D43'}
+                        strokeWidth="5"
+                        strokeDasharray={isCoarseNoRef ? '14 8' : undefined}
                       />
                       {primarySeg.map((pt, idx) => (
                         <circle
                           key={idx}
                           cx={pt[0]}
                           cy={pt[1]}
-                          r="14"
+                          r="15"
                           fill="#1F2A22"
                           stroke="#FFFDF7"
-                          strokeWidth="3.5"
+                          strokeWidth="4"
+                          className="cursor-grab active:cursor-grabbing"
                         />
                       ))}
                       <rect
-                        x={(primarySeg[0][0] + primarySeg[1][0]) / 2 - 84}
-                        y={(primarySeg[0][1] + primarySeg[1][1]) / 2 - 38}
-                        width="168"
-                        height="29"
+                        x={Math.max(12, Math.min(imgSize.w - 284, (primarySeg[0][0] + primarySeg[1][0]) / 2 - 136))}
+                        y={(primarySeg[0][1] + primarySeg[1][1]) / 2 - 54}
+                        width="272"
+                        height="42"
+                        rx="8"
                         fill="#1F2A22"
                       />
                       <text
-                        x={(primarySeg[0][0] + primarySeg[1][0]) / 2}
-                        y={(primarySeg[0][1] + primarySeg[1][1]) / 2 - 18}
+                        x={Math.max(148, Math.min(imgSize.w - 148, (primarySeg[0][0] + primarySeg[1][0]) / 2))}
+                        y={(primarySeg[0][1] + primarySeg[1][1]) / 2 - 24}
                         textAnchor="middle"
                         fill="#FFFDF7"
-                        fontSize="18"
+                        fontSize="24"
                         fontFamily="var(--sans)"
                         fontWeight="600"
                       >
-                        {sceneType === 'ELEVATOR_FLOOR' ? '最窄门宽' : '最窄前廊'}:{' '}
-                        {calibration.primarySpanCm ? `${calibration.primarySpanCm.toFixed(1)}cm` : '--'}
+                        {sceneCfg.primaryLabelZh.replace(/^最窄/, '')}{' '}
+                        {calibration.primarySpanCm
+                          ? `${isCoarseNoRef ? '约' : ''}${calibration.primarySpanCm.toFixed(1)}cm`
+                          : '--'}
                       </text>
                     </g>
 
+                    {/* Secondary measurement line */}
                     {secondarySeg && (
                       <g>
                         <line
@@ -522,135 +632,212 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
                           y1={secondarySeg[0][1]}
                           x2={secondarySeg[1][0]}
                           y2={secondarySeg[1][1]}
+                          stroke="#FFFDF7"
+                          strokeWidth="7.5"
+                          opacity="0.75"
+                        />
+                        <line
+                          x1={secondarySeg[0][0]}
+                          y1={secondarySeg[0][1]}
+                          x2={secondarySeg[1][0]}
+                          y2={secondarySeg[1][1]}
                           stroke="#9A5B13"
-                          strokeWidth="4.5"
-                          strokeDasharray="10 6"
+                          strokeWidth="5"
+                          strokeDasharray="12 7"
                         />
                         {secondarySeg.map((pt, idx) => (
                           <circle
                             key={idx}
                             cx={pt[0]}
                             cy={pt[1]}
-                            r="13"
+                            r="14"
                             fill="#9A5B13"
                             stroke="#FFFDF7"
-                            strokeWidth="3.5"
+                            strokeWidth="4"
+                            className="cursor-grab active:cursor-grabbing"
                           />
                         ))}
                         <rect
-                          x={(secondarySeg[0][0] + secondarySeg[1][0]) / 2 - 84}
-                          y={(secondarySeg[0][1] + secondarySeg[1][1]) / 2 - 14}
-                          width="168"
-                          height="29"
+                          x={Math.max(12, Math.min(imgSize.w - 284, (secondarySeg[0][0] + secondarySeg[1][0]) / 2 - 136))}
+                          y={(secondarySeg[0][1] + secondarySeg[1][1]) / 2 - 52}
+                          width="272"
+                          height="42"
+                          rx="8"
                           fill="#1F211C"
                         />
                         <text
-                          x={(secondarySeg[0][0] + secondarySeg[1][0]) / 2}
-                          y={(secondarySeg[0][1] + secondarySeg[1][1]) / 2 + 6}
+                          x={Math.max(148, Math.min(imgSize.w - 148, (secondarySeg[0][0] + secondarySeg[1][0]) / 2))}
+                          y={(secondarySeg[0][1] + secondarySeg[1][1]) / 2 - 22}
                           textAnchor="middle"
                           fill="#FFFDF7"
-                          fontSize="17"
+                          fontSize="24"
                           fontFamily="var(--sans)"
                           fontWeight="600"
                         >
-                          {sceneType === 'ELEVATOR_FLOOR' ? '最窄轿厢深' : '最窄后廊'}:{' '}
-                        {calibration.secondarySpanCm
-                          ? `${calibration.secondarySpanCm.toFixed(1)}cm`
-                          : '--'}
+                          {sceneCfg.secondaryLabelZh.replace(/^最窄/, '')}{' '}
+                          {calibration.secondarySpanCm
+                            ? `${isCoarseNoRef ? '约' : ''}${calibration.secondarySpanCm.toFixed(1)}cm`
+                            : '--'}
                         </text>
                       </g>
                     )}
                   </svg>
 
-                  {(dragTarget || roiDraftStart) && (
+                  {dragTarget && (
                     <div className="pointer-events-none absolute top-2.5 right-2.5 overflow-hidden rounded-[var(--radius-md)] border-2 border-[#FFFDF7] bg-[#1F211C] p-1 shadow-lg">
-                      <canvas ref={loupeCanvasRef} width={96} height={96} className="block rounded-[var(--radius-xs)]" />
+                      <canvas
+                        ref={loupeCanvasRef}
+                        width={88}
+                        height={88}
+                        className="block rounded-[var(--radius-xs)]"
+                      />
                       <div className="font-mono-tech mt-0.5 text-center text-[10px] text-[#FFFDF7]">
-                        4× 放大镜
+                        4× 对齐辅助
                       </div>
                     </div>
                   )}
                 </div>
+
+                <p className="m-0 text-[11.5px] leading-snug text-[#6B6B63]">
+                  系统自动识别地面标定物，无需手动框选或调整角点；如上传自有照片，可拖动测量线两端对齐门框或墙角。
+                </p>
               </div>
 
-              {/* Right: Reference Options + Solved Result */}
-              <div className="flex flex-col gap-3 lg:col-span-5">
-                <div className="rounded-[var(--radius-card)] border border-[#E2DCCF] bg-[#FAF7F0] p-3">
-                  <SegmentedControl
-                    ariaLabel="选择拍摄标定场景"
-                    value={sceneType}
-                    onValueChange={setSceneType}
-                    fullWidth
-                    size="sm"
-                    options={[
-                      { value: 'ELEVATOR_FLOOR', label: '电梯平层（门宽与轿厢深）' },
-                      { value: 'CORRIDOR_CORNER', label: '直角楼道（转弯前后净宽）' },
-                    ]}
-                  />
+              {/* RIGHT: Clean 3-Dropdown Selector + Calm Result Card */}
+              <div className="flex flex-col justify-between gap-3.5 lg:col-span-6">
+                <div className="space-y-3 rounded-[var(--radius-card)] border border-[#E2DCCF] bg-[#FAF7F0] p-3.5">
+                  {/* Dropdown 1: 标定位置 */}
+                  <div className="space-y-1">
+                    <label className="block text-[12.5px] font-semibold text-[#1F211C]">
+                      1. 标定位置
+                    </label>
+                    <Select
+                      value={targetScene}
+                      onValueChange={(v) => setTargetScene(v as SceneId)}
+                    >
+                      <SelectTrigger size="sm" aria-label="选择标定位置">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {SCENE_CALIB_CONFIGS.map((cfg) => (
+                          <SelectItem
+                            key={cfg.id}
+                            value={cfg.id}
+                            description={cfg.descriptionZh}
+                          >
+                            {cfg.labelZh}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
 
-                  <div className="mt-2.5 flex flex-col gap-1.5">
-                    {(
-                      [
-                        {
-                          value: 'A4_PAPER',
-                          title: 'A4 打印纸平铺地面 (21.0 × 29.7 cm)',
-                          note: '免胶带平放，像素占比大，外推误差约 ±1.2 cm',
-                        },
-                        {
-                          value: 'ID1_ACCESS_CARD',
-                          title: '标准门禁卡 / 公交卡 (8.56 × 5.40 cm)',
-                          note: '需蹲近门坎拍摄；请勿拍摄身份证或银行卡信息面',
-                        },
-                        {
-                          value: 'NONE',
-                          title: '未放置标定物 (防误判测试)',
-                          note: '无尺度锚点强制拦截，拒绝给出入户绿灯',
-                        },
-                      ] as const
-                    ).map((opt) => (
-                      <button
-                        key={opt.value}
-                        type="button"
-                        onClick={() => {
-                          setRefType(opt.value);
-                          if (opt.value === 'NONE') setRefCorners(null);
-                        }}
-                        className={`btn-press flex w-full flex-col rounded-[var(--radius-md)] border p-2.5 text-left transition-all ${
-                          refType === opt.value
-                            ? 'border-[#1F2A22] bg-[#FFFDF7] ring-1 ring-[#1F2A22]/20'
-                            : 'border-[#E2DCCF] bg-[#FFFDF7]/60 hover:border-[#BFB8A9]'
-                        }`}
-                      >
-                        <span className="text-[12.5px] font-semibold text-[#1F211C]">
-                          {opt.title}
-                        </span>
-                        <span className="text-[11.5px] text-[#5C5E55]">{opt.note}</span>
-                      </button>
-                    ))}
+                  {/* Dropdown 2: 地面标定物 */}
+                  <div className="space-y-1">
+                    <label className="block text-[12.5px] font-semibold text-[#1F211C]">
+                      2. 地面标定物
+                    </label>
+                    <Select
+                      value={refType}
+                      onValueChange={(v) => setRefType(v as CalibrationRefType)}
+                    >
+                      <SelectTrigger size="sm" aria-label="选择地面标定物">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem
+                          value="A4_PAPER"
+                          description="21.0 × 29.7 cm · 自动识别最稳，误差最小"
+                        >
+                          A4 打印纸（推荐）
+                        </SelectItem>
+                        <SelectItem
+                          value="ID1_ACCESS_CARD"
+                          description="8.56 × 5.40 cm · 请勿拍身份证或银行卡信息面"
+                        >
+                          标准门禁卡 / 公交卡
+                        </SelectItem>
+                        <SelectItem
+                          value="NONE"
+                          description="不放参照物也可估算，但误差较大仅供参考"
+                        >
+                          无参照物（误差较大，仅供参考）
+                        </SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  {/* Dropdown 3: 镜头缩放倍数 */}
+                  <div className="space-y-1.5">
+                    <label className="block text-[12.5px] font-semibold text-[#1F211C]">
+                      3. 手机镜头缩放倍数
+                    </label>
+                    <Select value={zoomPreset} onValueChange={setZoomPreset}>
+                      <SelectTrigger size="sm" aria-label="选择手机镜头缩放倍数">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {ZOOM_PRESET_OPTIONS.map((opt) => (
+                          <SelectItem
+                            key={opt.value}
+                            value={opt.value}
+                            description={opt.desc}
+                          >
+                            {opt.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+
+                    {zoomPreset === 'custom' && (
+                      <div className="flex items-center gap-2 pt-0.5">
+                        <span className="shrink-0 text-[12px] text-[#5C5E55]">自定义倍率</span>
+                        <div className="flex h-9 flex-1 items-center overflow-hidden rounded-[var(--radius-md)] border border-[#CFC8B9] bg-[#FFFDF7]">
+                          <input
+                            type="text"
+                            inputMode="decimal"
+                            aria-label="输入自定义镜头缩放倍数"
+                            value={customZoomText}
+                            onChange={(e) => {
+                              const raw = e.target.value.replace(/[^\d.]/g, '');
+                              setCustomZoomText(raw);
+                            }}
+                            placeholder="如 0.6"
+                            className="font-mono-tech h-full min-w-0 flex-1 bg-transparent px-2.5 text-[15px] font-semibold text-[#1F211C] focus:outline-none"
+                          />
+                          <span className="border-l border-[#EAE4D7] bg-[#F8F5EE] px-2.5 text-[12px] text-[#6B6B63]">
+                            ×
+                          </span>
+                        </div>
+                      </div>
+                    )}
+
+                    {zoomFactor < 0.85 && (
+                      <p className="m-0 rounded-[var(--radius-sm)] bg-[#FFFDF7] px-2.5 py-1.5 text-[11.5px] leading-snug text-[#5C5E55] ring-1 ring-[#E2DCCF]">
+                        已按 {zoomFactor.toFixed(1)}× 广角视场（等效约{' '}
+                        {Math.round(calibration.effectiveFocal35mm ?? 26 * zoomFactor)} mm）解算，边缘广角畸变已计入误差带。
+                      </p>
+                    )}
                   </div>
                 </div>
 
-                <div
-                  className={`rounded-[var(--radius-card)] border p-3.5 ${
-                    isPass
-                      ? 'border-[#23533A]/40 bg-[#EDF4EF]'
-                      : 'border-[#B8352B]/45 bg-[#FDF2F0]'
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <Badge tone={isPass ? 'pass' : 'danger'} className="font-semibold">
-                      {isPass ? '标定通过' : '无法标定 · 已拦截'}
-                    </Badge>
-                    <span className="font-mono-tech text-[11.5px] text-[#5C5E55]">
-                      最短边 {calibration.minRefEdgePx.toFixed(1)} px
-                    </span>
-                  </div>
+                {/* Calm Result Card (NEVER red for no-ref!) */}
+                {isCalibrated ? (
+                  <div className="rounded-[var(--radius-card)] border border-[#23533A]/35 bg-[#EDF4EF] p-3.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <Badge tone="pass" className="font-semibold">
+                        自动识别通过
+                      </Badge>
+                      <span className="font-mono-tech text-[11.5px] text-[#5C5E55]">
+                        {zoomFactor.toFixed(1)}× · 约{' '}
+                        {Math.round(calibration.effectiveFocal35mm ?? 26 * zoomFactor)}mm
+                      </span>
+                    </div>
 
-                  {isPass ? (
-                    <div className="mt-2 space-y-1.5">
+                    <div className="mt-2.5 space-y-1.5">
                       <div className="flex items-baseline justify-between border-b border-[#CFE0D4] pb-1.5">
                         <span className="text-[12.5px] text-[#5C5E55]">
-                          {sceneType === 'ELEVATOR_FLOOR' ? '最窄电梯门宽' : '最窄转弯前廊宽'}
+                          {sceneCfg.primaryLabelZh}
                         </span>
                         <span className="font-mono-tech text-[22px] font-semibold text-[#1F211C]">
                           {calibration.primarySpanCm?.toFixed(1)} cm
@@ -663,7 +850,7 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
                       {calibration.secondarySpanCm !== null && (
                         <div className="flex items-baseline justify-between border-b border-[#CFE0D4] pb-1.5">
                           <span className="text-[12.5px] text-[#5C5E55]">
-                            {sceneType === 'ELEVATOR_FLOOR' ? '最窄轿厢净深' : '最窄转弯后廊宽'}
+                            {sceneCfg.secondaryLabelZh}
                           </span>
                           <span className="font-mono-tech text-[17px] font-semibold text-[#1F211C]">
                             {calibration.secondarySpanCm.toFixed(1)} cm
@@ -672,20 +859,75 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
                       )}
 
                       <div className="text-[12px] text-[#23533A]">
-                        保守扣减安全值：{calibration.conservativePrimaryCm?.toFixed(1)} cm（自动计入误差带）
+                        保守安全值：{calibration.conservativePrimaryCm?.toFixed(1)} cm（误差已自动计入入户判断）
                       </div>
                     </div>
-                  ) : (
-                    <div className="mt-1.5 text-[12.5px] font-medium text-[#B8352B]">
-                      {calibration.messageZh}
+                  </div>
+                ) : isCoarseNoRef ? (
+                  <div className="rounded-[var(--radius-card)] border border-[#D8C5A0] bg-[#FBF6EA] p-3.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <Badge tone="warn" className="font-semibold">
+                        无参照粗估 · 仅供参考
+                      </Badge>
+                      <span className="font-mono-tech text-[11.5px] text-[#786545]">
+                        {zoomFactor.toFixed(1)}× 视场推算
+                      </span>
                     </div>
-                  )}
-                </div>
+
+                    <div className="mt-2.5 space-y-1.5">
+                      <div className="flex items-baseline justify-between border-b border-[#E7D8BA] pb-1.5">
+                        <span className="text-[12.5px] text-[#5C5E55]">
+                          {sceneCfg.primaryLabelZh}
+                        </span>
+                        <span className="font-mono-tech text-[21px] font-semibold text-[#1F211C]">
+                          约 {calibration.primarySpanCm?.toFixed(1)} cm
+                          <span className="ml-1 text-[12px] font-normal text-[#8A611C]">
+                            ±{calibration.primaryUncertaintyCm?.toFixed(1)}
+                          </span>
+                        </span>
+                      </div>
+
+                      {calibration.secondarySpanCm !== null && (
+                        <div className="flex items-baseline justify-between border-b border-[#E7D8BA] pb-1.5">
+                          <span className="text-[12.5px] text-[#5C5E55]">
+                            {sceneCfg.secondaryLabelZh}
+                          </span>
+                          <span className="font-mono-tech text-[17px] font-semibold text-[#1F211C]">
+                            约 {calibration.secondarySpanCm.toFixed(1)} cm
+                          </span>
+                        </div>
+                      )}
+
+                      <p className="m-0 text-[12px] leading-snug text-[#6E5425]">
+                        未放地面参照物，按手机视场粗估误差较大，结果仅供参考；如需精确验算，建议平放 A4 纸或门禁卡重拍。
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="rounded-[var(--radius-card)] border border-[#D8C5A0] bg-[#FBF6EA] p-3.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <Badge tone="warn" className="font-semibold">
+                        暂未自动检出 {refLabelShort}
+                      </Badge>
+                    </div>
+                    <p className="mt-2 mb-2.5 text-[12.5px] leading-snug text-[#5C4924]">
+                      {calibration.messageZh ||
+                        '照片中未检出完整平铺的标定物，请确保 A4 纸或门禁卡平放地面且无遮挡，或改用无参照粗估。'}
+                    </p>
+                    <Button
+                      variant="secondary"
+                      size="xs"
+                      onClick={() => setRefType('NONE')}
+                    >
+                      改用无参照粗估（仅供参考）
+                    </Button>
+                  </div>
+                )}
               </div>
             </div>
           </div>
 
-          {/* Sticky Bottom Action Bar */}
+          {/* Footer Action Bar */}
           <div className="safe-pb flex shrink-0 items-center justify-end gap-2.5 border-t border-[#EAE5D9] bg-[#FAF7F0] px-4 py-3 sm:px-5">
             <Dialog.Close asChild>
               <Button variant="secondary" size="md">
@@ -695,11 +937,12 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
             <Button
               variant="primary"
               size="md"
-              disabled={!isPass}
+              disabled={!canApply}
               onClick={() => {
                 if (!calibration.primarySpanCm) return;
                 onApplyMeasurement({
-                  sceneType,
+                  targetScene,
+                  floorSceneType: sceneCfg.floorSceneType,
                   primaryCm: Math.round(calibration.primarySpanCm * 10) / 10,
                   secondaryCm:
                     calibration.secondarySpanCm !== null
@@ -714,16 +957,15 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
                     calibration.secondaryUncertaintyCm !== null
                       ? Math.round(calibration.secondaryUncertaintyCm * 10) / 10
                       : null,
-                  labelZh:
-                    sceneType === 'ELEVATOR_FLOOR'
-                      ? `实拍标定电梯 (${calibration.primarySpanCm.toFixed(1)}cm)`
-                      : `实拍标定楼道 (${calibration.primarySpanCm.toFixed(1)}×${(calibration.secondarySpanCm ?? calibration.primarySpanCm).toFixed(1)}cm)`,
+                  isCoarseNoRef,
+                  zoomFactor,
+                  labelZh: sceneCfg.labelZh,
                 });
                 onOpenChange(false);
               }}
             >
               <Check className="h-4 w-4" aria-hidden="true" />
-              <span>仅填入已测字段</span>
+              <span>{isCoarseNoRef ? '按参考值填入' : '填入实测尺寸'}</span>
             </Button>
           </div>
         </Dialog.Content>

@@ -67,39 +67,14 @@ export const BUILDING_PRESETS: readonly BuildingPathParams[] = [
   },
 ];
 
-export interface CustomFurniturePreset {
-  readonly id: string;
-  readonly labelZh: string;
-  readonly categoryZh: string;
-  readonly lengthCm: number;
-  readonly widthCm: number;
-  readonly heightCm: number;
-  readonly detachable: boolean;
-  readonly boxACm: readonly [number, number, number];
-  readonly boxBCm: readonly [number, number, number] | null;
-}
-
-export const CUSTOM_FURNITURE_PRESETS: readonly CustomFurniturePreset[] = [
-  {
-    id: 'sideboard-160', labelZh: '木作餐边柜 160', categoryZh: '柜体',
-    lengthCm: 160, widthCm: 45, heightCm: 82, detachable: false,
-    boxACm: [168, 52, 88], boxBCm: null,
-  },
-  {
-    id: 'sofa-220', labelZh: '三人实木框架沙发 220', categoryZh: '沙发',
-    lengthCm: 220, widthCm: 92, heightCm: 78, detachable: false,
-    boxACm: [226, 96, 82], boxBCm: null,
-  },
-  {
-    id: 'desk-150', labelZh: '书房长书桌 150', categoryZh: '书桌',
-    lengthCm: 150, widthCm: 70, heightCm: 75, detachable: true,
-    boxACm: [156, 76, 12], boxBCm: [78, 24, 18],
-  },
-];
-
 const elevator = {
   sceneType: 'ELEVATOR_FLOOR', imageWidthPx: 960, imageHeightPx: 1280,
   primarySegmentPx: [[180.3, 738.1], [779.7, 738.1]], secondarySegmentPx: [[480, 738.1], [480, 435.8]],
+} as const;
+
+const corridor = {
+  sceneType: 'CORRIDOR_CORNER', imageWidthPx: 960, imageHeightPx: 1280,
+  primarySegmentPx: [[441.1, 733.7], [98.8, 1114.3]], secondarySegmentPx: [[356.1, 828.2], [923.9, 1181.7]],
 } as const;
 
 export const CALIBRATION_SAMPLE_SCENES: readonly CalibrationSampleScene[] = [
@@ -111,14 +86,13 @@ export const CALIBRATION_SAMPLE_SCENES: readonly CalibrationSampleScene[] = [
     verticalTopPx: [152.3, 18],
   },
   {
-    id: 'corridor-a4', labelZh: '楼道 · A4 纸', subtitleZh: '测转角两侧净宽',
-    assetUrl: '/assets/calib-corridor-a4.webp', sceneType: 'CORRIDOR_CORNER', refType: 'A4_PAPER',
-    imageWidthPx: 960, imageHeightPx: 1280, defaultRoiBoxPx: { x: 378, y: 820, w: 238, h: 230 },
+    ...corridor, id: 'corridor-a4', labelZh: '楼道 · A4 纸', subtitleZh: '测转角两侧净宽',
+    assetUrl: '/assets/calib-corridor-a4.webp', refType: 'A4_PAPER',
+    defaultRoiBoxPx: { x: 378, y: 820, w: 238, h: 230 },
     defaultRefCornersPx: [[491.6, 837], [599.8, 899], [504.7, 1033.4], [394.9, 956.9]],
-    primarySegmentPx: [[441.1, 733.7], [98.8, 1114.3]], secondarySegmentPx: [[356.1, 828.2], [923.9, 1181.7]],
   },
   {
-    ...elevator, id: 'elev-card-near', labelZh: '电梯 · 近处门禁卡', subtitleZh: '卡片靠近镜头，四角清晰',
+    ...elevator, id: 'elev-card-near', labelZh: '电梯 · 门禁卡', subtitleZh: '卡片靠近镜头，四角清晰',
     assetUrl: '/assets/calib-elevator-card-near.webp', refType: 'ID1_ACCESS_CARD',
     defaultRoiBoxPx: { x: 426, y: 1016, w: 108, h: 56 },
     defaultRefCornersPx: [[441.8, 1030.6], [517.8, 1030.6], [518.5, 1056.3], [441.1, 1056.3]],
@@ -130,10 +104,34 @@ export const CALIBRATION_SAMPLE_SCENES: readonly CalibrationSampleScene[] = [
     defaultRefCornersPx: [[454.4, 522.4], [503.1, 522.4], [503.4, 532.9], [454.1, 532.9]],
   },
   {
-    ...elevator, id: 'elev-empty', labelZh: '电梯 · 无参照物', subtitleZh: '放置 A4 纸或标准门禁卡后重拍',
+    ...elevator, id: 'elev-empty', labelZh: '电梯 · 无参照物', subtitleZh: '按镜头视场粗估，误差较大仅供参考',
     assetUrl: '/assets/calib-elevator-empty.webp', refType: 'NONE', defaultRoiBoxPx: null, defaultRefCornersPx: null,
   },
+  {
+    ...corridor, id: 'corridor-card', labelZh: '楼道 · 门禁卡', subtitleZh: '楼道地面平放标准门禁卡',
+    assetUrl: '/assets/calib-corridor-card.webp', refType: 'ID1_ACCESS_CARD',
+    defaultRoiBoxPx: { x: 382, y: 974, w: 94, h: 86 },
+    defaultRefCornersPx: [[416.5, 988.0], [461.2, 1019.6], [441.8, 1045.9], [397.1, 1013.0]],
+  },
+  {
+    ...corridor, id: 'corridor-empty', labelZh: '楼道 · 无参照物', subtitleZh: '按镜头视场粗估，误差较大仅供参考',
+    assetUrl: '/assets/calib-corridor-empty.webp', refType: 'NONE', defaultRoiBoxPx: null, defaultRefCornersPx: null,
+  },
 ];
+
+export function findCalibrationSample(
+  sceneType: 'ELEVATOR_FLOOR' | 'CORRIDOR_CORNER',
+  refType: CalibrationSampleScene['refType'],
+): CalibrationSampleScene {
+  if (sceneType === 'ELEVATOR_FLOOR') {
+    if (refType === 'A4_PAPER') return CALIBRATION_SAMPLE_SCENES[0]!;
+    if (refType === 'ID1_ACCESS_CARD') return CALIBRATION_SAMPLE_SCENES[2]!;
+    return CALIBRATION_SAMPLE_SCENES[4]!;
+  }
+  if (refType === 'A4_PAPER') return CALIBRATION_SAMPLE_SCENES[1]!;
+  if (refType === 'ID1_ACCESS_CARD') return CALIBRATION_SAMPLE_SCENES[5]!;
+  return CALIBRATION_SAMPLE_SCENES[6]!;
+}
 
 const mm = (lengthMm: number, widthMm: number, heightMm: number): DimensionsMm => ({ lengthMm, widthMm, heightMm });
 export function axes(d: DimensionsMm): [number, number, number] {
@@ -204,8 +202,6 @@ function regionalService(sku: string, market: Market): RegionalService {
     priceDisplay: (
       {
         'MY-DT-140': { CN: '¥3,680', SG: 'S$799', TH: '฿19,800', MY: 'RM 2,490' },
-        'MY-DT-180': { CN: '¥4,680', SG: 'S$980', TH: '฿24,500', MY: 'RM 3,150' },
-        'MY-DT-240': { CN: '¥6,280', SG: 'S$1,380', TH: '฿33,800', MY: 'RM 4,290' },
       }[sku] ?? { CN: '¥3,680', SG: 'S$799', TH: '฿19,800', MY: 'RM 2,490' }
     )[market],
     zones: zones[market], adaptationReasonZh: pending ? '偏远地区附加费待核实，下单前需按邮编询价。' : coverageSummaryZh,
@@ -300,18 +296,149 @@ export function restoreListingFromMaster(master: FurnitureMaster, service: Regio
 }
 
 export function createInitialCatalog() {
+  // 严格对齐大赛 B19 测试资料：餐桌 140×80×75 cm，桌面橡木贴面，桌腿可拆，共两箱；
+  // 国内含安装，新加坡仅送至楼下，泰国及马来西亚配送范围待定。后续客户真实款号直接通过导入功能接入。
   const masters = [
     table('净', '橡木贴面餐桌', 'Clear Oak Veneer Dining Table 140', '窗边放一张四人桌，早饭和晚茶都能用。',
       mm(1400, 800, 750), 'UNKNOWN', mm(1460, 860, 120), mm(780, 240, 180), 24.5, 9.2),
-    table('然', '四季橡木餐桌', 'Four Seasons Dining Table 180', '餐桌一端摆花，另一端留给家人围坐。',
-      mm(1800, 750, 750), 'SOLID_WOOD', mm(1860, 810, 120), mm(780, 260, 200)),
-    table('野', '寂影长桌', 'Still Shadow Long Table 240', '长桌放在开放式餐厅，聚餐时两端也可坐人。',
-      mm(2400, 800, 750), 'WOOD_VENEER', mm(2480, 860, 140), mm(820, 760, 180), 42, 19.5),
   ];
   const services = masters.flatMap(m => MARKETS.map(market => regionalService(m.sku, market)));
   const listings = services.map(s => cleanListing(masters.find(m => m.sku === s.sku)!, s));
   const faqStats: BuyerFaqStats = { fitInquiries: 0, materialInquiries: 0, deliveryInquiries: 0, unresolvedLog: [] };
   return { masters, services, listings, faqStats, tickets: [] as WorkflowTicket[] };
+}
+
+export interface ClientCatalogImportRow {
+  readonly sku: string;
+  readonly designNameZh: string;
+  readonly designNameEn?: string;
+  readonly muyeTier?: '净' | '然' | '野';
+  readonly spaceSceneZh?: string;
+  readonly lengthCm: number;
+  readonly widthCm: number;
+  readonly heightCm: number;
+  readonly topConstruction?: Construction;
+  readonly legsConstruction?: Construction;
+  readonly detachableLegs?: boolean;
+  readonly cartons: readonly {
+    readonly id: string;
+    readonly labelZh: string;
+    readonly lengthCm: number;
+    readonly widthCm: number;
+    readonly heightCm: number;
+    readonly weightKg?: number | null;
+  }[];
+  readonly priceCn?: string;
+  readonly priceSg?: string;
+  readonly priceTh?: string;
+  readonly priceMy?: string;
+}
+
+export const CLIENT_CATALOG_TEMPLATE_JSON = JSON.stringify(
+  [
+    {
+      sku: 'MY-CUST-160',
+      designNameZh: '客户示例橡木贴面餐桌 160',
+      designNameEn: 'Custom Oak Veneer Dining Table 160',
+      muyeTier: '净',
+      spaceSceneZh: '适配六人餐厅日常用餐与工作。',
+      lengthCm: 160,
+      widthCm: 80,
+      heightCm: 75,
+      topConstruction: 'WOOD_VENEER',
+      legsConstruction: 'SOLID_WOOD',
+      detachableLegs: true,
+      cartons: [
+        { id: 'A', labelZh: 'A 箱 · 桌面', lengthCm: 166, widthCm: 86, heightCm: 12, weightKg: 28 },
+        { id: 'B', labelZh: 'B 箱 · 桌腿', lengthCm: 78, widthCm: 24, heightCm: 18, weightKg: 9.5 },
+      ],
+      priceCn: '¥3,980',
+      priceSg: 'S$860',
+      priceTh: '฿21,500',
+      priceMy: 'RM 2,680',
+    },
+  ],
+  null,
+  2,
+);
+
+export function parseImportedCatalogJson(rawText: string): {
+  readonly masters: readonly FurnitureMaster[];
+  readonly services: readonly RegionalService[];
+  readonly listings: readonly MarketListing[];
+} {
+  const parsed: unknown = JSON.parse(rawText);
+  const rows = Array.isArray(parsed) ? parsed : [parsed];
+  if (rows.length === 0) throw new Error('导入文件为空，至少需要 1 款商品主档。');
+
+  const masters: FurnitureMaster[] = [];
+  const priceMap = new Map<string, Record<Market, string>>();
+
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i] as Partial<ClientCatalogImportRow>;
+    const sku = typeof r?.sku === 'string' ? r.sku.trim() : '';
+    const nameZh = typeof r?.designNameZh === 'string' ? r.designNameZh.trim() : '';
+    if (!sku || !nameZh) throw new Error(`第 ${i + 1} 条缺少货号（sku）或中文名称（designNameZh）。`);
+    const l = Number(r.lengthCm), w = Number(r.widthCm), h = Number(r.heightCm);
+    if (!(l > 0 && w > 0 && h > 0)) throw new Error(`货号 ${sku} 的成品长宽高必须大于 0 cm。`);
+    const rawCartons = Array.isArray(r.cartons) && r.cartons.length > 0 ? r.cartons : [
+      { id: 'A', labelZh: 'A 箱 · 整件外箱', lengthCm: l + 6, widthCm: w + 6, heightCm: h + 6, weightKg: null },
+    ];
+    const cartons = rawCartons.map((c, idx) => {
+      const cl = Number(c.lengthCm), cw = Number(c.widthCm), ch = Number(c.heightCm);
+      if (!(cl > 0 && cw > 0 && ch > 0)) throw new Error(`货号 ${sku} 第 ${idx + 1} 箱外尺寸无效。`);
+      return {
+        id: typeof c.id === 'string' && c.id.trim() ? c.id.trim() : String.fromCharCode(65 + idx),
+        labelZh: typeof c.labelZh === 'string' && c.labelZh.trim() ? c.labelZh.trim() : `第 ${idx + 1} 箱`,
+        labelEn: `Carton ${typeof c.id === 'string' && c.id.trim() ? c.id.trim() : String.fromCharCode(65 + idx)}`,
+        partIds: (idx === 0 ? ['TOP'] : ['LEGS']) as readonly ('TOP' | 'LEGS')[],
+        outerDimensions: mm(Math.round(cl * 10), Math.round(cw * 10), Math.round(ch * 10)),
+        weightKg: typeof c.weightKg === 'number' && c.weightKg > 0 ? c.weightKg : null,
+      };
+    });
+
+    const tier: FurnitureMaster['muyeTier'] =
+      r.muyeTier === '然' || r.muyeTier === '野' ? r.muyeTier : '净';
+    const topC: Construction = r.topConstruction ?? 'WOOD_VENEER';
+    const legsC: Construction = r.legsConstruction ?? 'UNKNOWN';
+
+    masters.push({
+      sku,
+      revision: 1,
+      muyeTier: tier,
+      designNameZh: nameZh,
+      designNameEn: typeof r.designNameEn === 'string' && r.designNameEn.trim() ? r.designNameEn.trim() : nameZh,
+      heroImage: '/assets/table-140.webp',
+      spaceSceneZh: typeof r.spaceSceneZh === 'string' && r.spaceSceneZh.trim()
+        ? r.spaceSceneZh.trim()
+        : `导入主档产品（${l} × ${w} × ${h} cm）。`,
+      finished: mm(Math.round(l * 10), Math.round(w * 10), Math.round(h * 10)),
+      displayUnit: 'cm',
+      materials: [material(sku, 'TOP', topC), material(sku, 'LEGS', legsC)],
+      detachablePartsZh: r.detachableLegs === false ? '整件结构，不可拆分' : `可拆部件，共 ${cartons.length} 箱发运`,
+      detachableLegs: r.detachableLegs !== false && cartons.length > 1,
+      cartons,
+      careNotesZh: '用微湿软布擦拭，及时擦干水迹，热锅下请垫隔热垫。',
+      approval: 'APPROVED',
+      evidenceDoc: `${sku} 客户导入主档资料`,
+    });
+
+    priceMap.set(sku, {
+      CN: r.priceCn || '¥待定价',
+      SG: r.priceSg || 'S$待定价',
+      TH: r.priceTh || '฿待定价',
+      MY: r.priceMy || 'RM 待定价',
+    });
+  }
+
+  const services = masters.flatMap((m) =>
+    MARKETS.map((market) => ({
+      ...regionalService(m.sku, market),
+      priceDisplay: priceMap.get(m.sku)?.[market] ?? '待定价',
+    })),
+  );
+  const listings = services.map((s) => cleanListing(masters.find((m) => m.sku === s.sku)!, s));
+  return { masters, services, listings };
 }
 
 export const RED_TEAM_META: readonly {

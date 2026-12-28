@@ -315,20 +315,27 @@ export interface PhotoCalibrationInput {
   readonly secondarySegmentPx?: readonly [Point2D, Point2D] | null;
   /** Optional vertical segment top pixel above primarySegmentPx[0] (door lintel corner for elevator door height Dh) */
   readonly verticalTopPx?: Point2D | null;
-  /** Optional 35mm-equivalent focal length in mm (default 26mm smartphone wide lens) */
+  /** Optional 35mm-equivalent focal length in mm (default 26mm * zoomFactor) */
   readonly focal35mmEquiv?: number;
+  /** Smartphone camera zoom factor (e.g. 0.5, 0.6 ultra-wide, 1.0 main lens, 1.5, 2.0) */
+  readonly zoomFactor?: number;
+  /** When true and refType === 'NONE', return a zoom-aware coarse estimate instead of a hard rejection */
+  readonly allowCoarseNoRef?: boolean;
 }
 
 export interface PhotoCalibrationResult {
-  readonly status: 'CALIBRATED' | 'REJECTED_NO_REF' | 'REJECTED_TOO_SMALL' | 'REJECTED_DEGENERATE';
+  readonly status: 'CALIBRATED' | 'ESTIMATED_NO_REF' | 'REJECTED_NO_REF' | 'REJECTED_TOO_SMALL' | 'REJECTED_DEGENERATE';
   readonly minRefEdgePx: number;
   readonly primarySpanCm: number | null; // Dw or W1
-  readonly primaryUncertaintyCm: number | null; // ±delta from ±2px corner jitter Jacobian
+  readonly primaryUncertaintyCm: number | null; // ±delta from ±1.5px corner jitter Jacobian + wide-angle margin
   readonly conservativePrimaryCm: number | null; // primarySpanCm - primaryUncertaintyCm
   readonly secondarySpanCm: number | null; // Cd or W2
   readonly secondaryUncertaintyCm: number | null;
   readonly estimatedVerticalHeightCm: number | null; // Dh via planar PnP
   readonly verticalUncertaintyCm: number | null;
+  readonly effectiveZoom?: number;
+  readonly effectiveFocal35mm?: number;
+  readonly isWideAngle?: boolean;
   readonly messageZh: string;
 }
 
@@ -345,7 +352,14 @@ export interface GlossaryEntry {
 }
 
 export interface CalibrationSampleScene {
-  readonly id: 'elev-a4' | 'corridor-a4' | 'elev-card-near' | 'elev-card-far' | 'elev-empty';
+  readonly id:
+    | 'elev-a4'
+    | 'corridor-a4'
+    | 'elev-card-near'
+    | 'elev-card-far'
+    | 'elev-empty'
+    | 'corridor-card'
+    | 'corridor-empty';
   readonly labelZh: string;
   readonly subtitleZh: string;
   readonly assetUrl: string;

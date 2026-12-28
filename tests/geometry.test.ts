@@ -1,17 +1,32 @@
 import { describe, expect, it } from 'vitest';
 import fc from 'fast-check';
 import {
-  BUILDING_PRESETS, CUSTOM_FURNITURE_PRESETS,
+  BUILDING_PRESETS, CLIENT_CATALOG_TEMPLATE_JSON,
   computeSweptEnvelopeRings, computeWallOverlapViaPolygonClipping,
   createInitialCatalog, evaluateAllMarkets, evaluateCorridorTurn,
-  evaluateElevatorEntry, evaluateRouteFit,
+  evaluateElevatorEntry, evaluateRouteFit, parseImportedCatalogJson,
 } from '../src/shared/engine';
 import type { Point2D } from '../src/shared/types';
 
 const path = BUILDING_PRESETS[0];
 const { masters, services, listings } = createInitialCatalog();
-const [small, , large] = masters;
-const gates = evaluateAllMarkets(small, services, listings);
+const small = masters[0];
+const largeImported = parseImportedCatalogJson(JSON.stringify([{
+  sku: 'TEST-LARGE-240',
+  designNameZh: '客户长餐桌 240 测试样件',
+  lengthCm: 240,
+  widthCm: 80,
+  heightCm: 75,
+  detachableLegs: true,
+  cartons: [
+    { id: 'A', labelZh: 'A 箱 · 桌面', lengthCm: 248, widthCm: 86, heightCm: 14, weightKg: 42 },
+    { id: 'B', labelZh: 'B 箱 · 桌腿', lengthCm: 78, widthCm: 24, heightCm: 18, weightKg: 11 },
+  ],
+}]));
+const large = largeImported.masters[0];
+const allServices = [...services, ...largeImported.services];
+const allListings = [...listings, ...largeImported.listings];
+const gates = evaluateAllMarkets(small, allServices, allListings);
 const dim = fc.integer({ min: 5, max: 300 });
 const width = fc.integer({ min: 60, max: 180 });
 const growth = fc.integer({ min: 1, max: 50 });
@@ -102,7 +117,7 @@ describe('L 型楼道', () => {
 
 describe('连续过门与送装决策', () => {
   it('248×86×14 轿厢可容，连续过门差 1 cm', () => {
-    const result = evaluateRouteFit(large, path, 'SPLIT_CARTONS', evaluateAllMarkets(large, services, listings).SG);
+    const result = evaluateRouteFit(large, path, 'SPLIT_CARTONS', evaluateAllMarkets(large, allServices, allListings).SG);
     const a = result.elevatorEvaluations[0];
     expect(a).toMatchObject({ status: 'BLOCKED', cabinStaticFits: true, minRequiredDoorWidthCm: 86, doorWidthMarginCm: -1 });
     expect(a.cabinStaticTiltDeg).toBeCloseTo(31, 1);
@@ -181,7 +196,7 @@ describe('连续过门与送装决策', () => {
     expect(decision.triggerPreConfirmTicket).toBe(true);
     expect(fit(20).ctaAction.kind).toBe('BOOK_WALKUP_ASSESSMENT');
     // 待核配送区域（如 MY 240 长桌）始终优先显示确认配送分区，不跳过分区核验
-    const largeGates = evaluateAllMarkets(large, services, listings);
+    const largeGates = evaluateAllMarkets(large, allServices, allListings);
     expect(evaluateRouteFit(large, path, 'SPLIT_CARTONS', largeGates.MY).ctaAction.kind).toBe('CONFIRM_DELIVERY_ZONE');
     // 次轴进深误差过大时不得误判 PASS
     expect(evaluateRouteFit(large, { ...BUILDING_PRESETS[1], elevatorDoorWidthCm: 95, cabinDepthCm: 142.7,
@@ -240,17 +255,18 @@ describe('polygon-clipping 布尔几何交叉核验与建筑标准预设', () =>
     );
   });
 
-  it('内置新加坡 BCA 无障碍电梯与国标 GB 50096 担架梯标准，以及多品类自定义家具预设', () => {
+  it('内置新加坡 BCA 无障碍电梯与国标 GB 50096 担架梯标准，且支持客户导入主档的几何验算', () => {
     const bca = BUILDING_PRESETS.find((p) => p.presetId === 'sg-bca-accessible');
     const gb = BUILDING_PRESETS.find((p) => p.presetId === 'cn-gb50096-stretcher');
     expect(bca).toBeDefined();
     expect(gb).toBeDefined();
     expect(bca!.elevatorDoorWidthCm).toBe(90);
     expect(gb!.cabinDepthCm).toBe(210);
-    expect(CUSTOM_FURNITURE_PRESETS.length).toBeGreaterThanOrEqual(3);
-    for (const preset of CUSTOM_FURNITURE_PRESETS) {
-      const turn = evaluateCorridorTurn(preset.labelZh, preset.lengthCm, preset.widthCm, preset.heightCm, bca!, 45);
-      const lift = evaluateElevatorEntry(preset.labelZh, [preset.lengthCm, preset.widthCm, preset.heightCm], gb!);
+    const imported = parseImportedCatalogJson(CLIENT_CATALOG_TEMPLATE_JSON);
+    for (const m of imported.masters) {
+      const l = m.finished.lengthMm / 10, w = m.finished.widthMm / 10, h = m.finished.heightMm / 10;
+      const turn = evaluateCorridorTurn(m.designNameZh, l, w, h, bca!, 45);
+      const lift = evaluateElevatorEntry(m.designNameZh, [l, w, h], gb!);
       expect(Number.isFinite(turn.corridorWidthMarginCm)).toBe(true);
       expect(Number.isFinite(lift.doorWidthMarginCm)).toBe(true);
     }

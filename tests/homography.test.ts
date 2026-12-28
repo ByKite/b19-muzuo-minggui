@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  CALIBRATION_SAMPLE_SCENES, calibrateFloorPhoto, projectHomographyPoint,
-  snapQuadInRoi, solvePlanarHomography,
+  autoDetectReferenceQuad, CALIBRATION_SAMPLE_SCENES, calibrateFloorPhoto,
+  findCalibrationSample, projectHomographyPoint, snapQuadInRoi, solvePlanarHomography,
 } from '../src/shared/engine';
 import type { PhotoCalibrationInput, Point2D } from '../src/shared/types';
 
@@ -111,5 +111,98 @@ describe('局部框选四角', () => {
     expect(detected).not.toBeNull();
     quad.forEach(([x, y], i) => expect(Math.hypot(detected![i][0] - x, detected![i][1] - y)).toBeLessThan(2.5));
     expect(snapQuadInRoi(pixels, 240, 180, { x: -10, y: -10, w: 25, h: 25 })).toBeNull();
+  });
+});
+
+describe('全图自动识别、0.6× 广角与无参照粗估', () => {
+  it('覆盖全部 (场景 × 标定物) 匹配示例，选择的标定物与样图一致', () => {
+    for (const sceneType of ['ELEVATOR_FLOOR', 'CORRIDOR_CORNER'] as const) {
+      for (const refType of ['A4_PAPER', 'ID1_ACCESS_CARD', 'NONE'] as const) {
+        const s = findCalibrationSample(sceneType, refType);
+        expect(s.sceneType).toBe(sceneType);
+        expect(s.refType).toBe(refType);
+        if (refType === 'NONE') {
+          expect(s.defaultRefCornersPx).toBeNull();
+        } else {
+          expect(s.defaultRefCornersPx).toHaveLength(4);
+        }
+      }
+    }
+  });
+
+  it('0.6× 超广角手机镜头支持更大视野并在真值透视下精确收敛', () => {
+    const zoom = 0.6;
+    const f = 1280 * (26 * zoom) / 36;
+    const point = (x: number, z: number, h = 0): Point2D => [480 + f * x / z, 640 + f * (110 - h) / z];
+    const result = calibrateFloorPhoto({
+      sceneType: 'ELEVATOR_FLOOR',
+      refType: 'A4_PAPER',
+      imageWidthPx: 960,
+      imageHeightPx: 1280,
+      refCornersPx: [point(-10.5, 139.7), point(10.5, 139.7), point(10.5, 110), point(-10.5, 110)],
+      primarySegmentPx: [point(-42.5, 180), point(42.5, 180)],
+      secondarySegmentPx: [point(0, 180), point(0, 320)],
+      verticalTopPx: point(-42.5, 180, 205),
+      zoomFactor: zoom,
+    });
+    expect(result.status).toBe('CALIBRATED');
+    expect(result.isWideAngle).toBe(true);
+    expect(result.effectiveZoom).toBeCloseTo(0.6, 2);
+    expect(result.primarySpanCm).toBeCloseTo(85, 1);
+    expect(result.secondarySpanCm).toBeCloseTo(140, 1);
+    expect(result.estimatedVerticalHeightCm).toBeCloseTo(205, 1);
+  });
+
+  it('无参照物开启粗估模式返回 ESTIMATED_NO_REF（非拦截）且响应 0.6× 与 1.0× 视场差异', () => {
+    const s = findCalibrationSample('CORRIDOR_CORNER', 'NONE');
+    const est1x = calibrateFloorPhoto({
+      ...s,
+      refCornersPx: null,
+      zoomFactor: 1.0,
+      allowCoarseNoRef: true,
+    });
+    const est06x = calibrateFloorPhoto({
+      ...s,
+      refCornersPx: null,
+      zoomFactor: 0.6,
+      allowCoarseNoRef: true,
+    });
+    expect(est1x.status).toBe('ESTIMATED_NO_REF');
+    expect(est06x.status).toBe('ESTIMATED_NO_REF');
+    expect(est1x.primarySpanCm!).toBeGreaterThan(50);
+    expect(est06x.primarySpanCm!).toBeGreaterThan(est1x.primarySpanCm!);
+    expect(est06x.primaryUncertaintyCm!).toBeGreaterThan(15);
+  });
+
+  it('自动全图识别在纯灰地面上检出白色 A4 与绿色门禁卡，空白地面返回 null', () => {
+    const w = 320, h = 420;
+    const makeCanvas = (quad: Point2D[] | null, fg: [number, number, number]) => {
+      const pixels = new Uint8ClampedArray(w * h * 4);
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const isInside = quad ? quad.every(([u, v], i) => {
+            const [s, t] = quad[(i + 1) % 4];
+            return (s - u) * (y - v) - (t - v) * (x - u) >= 0;
+          }) : false;
+          pixels.set(isInside ? [...fg, 255] : [175, 172, 168, 255], 4 * (w * y + x));
+        }
+      }
+      return pixels;
+    };
+
+    const a4Quad: Point2D[] = [[120, 270], [200, 270], [205, 330], [115, 330]];
+    const cardQuad: Point2D[] = [[135, 320], [185, 320], [187, 352], [133, 352]];
+
+    const detA4 = autoDetectReferenceQuad(makeCanvas(a4Quad, [252, 251, 249]), w, h, 'A4_PAPER');
+    expect(detA4).not.toBeNull();
+    a4Quad.forEach(([x, y], i) => expect(Math.hypot(detA4![i][0] - x, detA4![i][1] - y)).toBeLessThan(6));
+
+    const detCard = autoDetectReferenceQuad(makeCanvas(cardQuad, [32, 92, 70]), w, h, 'ID1_ACCESS_CARD');
+    expect(detCard).not.toBeNull();
+    cardQuad.forEach(([x, y], i) => expect(Math.hypot(detCard![i][0] - x, detCard![i][1] - y)).toBeLessThan(6));
+
+    const empty = makeCanvas(null, [252, 251, 249]);
+    expect(autoDetectReferenceQuad(empty, w, h, 'A4_PAPER')).toBeNull();
+    expect(autoDetectReferenceQuad(empty, w, h, 'ID1_ACCESS_CARD')).toBeNull();
   });
 });

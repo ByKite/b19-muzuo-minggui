@@ -12,10 +12,11 @@ import {
   evaluateFullRoute,
   evaluateMarketListing,
   MARKETS,
+  parseImportedCatalogJson,
   restoreListingFromMaster,
   verifyDesignerSolidWoodLegs,
-  type CustomRouteItem,
   type RouteMeasurements,
+  type SceneId,
 } from '../shared/engine';
 import type {
   BuyerFaqStats,
@@ -71,17 +72,6 @@ const INITIAL_FAQ_STATS: BuyerFaqStats = {
   ],
 };
 
-const DEFAULT_CUSTOM_ITEM: CustomRouteItem = {
-  labelZh: '自定义边柜',
-  measurementBasis: 'BARE_FURNITURE',
-  lengthCm: 180,
-  widthCm: 45,
-  heightCm: 80,
-  secondBoxLengthCm: null,
-  secondBoxWidthCm: null,
-  secondBoxHeightCm: null,
-};
-
 export const App: React.FC = () => {
   const initial = useMemo(() => createInitialCatalog(), []);
 
@@ -92,10 +82,9 @@ export const App: React.FC = () => {
   const [faqStats, setFaqStats] = useState<BuyerFaqStats>(INITIAL_FAQ_STATS);
 
   const [activeSku, setActiveSku] = useState<string>('MY-DT-140');
-  const [isCustomItem, setIsCustomItem] = useState<boolean>(false);
-  const [customItem, setCustomItem] = useState<CustomRouteItem>(DEFAULT_CUSTOM_ITEM);
   const [activeMarket, setActiveMarket] = useState<Market>('SG');
   const [viewMode, setViewMode] = useState<WorkspaceTabMode>('SHOWROOM');
+  const [activeFitScene, setActiveFitScene] = useState<SceneId>('L_CORRIDOR');
 
   const [measurements, setMeasurements] = useState<RouteMeasurements>(() =>
     createMeasurementsFromTemplate('sg-hdb'),
@@ -105,9 +94,7 @@ export const App: React.FC = () => {
   const [opsOpen, setOpsOpen] = useState<boolean>(false);
   const [opsTab, setOpsTab] = useState<OpsSheetTab>('DEMO');
   const [calibratorOpen, setCalibratorOpen] = useState<boolean>(false);
-  const [calibratorScene, setCalibratorScene] = useState<'ELEVATOR_FLOOR' | 'CORRIDOR_CORNER'>(
-    'ELEVATOR_FLOOR',
-  );
+  const [calibratorScene, setCalibratorScene] = useState<SceneId>('L_CORRIDOR');
   const [aiBusy, setAiBusy] = useState<boolean>(false);
 
   const currentMaster = useMemo(
@@ -132,26 +119,40 @@ export const App: React.FC = () => {
   }, [listings, currentMaster.sku]);
 
   const baselineDigests = useMemo(() => {
-    const cleanArr = MARKETS.map((m) => {
+    const baseServices: RegionalService[] = [];
+    const baseListings: MarketListing[] = [];
+    for (const m of MARKETS) {
+      const initSrv = initial.services.find(
+        (s) => s.sku === currentMaster.sku && s.market === m,
+      );
+      const srv = initSrv ?? currentServicesMap[m];
+      baseServices.push(srv);
       const initPage = initial.listings.find(
         (l) => l.sku === currentMaster.sku && l.market === m,
-      )!;
-      if (currentMaster.revision === 1) return initPage;
-      return {
-        ...initPage,
-        approvalStamp: initPage.approvalStamp
-          ? { ...initPage.approvalStamp, masterRevision: currentMaster.revision }
-          : null,
-      };
-    });
-    const cleanEvals = evaluateAllMarkets(currentMaster, initial.services, cleanArr);
+      );
+      if (initPage) {
+        baseListings.push(
+          currentMaster.revision === 1
+            ? initPage
+            : {
+                ...initPage,
+                approvalStamp: initPage.approvalStamp
+                  ? { ...initPage.approvalStamp, masterRevision: currentMaster.revision }
+                  : null,
+              },
+        );
+      } else {
+        baseListings.push(cleanListing(currentMaster, srv));
+      }
+    }
+    const cleanEvals = evaluateAllMarkets(currentMaster, baseServices, baseListings);
     return {
       CN: cleanEvals.CN.projectionDigest,
       SG: cleanEvals.SG.projectionDigest,
       TH: cleanEvals.TH.projectionDigest,
       MY: cleanEvals.MY.projectionDigest,
     };
-  }, [currentMaster, initial.services, initial.listings]);
+  }, [currentMaster, currentServicesMap, initial.services, initial.listings]);
 
   const evaluations = useMemo(
     () => evaluateAllMarkets(currentMaster, services, listings),
@@ -161,20 +162,27 @@ export const App: React.FC = () => {
   const activeEval = evaluations[activeMarket];
   const anyMarketBlocked = MARKETS.some((m) => !evaluations[m].publishAllowed);
 
+  const effectiveCarryMode =
+    currentMaster.detachableLegs && currentMaster.cartons.length > 1
+      ? carryMode
+      : 'WHOLE_TABLE';
+
   // Unified 6-Scene Full-Route Report (Single Source of Truth across Showroom & Fit Check!)
   const fitReport = useMemo(
-    () =>
-      evaluateFullRoute(
-        isCustomItem ? customItem : currentMaster,
-        measurements,
-        carryMode,
-      ),
-    [isCustomItem, customItem, currentMaster, measurements, carryMode],
+    () => evaluateFullRoute(currentMaster, measurements, effectiveCarryMode),
+    [currentMaster, measurements, effectiveCarryMode],
   );
 
-  // Showroom always reflects the currently selected catalog SKU (never custom item)
+  // Showroom reflects the currently selected catalog SKU
   const showroomFitReport = useMemo(
-    () => evaluateFullRoute(currentMaster, measurements, 'SPLIT_CARTONS'),
+    () =>
+      evaluateFullRoute(
+        currentMaster,
+        measurements,
+        currentMaster.detachableLegs && currentMaster.cartons.length > 1
+          ? 'SPLIT_CARTONS'
+          : 'WHOLE_TABLE',
+      ),
     [currentMaster, measurements],
   );
 
@@ -447,13 +455,38 @@ export const App: React.FC = () => {
           (l) => l.sku === activeSku && l.market === item.market,
         );
         if (initPage && currentMaster.revision === 1) return initPage;
-        const initSrv = initial.services.find(
-          (s) => s.sku === activeSku && s.market === item.market,
-        )!;
-        return restoreListingFromMaster(currentMaster, initSrv, item);
+        const baseSrv =
+          initial.services.find((s) => s.sku === activeSku && s.market === item.market) ??
+          currentServicesMap[item.market];
+        return restoreListingFromMaster(currentMaster, baseSrv, item);
       }),
     );
     toast(`已将当前款号（${activeSku}）四地站点与配送规则恢复为核准基线`);
+  };
+
+  const handleImportCatalogJson = (
+    rawText: string,
+  ): { readonly ok: true; readonly count: number } | { readonly ok: false; readonly error: string } => {
+    try {
+      const imported = parseImportedCatalogJson(rawText);
+      const importedSkus = new Set(imported.masters.map((m) => m.sku));
+      setMasters((prev) => [...prev.filter((m) => !importedSkus.has(m.sku)), ...imported.masters]);
+      setServices((prev) => [...prev.filter((s) => !importedSkus.has(s.sku)), ...imported.services]);
+      setListings((prev) => [...prev.filter((l) => !importedSkus.has(l.sku)), ...imported.listings]);
+      const firstSku = imported.masters[0]?.sku;
+      if (firstSku) setActiveSku(firstSku);
+      toast(`已导入 ${imported.masters.length} 款客户产品主档，并同步生成四地页面与入户测算`);
+      return { ok: true, count: imported.masters.length };
+    } catch (err) {
+      const message = err instanceof Error ? err.message : '导入 JSON 格式有误，请参照标准模板检查字段。';
+      toast(message);
+      return { ok: false, error: message };
+    }
+  };
+
+  const openCatalogImportDrawer = () => {
+    setOpsTab('AUDIT');
+    setOpsOpen(true);
   };
 
   const handleLogBuyerQuestion = (
@@ -639,12 +672,10 @@ export const App: React.FC = () => {
             evaluation={activeEval}
             evaluations={evaluations}
             fitSummary={showroomFitSummary}
-            onSelectSku={(sku) => {
-              setIsCustomItem(false);
-              setActiveSku(sku);
-            }}
+            onSelectSku={(sku) => setActiveSku(sku)}
             onSelectMarket={setActiveMarket}
             onOpenFitCheck={() => setViewMode('FIT_CHECK')}
+            onOpenCatalogImport={openCatalogImportDrawer}
             onOpenOpsDelivery={() => {
               setOpsTab('DELIVERY');
               setOpsOpen(true);
@@ -674,10 +705,8 @@ export const App: React.FC = () => {
             listings={currentListingsMap}
             evaluations={evaluations}
             baselineDigests={baselineDigests}
-            onChangeSku={(sku) => {
-              setIsCustomItem(false);
-              setActiveSku(sku);
-            }}
+            onChangeSku={(sku) => setActiveSku(sku)}
+            onOpenCatalogImport={openCatalogImportDrawer}
             onSelectSingleMarket={(mkt) => {
               setActiveMarket(mkt);
               setViewMode('SHOWROOM');
@@ -691,19 +720,14 @@ export const App: React.FC = () => {
           <FitCheckWidget
             masters={masters}
             master={currentMaster}
-            isCustomItem={isCustomItem}
-            customItem={customItem}
             market={activeMarket}
             activeEval={activeEval}
+            activeScene={activeFitScene}
+            onChangeActiveScene={setActiveFitScene}
             measurements={measurements}
-            carryMode={carryMode}
+            carryMode={effectiveCarryMode}
             report={fitReport}
-            onSelectSku={(sku) => {
-              setIsCustomItem(false);
-              setActiveSku(sku);
-            }}
-            onSelectCustom={() => setIsCustomItem(true)}
-            onChangeCustomItem={setCustomItem}
+            onSelectSku={(sku) => setActiveSku(sku)}
             onChangeMeasurements={setMeasurements}
             onApplyTemplate={(templateId, mode) => {
               setMeasurements((prev) => applyTemplateToMeasurements(prev, templateId, mode));
@@ -718,6 +742,7 @@ export const App: React.FC = () => {
               setCalibratorScene(scene);
               setCalibratorOpen(true);
             }}
+            onOpenCatalogImport={openCatalogImportDrawer}
             onOpenDeliveryZoneSheet={() => {
               setOpsTab('DELIVERY');
               setOpsOpen(true);
@@ -725,7 +750,7 @@ export const App: React.FC = () => {
             onCreateReviewTicket={(summaryZh) => {
               const newTicket: WorkflowTicket = {
                 ticketId: `TK-${tickets.length + 201}`,
-                sku: isCustomItem ? 'CUSTOM' : activeSku,
+                sku: activeSku,
                 market: activeMarket,
                 createdAt: new Date().toISOString().slice(11, 16),
                 fromRole: 'CS',
@@ -775,70 +800,113 @@ export const App: React.FC = () => {
           );
           toast(`工单 ${ticketId} 已标记办结`);
         }}
+        onImportCatalogJson={handleImportCatalogJson}
       />
 
-      {/* Photo Calibration Modal: Writes back ONLY the actually measured fields with per-field uncertainty! */}
+      {/* Photo Calibration Modal: Auto-detects reference + writes back ONLY the measured scene fields! */}
       <PhotoCalibratorModal
         open={calibratorOpen}
         onOpenChange={setCalibratorOpen}
-        initialSceneType={calibratorScene}
+        initialSceneId={calibratorScene}
         onApplyMeasurement={(payload) => {
+          const primaryField = {
+            valueCm: payload.primaryCm,
+            source: 'photo' as const,
+            uncertaintyCm: payload.uncertaintyCm,
+          };
+          const secondaryField =
+            payload.secondaryCm !== null
+              ? {
+                  valueCm: payload.secondaryCm,
+                  source: 'photo' as const,
+                  uncertaintyCm: payload.secondaryUncertaintyCm ?? payload.uncertaintyCm,
+                }
+              : null;
+
           setMeasurements((prev) => {
-            if (payload.sceneType === 'ELEVATOR_FLOOR') {
-              return {
-                ...prev,
-                elevator: {
-                  ...prev.elevator,
-                  doorWidthCm: {
-                    valueCm: payload.primaryCm,
-                    source: 'photo',
-                    uncertaintyCm: payload.uncertaintyCm,
+            switch (payload.targetScene) {
+              case 'DOORWAY':
+                return {
+                  ...prev,
+                  doorway: {
+                    ...prev.doorway,
+                    widthCm: primaryField,
+                    ...(secondaryField ? { hallAfterCm: secondaryField } : {}),
+                    ...(payload.verticalHeightCm !== null
+                      ? {
+                          heightCm: {
+                            valueCm: payload.verticalHeightCm,
+                            source: 'photo' as const,
+                            uncertaintyCm: payload.uncertaintyCm,
+                          },
+                        }
+                      : {}),
                   },
-                  ...(payload.secondaryCm !== null
-                    ? {
-                        cabinDepthCm: {
-                          valueCm: payload.secondaryCm,
-                          source: 'photo',
-                          uncertaintyCm: payload.secondaryUncertaintyCm ?? payload.uncertaintyCm,
-                        },
-                      }
-                    : {}),
-                  ...(payload.verticalHeightCm !== null
-                    ? {
-                        doorHeightCm: {
-                          valueCm: payload.verticalHeightCm,
-                          source: 'photo',
-                          uncertaintyCm: payload.uncertaintyCm,
-                        },
-                      }
-                    : {}),
-                },
-              };
+                };
+              case 'ELEVATOR':
+                return {
+                  ...prev,
+                  elevator: {
+                    ...prev.elevator,
+                    doorWidthCm: primaryField,
+                    ...(secondaryField ? { cabinDepthCm: secondaryField } : {}),
+                    ...(payload.verticalHeightCm !== null
+                      ? {
+                          doorHeightCm: {
+                            valueCm: payload.verticalHeightCm,
+                            source: 'photo' as const,
+                            uncertaintyCm: payload.uncertaintyCm,
+                          },
+                        }
+                      : {}),
+                  },
+                };
+              case 'T_JUNCTION':
+                return {
+                  ...prev,
+                  tJunction: {
+                    ...prev.tJunction,
+                    mainWidthCm: primaryField,
+                    ...(secondaryField ? { branchWidthCm: secondaryField } : {}),
+                  },
+                };
+              case 'STAIR':
+                return {
+                  ...prev,
+                  stair: {
+                    ...prev.stair,
+                    lowerWidthCm: primaryField,
+                    ...(secondaryField ? { landingWidthCm: secondaryField } : {}),
+                  },
+                };
+              case 'PLACEMENT':
+                return {
+                  ...prev,
+                  placement: {
+                    ...prev.placement,
+                    roomLengthCm: primaryField,
+                    ...(secondaryField ? { roomWidthCm: secondaryField } : {}),
+                  },
+                };
+              case 'L_CORRIDOR':
+              default:
+                return {
+                  ...prev,
+                  lCorridor: {
+                    ...prev.lCorridor,
+                    width1Cm: primaryField,
+                    ...(secondaryField ? { width2Cm: secondaryField } : {}),
+                  },
+                };
             }
-            // CORRIDOR_CORNER: ONLY write width1Cm and (if actually measured) width2Cm; NEVER copy W1 into W2!
-            return {
-              ...prev,
-              lCorridor: {
-                ...prev.lCorridor,
-                width1Cm: {
-                  valueCm: payload.primaryCm,
-                  source: 'photo',
-                  uncertaintyCm: payload.uncertaintyCm,
-                },
-                ...(payload.secondaryCm !== null
-                  ? {
-                      width2Cm: {
-                        valueCm: payload.secondaryCm,
-                        source: 'photo',
-                        uncertaintyCm: payload.secondaryUncertaintyCm ?? payload.uncertaintyCm,
-                      },
-                    }
-                  : {}),
-              },
-            };
           });
+          setActiveFitScene(payload.targetScene);
           setViewMode('FIT_CHECK');
-          toast(`已将拍照实测值填入对应字段（误差 ±${payload.uncertaintyCm.toFixed(1)} cm），其余字段未改动`);
+          toast(
+            payload.isCoarseNoRef
+              ? `已将无参照参考值填入「${payload.labelZh}」（误差 ±${payload.uncertaintyCm.toFixed(1)} cm，仅供参考）`
+              : `已将自动识别实测值填入「${payload.labelZh}」（${payload.zoomFactor.toFixed(1)}× · 误差 ±${payload.uncertaintyCm.toFixed(1)} cm）`,
+          );
         }}
       />
     </div>
