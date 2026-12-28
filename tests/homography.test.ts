@@ -281,4 +281,150 @@ describe('全图自动识别、0.6× 广角与无参照粗估', () => {
     expect(det).not.toBeNull();
     a4.forEach(([x, y], i) => expect(Math.hypot(det![i][0] - x, det![i][1] - y)).toBeLessThan(5));
   });
+
+  it('深度压力套件：半阴影遮挡、浅米地砖、零亮度差暖木地板、45° 旋转噪点与海报/方砖干扰项全通过', () => {
+    const w = 480, h = 640;
+    const inPoly = (x: number, y: number, poly: readonly Point2D[]) =>
+      poly.every(([u, v], i) => {
+        const [s, t] = poly[(i + 1) % poly.length]!;
+        return (s - u) * (y - v) - (t - v) * (x - u) >= 0;
+      });
+    const centerOf = (q: readonly Point2D[]) => [
+      (q[0][0] + q[1][0] + q[2][0] + q[3][0]) / 4,
+      (q[0][1] + q[1][1] + q[2][1] + q[3][1]) / 4,
+    ] as const;
+
+    // Case 1: Half-shadowed A4 sheet (diagonal doorframe shadow cuts across paper: lit 228 vs shadow 148)
+    {
+      const px = new Uint8ClampedArray(w * h * 4);
+      const a4: Point2D[] = [[185, 420], [295, 418], [305, 492], [175, 496]];
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const inShadow = x + y * 0.45 > 455;
+          const inside = inPoly(x, y, a4);
+          const rgb: [number, number, number] = inside
+            ? (inShadow ? [150, 151, 154] : [228, 229, 230])
+            : (inShadow ? [82, 76, 70] : [132, 122, 110]);
+          px.set([...rgb, 255], 4 * (w * y + x));
+        }
+      }
+      const det = autoDetectReferenceQuad(px, w, h, 'A4_PAPER');
+      expect(det).not.toBeNull();
+      const [cx, cy] = centerOf(det!);
+      expect(Math.hypot(cx - 240, cy - 456)).toBeLessThan(12);
+    }
+
+    // Case 2: White A4 on bright beige marble tile (low lum contrast +20, clear neutrality contrast)
+    {
+      const px = new Uint8ClampedArray(w * h * 4);
+      const a4: Point2D[] = [[190, 440], [292, 438], [300, 508], [182, 512]];
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const inside = inPoly(x, y, a4);
+          const rgb: [number, number, number] = inside ? [236, 236, 235] : [214, 198, 174];
+          px.set([...rgb, 255], 4 * (w * y + x));
+        }
+      }
+      const det = autoDetectReferenceQuad(px, w, h, 'A4_PAPER');
+      expect(det).not.toBeNull();
+      const [cx, cy] = centerOf(det!);
+      expect(Math.hypot(cx - 241, cy - 475)).toBeLessThan(8);
+    }
+
+    // Case 3: Zero luminance difference — cool shadowed white A4 (lum=151, sat=4) on sunlit warm oak (lum=151, sat=74)
+    {
+      const px = new Uint8ClampedArray(w * h * 4);
+      const a4: Point2D[] = [[186, 430], [294, 428], [302, 498], [178, 502]];
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const inside = inPoly(x, y, a4);
+          const rgb: [number, number, number] = inside ? [150, 151, 154] : [178, 146, 104];
+          px.set([...rgb, 255], 4 * (w * y + x));
+        }
+      }
+      const det = autoDetectReferenceQuad(px, w, h, 'A4_PAPER');
+      expect(det).not.toBeNull();
+      const [cx, cy] = centerOf(det!);
+      expect(Math.hypot(cx - 240, cy - 465)).toBeLessThan(8);
+    }
+
+    // Case 4: 45° rotated A4 on noisy terrazzo floor
+    {
+      const px = new Uint8ClampedArray(w * h * 4);
+      const a4: Point2D[] = [[240, 392], [312, 444], [262, 512], [190, 460]];
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const inside = inPoly(x, y, a4);
+          const grain = (((x * 73 + y * 137) ^ (x * 19)) & 15) - 7;
+          const rgb: [number, number, number] = inside
+            ? [235 + (grain >> 2), 236 + (grain >> 2), 235 + (grain >> 2)]
+            : [148 + grain, 142 + grain, 134 + grain];
+          px.set([...rgb, 255], 4 * (w * y + x));
+        }
+      }
+      const det = autoDetectReferenceQuad(px, w, h, 'A4_PAPER');
+      expect(det).not.toBeNull();
+      const [cx, cy] = centerOf(det!);
+      expect(Math.hypot(cx - 251, cy - 452)).toBeLessThan(8);
+    }
+
+    // Case 5: Distractor torture — bright striped poster on left wall + real A4 on floor -> must pick real A4
+    {
+      const px = new Uint8ClampedArray(w * h * 4);
+      const poster: Point2D[] = [[24, 240], [134, 240], [134, 410], [24, 410]];
+      const a4: Point2D[] = [[220, 480], [316, 476], [326, 540], [212, 545]];
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          let rgb: [number, number, number] = [125, 118, 110];
+          if (inPoly(x, y, poster)) {
+            // High-texture printed poster with alternating dark text/red graphic bands
+            const stripe = ((y >> 3) % 2 === 0) && ((x >> 3) % 3 !== 0);
+            rgb = stripe ? [242, 240, 236] : [185, 48, 42];
+          } else if (inPoly(x, y, a4)) {
+            rgb = [234, 236, 238];
+          }
+          px.set([...rgb, 255], 4 * (w * y + x));
+        }
+      }
+      const det = autoDetectReferenceQuad(px, w, h, 'A4_PAPER');
+      expect(det).not.toBeNull();
+      const [cx, cy] = centerOf(det!);
+      expect(Math.hypot(cx - 268, cy - 510)).toBeLessThan(10);
+    }
+
+    // Case 6: Soft blurred sunlight trapezoid on empty floor -> must reject (null)
+    {
+      const px = new Uint8ClampedArray(w * h * 4);
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const dx = Math.max(0, Math.abs(x - 240) - 42);
+          const dy = Math.max(0, Math.abs(y - 460) - 28);
+          const blur = Math.exp(-(dx * dx + dy * dy) / (22 * 22));
+          const boost = Math.round(55 * blur);
+          px.set([138 + boost, 134 + boost, 128 + boost, 255], 4 * (w * y + x));
+        }
+      }
+      expect(autoDetectReferenceQuad(px, w, h, 'A4_PAPER')).toBeNull();
+    }
+
+    // Case 7: Bright-floor half-shadowed A4 (shadowed paper 165 < lit floor 182, so global threshold fails)
+    {
+      const px = new Uint8ClampedArray(w * h * 4);
+      const a4: Point2D[] = [[185, 420], [295, 418], [305, 492], [175, 496]];
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const inShadow = x + y * 0.45 > 455;
+          const inside = inPoly(x, y, a4);
+          const rgb: [number, number, number] = inside
+            ? (inShadow ? [165, 166, 169] : [245, 246, 247])
+            : (inShadow ? [102, 96, 88] : [182, 172, 158]);
+          px.set([...rgb, 255], 4 * (w * y + x));
+        }
+      }
+      const det = autoDetectReferenceQuad(px, w, h, 'A4_PAPER');
+      expect(det).not.toBeNull();
+      const [cx, cy] = centerOf(det!);
+      expect(Math.hypot(cx - 240, cy - 456)).toBeLessThan(12);
+    }
+  });
 });

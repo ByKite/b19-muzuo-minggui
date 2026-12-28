@@ -152,8 +152,14 @@ if (existsSync('./dist')) {
     c.header('Cache-Control', 'public, max-age=31536000, immutable');
   } }));
   app.get('/assets/*', c => c.notFound());
-  app.use('*', serveStatic({ root: './dist' }));
-  app.get('*', serveStatic({ path: './dist/index.html' }));
+  app.use('*', serveStatic({ root: './dist', onFound: (filePath, c) => {
+    if (filePath.endsWith('.html')) {
+      c.header('Cache-Control', 'no-store, no-cache, must-revalidate');
+    }
+  } }));
+  app.get('*', serveStatic({ path: './dist/index.html', onFound: (_, c) => {
+    c.header('Cache-Control', 'no-store, no-cache, must-revalidate');
+  } }));
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

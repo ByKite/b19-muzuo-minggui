@@ -290,7 +290,13 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
 
     const t0 = performance.now();
     const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    const detected = autoDetectReferenceQuad(imgData.data, canvas.width, canvas.height, refType);
+    const detected = autoDetectReferenceQuad(
+      imgData.data,
+      canvas.width,
+      canvas.height,
+      refType,
+      zoomFactor,
+    );
     const elapsed = Math.max(1, Math.round(performance.now() - t0));
 
     if (detected) {
@@ -327,6 +333,7 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
   }, [
     imageLoadSeq,
     refType,
+    zoomFactor,
     isCustomPhoto,
     activeSample,
     imgSize.w,
