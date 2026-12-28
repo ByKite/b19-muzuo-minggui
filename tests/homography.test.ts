@@ -1150,5 +1150,127 @@ describe('全图自动识别、0.6× 广角与无参照粗估', () => {
       expect(span).not.toBeNull();
       expect(Math.abs(span!.spanCm - 84)).toBeLessThan(4.0);
     }
+
+    // 6. Flat/shallow (2 cm) double-bevel elevator casing must still step past outer trim groove
+    //    to the 84 cm inner opening, while a closed mirror-steel door with vertical reflection
+    //    stripes must stay locked on the 86 cm inner jamb (no false inward pull).
+    {
+      const ew = 600;
+      const eh = 800;
+      const efx = (26 / 36) * eh;
+      const ecx = ew / 2;
+      const ecy = eh / 2;
+      const ePitch = (24 * Math.PI) / 180;
+      const ecp = Math.cos(ePitch);
+      const esp = Math.sin(ePitch);
+      const eRay = (px: number, py: number): [number, number, number] => {
+        const x = (px - ecx) / efx;
+        const y = (py - ecy) / efx;
+        return [x, -y * ecp - esp, -y * esp + ecp];
+      };
+      // 6a: Flat (zFront=200, zDoor=202) 14 cm dark casing with 2.8 cm outer bevel groove -> 84 cm
+      {
+        const px = new Uint8ClampedArray(ew * eh * 4);
+        const zFront = 200;
+        const zDoor = 202;
+        const halfInner = 42; // 84 cm
+        for (let y = 0; y < eh; y++) {
+          for (let x = 0; x < ew; x++) {
+            const [dx, dy, dz] = eRay(x + 0.5, y + 0.5);
+            let bestT = 1e9;
+            let rgb: [number, number, number] = [218, 212, 200];
+            const hit = (t: number, col: [number, number, number]) => {
+              if (t > 10 && t < bestT) { bestT = t; rgb = col; }
+            };
+            if (dy < -1e-4) {
+              const t = -camH / dy;
+              const wx = dx * t;
+              const wz = dz * t;
+              if (wz > 20 && wz <= zDoor) {
+                const onA4 = Math.abs(wx) <= 10.5 && wz >= zDoor - 32 && wz <= zDoor - 2.3;
+                hit(t, onA4 ? [242, 244, 245] : [148, 144, 138]);
+              }
+            }
+            if (dz > 1e-4) {
+              const t = zFront / dz;
+              const wx = dx * t;
+              const wy = camH + dy * t;
+              const ax = Math.abs(wx);
+              if (wy >= 0 && wy <= 225 && ax >= halfInner) {
+                let col: [number, number, number] = [218, 212, 200];
+                if (ax < halfInner + 14) {
+                  // Outer decorative double-bevel groove at 11.2..14 cm outside inner jamb
+                  col = ax > halfInner + 11.2 ? [42, 34, 26] : ax > halfInner + 9.2 ? [136, 108, 74] : [82, 66, 48];
+                }
+                hit(t, col);
+              }
+            }
+            if (dz > 1e-4) {
+              const t = zDoor / dz;
+              const wx = dx * t;
+              const wy = camH + dy * t;
+              if (Math.abs(wx) <= halfInner && wy >= 0 && wy <= 215) {
+                hit(t, Math.abs(wx) < 0.7 ? [60, 62, 66] : [202, 204, 206]);
+              }
+            }
+            px.set([...rgb, 255], 4 * (ew * y + x));
+          }
+        }
+        const det = autoDetectReferenceQuad(px, ew, eh, 'A4_PAPER', 1.0);
+        expect(det).not.toBeNull();
+        const span = autoDetectPassageSpan(px, ew, eh, det!, 'A4_PAPER', 1.0, 'ELEVATOR');
+        expect(span).not.toBeNull();
+        expect(Math.abs(span!.spanCm - 84)).toBeLessThan(4.0);
+      }
+
+      // 6b: Closed mirror-steel elevator door (86 cm) with strong vertical specular reflection stripes
+      {
+        const px = new Uint8ClampedArray(ew * eh * 4);
+        const zDoor = 200;
+        const halfInner = 43; // 86 cm
+        for (let y = 0; y < eh; y++) {
+          for (let x = 0; x < ew; x++) {
+            const [dx, dy, dz] = eRay(x + 0.5, y + 0.5);
+            let bestT = 1e9;
+            let rgb: [number, number, number] = [212, 206, 196];
+            const hit = (t: number, col: [number, number, number]) => {
+              if (t > 10 && t < bestT) { bestT = t; rgb = col; }
+            };
+            if (dy < -1e-4) {
+              const t = -camH / dy;
+              const wx = dx * t;
+              const wz = dz * t;
+              if (wz > 20 && wz <= zDoor) {
+                const onA4 = Math.abs(wx) <= 10.5 && wz >= zDoor - 32 && wz <= zDoor - 2.3;
+                hit(t, onA4 ? [242, 244, 245] : [136, 134, 130]);
+              }
+            }
+            if (dz > 1e-4) {
+              const t = zDoor / dz;
+              const wx = dx * t;
+              const wy = camH + dy * t;
+              const ax = Math.abs(wx);
+              if (wy >= 0 && wy <= 220) {
+                if (ax < halfInner) {
+                  const refl = Math.sin(wx * 0.24) * 34 + Math.cos(wx * 0.09) * 16;
+                  const v = Math.max(40, Math.min(235, Math.round(148 + refl)));
+                  hit(t, ax < 0.7 ? [34, 34, 38] : [v, v + 2, v + 5]);
+                } else if (ax < halfInner + 11) {
+                  hit(t, [48, 50, 56]);
+                } else {
+                  hit(t, [212, 206, 196]);
+                }
+              }
+            }
+            px.set([...rgb, 255], 4 * (ew * y + x));
+          }
+        }
+        const det = autoDetectReferenceQuad(px, ew, eh, 'A4_PAPER', 1.0);
+        expect(det).not.toBeNull();
+        const span = autoDetectPassageSpan(px, ew, eh, det!, 'A4_PAPER', 1.0, 'ELEVATOR');
+        expect(span).not.toBeNull();
+        expect(Math.abs(span!.spanCm - 86)).toBeLessThan(4.0);
+      }
+    }
   });
 });

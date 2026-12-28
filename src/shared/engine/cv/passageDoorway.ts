@@ -624,6 +624,8 @@ export function detectDoorJambSpan(
     for (const o of all) {
       if (o === pk) continue;
       if (o.score < pk.score * 0.50) continue;
+      // Ignore near-zero-luminance chromatic wall-shadow ripples adjacent to an outer trim
+      if (Math.abs(o.signedLum) < 10 && o.meanStep < 32) continue;
       const dxPx = side === 'L' ? pk.xFoot - o.xFoot : o.xFoot - pk.xFoot;
       if (dxPx < width * 0.010 || dxPx > width * 0.18) continue;
       const oLat = rayLatAtY(o, pk.rawY);
@@ -643,7 +645,11 @@ export function detectDoorJambSpan(
   const hasStrongOuterPeak = (pk: Peak, all: readonly Peak[], side: 'L' | 'R'): boolean =>
     maxOuterPeakGapCm(pk, all, side) >= 1.8;
 
-  const isReturnPanelDistinctFromOpening = (innerPk: Peak, outerPk: Peak, side: 'L' | 'R'): boolean => {
+  const samplePanelAndOpeningColors = (
+    innerPk: Peak,
+    outerPk: Peak,
+    side: 'L' | 'R',
+  ): { medBand: [number, number, number]; medOpen: [number, number, number]; dist: number } | null => {
     const inDir = side === 'L' ? 1 : -1;
     const dIn = Math.max(4, Math.round(width * 0.012));
     const bandSamples: [number, number, number][] = [];
@@ -659,7 +665,7 @@ export function detectDoorJambSpan(
       bandSamples.push(sampleAvgAt(xBand, y));
       innerSamples.push(sampleAvgAt(xOpen, y));
     }
-    if (bandSamples.length < 5) return false;
+    if (bandSamples.length < 5) return null;
     const medBand: [number, number, number] = [
       medianOf(bandSamples.map((c) => c[0])),
       medianOf(bandSamples.map((c) => c[1])),
@@ -670,7 +676,25 @@ export function detectDoorJambSpan(
       medianOf(innerSamples.map((c) => c[1])),
       medianOf(innerSamples.map((c) => c[2])),
     ];
-    return rgbDist(medBand, medOpen) >= 24;
+    return { medBand, medOpen, dist: rgbDist(medBand, medOpen) };
+  };
+
+  const isReturnPanelDistinctFromOpening = (innerPk: Peak, outerPk: Peak, side: 'L' | 'R'): boolean => {
+    const s = samplePanelAndOpeningColors(innerPk, outerPk, side);
+    return s !== null && s.dist >= 24;
+  };
+
+  const hasSymmetricDistinctCasingBands = (
+    pL: Peak,
+    cL: Peak,
+    pR: Peak,
+    cR: Peak,
+    minDist = 28,
+  ): boolean => {
+    const sL = samplePanelAndOpeningColors(pL, cL, 'L');
+    const sR = samplePanelAndOpeningColors(pR, cR, 'R');
+    if (!sL || !sR) return false;
+    return sL.dist >= minDist && sR.dist >= minDist && rgbDist(sL.medBand, sR.medBand) <= 52;
   };
 
   interface PairCand {
@@ -843,6 +867,29 @@ export function detectDoorJambSpan(
           (isReturnPanelDistinctFromOpening(p.L, chosen.L, 'L') &&
             isReturnPanelDistinctFromOpening(p.R, chosen.R, 'R')));
 
+      // Flat/shallow multi-bevel casing (e.g. wide titanium/dark elevator trim with a narrow 2-4.5 cm
+      // outer molding groove): outer lip triggered chosenHasOuter, yet a symmetric opposite-polarity
+      // inner door opening sits behind matched solid casing bands distinct from the door leaf.
+      // Mirror-steel door reflections fail both outerGap<=4.5 (real casing is wider) and distinct-band color match.
+      const shallowMultiTrimStep =
+        symmetricStep &&
+        p.oppositePolarity &&
+        outerGapL <= 4.8 &&
+        outerGapR <= 4.8 &&
+        insetCmL >= 4.5 &&
+        insetCmR >= 4.5 &&
+        insetCmL <= 22 &&
+        insetCmR <= 22 &&
+        Math.abs(insetCmL - insetCmR) <= 6.5 &&
+        Math.abs(deltaFwdL) <= 32 &&
+        Math.abs(deltaFwdR) <= 32 &&
+        p.L.score >= Math.max(42, chosen.L.score * 0.50) &&
+        p.R.score >= Math.max(42, chosen.R.score * 0.50) &&
+        p.pairScore >= chosen.pairScore * 0.52 &&
+        hasSymmetricDistinctCasingBands(p.L, chosen.L, p.R, chosen.R, 28);
+
+      const symmetricCasingStep = symmetricRecessStep || shallowMultiTrimStep;
+
       // Asymmetric casing repair (ELEVATOR only): one side is already at the inner jamb (has a wide
       // >= 7.5 cm outer casing outside it) while the other side is stuck on a front outer trim groove
       // (< 6 cm outer lip), and a strong opposite-polarity inner jamb sits behind a solid return panel.
@@ -882,7 +929,7 @@ export function detectDoorJambSpan(
         isReturnPanelDistinctFromOpening(p.R, chosen.R, 'R');
       const asymRepairStep = asymRepairL || asymRepairR;
 
-      const effMaxStepCm = symmetricRecessStep || asymRepairStep ? 26 : maxStepCm;
+      const effMaxStepCm = symmetricCasingStep || asymRepairStep ? 26 : maxStepCm;
       if (insetCmL > effMaxStepCm || insetCmR > effMaxStepCm) continue;
 
       // Same-polarity step-down (wall -> casing -> darker inner reveal) is symmetric on both sides
@@ -901,8 +948,8 @@ export function detectDoorJambSpan(
         insetCmR <= 20 &&
         p.R.rawY >= chosen.R.rawY - height * 0.025;
 
-      const validStepL = sameL || oppPolL || monoStepL || symmetricRecessStep || asymRepairL;
-      const validStepR = sameR || oppPolR || monoStepR || symmetricRecessStep || asymRepairR;
+      const validStepL = sameL || oppPolL || monoStepL || symmetricCasingStep || asymRepairL;
+      const validStepR = sameR || oppPolR || monoStepR || symmetricCasingStep || asymRepairR;
       if (!validStepL || !validStepR) continue;
 
       // On elevators, never allow a single-sided step into an already-inner side or mismatched polarity
@@ -923,11 +970,11 @@ export function detectDoorJambSpan(
       // (ground lateral shift <= 4.5 cm), while blocking lateral/deep jumps off a half-open
       // door leaf into its rear edge.
       const maxDeltaFwd = symmetricRecessStep ? 44 : symmetricStep ? 38 : 32;
-      if (movedL && !symmetricRecessStep && !asymRepairL) {
+      if (movedL && !symmetricCasingStep && !asymRepairL) {
         if (deltaFwdL > maxDeltaFwd) continue;
         if (chosenHasOuterL && (groundInsetCmL > 4.5 || deltaFwdL > 26)) continue;
       }
-      if (movedR && !symmetricRecessStep && !asymRepairR) {
+      if (movedR && !symmetricCasingStep && !asymRepairR) {
         if (deltaFwdR > maxDeltaFwd) continue;
         if (chosenHasOuterR && (groundInsetCmR > 4.5 || deltaFwdR > 26)) continue;
       }
