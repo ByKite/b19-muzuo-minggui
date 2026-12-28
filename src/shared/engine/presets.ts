@@ -152,11 +152,70 @@ export const BUILDING_PRESETS: readonly BuildingPathParams[] = [
 const elevator = {
   sceneType: 'ELEVATOR_FLOOR', imageWidthPx: 960, imageHeightPx: 1280,
   primarySegmentPx: [[180.3, 738.1], [779.7, 738.1]], secondarySegmentPx: [[480, 738.1], [480, 435.8]],
+  fieldSegmentsPx: {
+    doorWidthCm: [[180.3, 738.1], [779.7, 738.1]],
+    cabinWidthCm: [[225, 585], [735, 585]],
+    cabinDepthCm: [[480, 738.1], [480, 515]],
+  },
 } as const;
 
 const corridor = {
   sceneType: 'CORRIDOR_CORNER', imageWidthPx: 960, imageHeightPx: 1280,
   primarySegmentPx: [[441.1, 733.7], [98.8, 1114.3]], secondarySegmentPx: [[356.1, 828.2], [923.9, 1181.7]],
+  fieldSegmentsPx: {
+    width1Cm: [[441.1, 733.7], [98.8, 1114.3]],
+    width2Cm: [[356.1, 828.2], [923.9, 1181.7]],
+  },
+} as const;
+
+const doorwaySample = {
+  sceneType: 'ELEVATOR_FLOOR', imageWidthPx: 960, imageHeightPx: 1280,
+  primarySegmentPx: [[236, 864], [726, 864]], secondarySegmentPx: null,
+  fieldSegmentsPx: {
+    widthCm: [[236, 864], [726, 864]],
+  },
+} as const;
+
+const tJunctionSample = {
+  sceneType: 'CORRIDOR_CORNER', imageWidthPx: 960, imageHeightPx: 1280,
+  primarySegmentPx: [[488, 622], [488, 266]], secondarySegmentPx: [[126, 680], [848, 680]],
+  fieldSegmentsPx: {
+    mainWidthCm: [[488, 622], [488, 266]],
+    branchWidthCm: [[126, 680], [848, 680]],
+  },
+} as const;
+
+const stairStraightSample = {
+  sceneType: 'CORRIDOR_CORNER', imageWidthPx: 960, imageHeightPx: 1280,
+  primarySegmentPx: [[132, 834], [822, 834]], secondarySegmentPx: [[42, 1084], [916, 1084]],
+  fieldSegmentsPx: {
+    lowerWidthCm: [[132, 834], [822, 834]],
+    upperWidthCm: [[132, 834], [822, 834]],
+    landingWidthCm: [[42, 1084], [916, 1084]],
+    landingDepthCm: [[477, 834], [477, 1180]],
+  },
+} as const;
+
+const stair90Sample = {
+  sceneType: 'CORRIDOR_CORNER', imageWidthPx: 960, imageHeightPx: 1280,
+  primarySegmentPx: [[468, 576], [942, 724]], secondarySegmentPx: [[16, 920], [916, 1200]],
+  fieldSegmentsPx: {
+    lowerWidthCm: [[468, 576], [942, 724]],
+    upperWidthCm: [[468, 576], [942, 724]],
+    landingWidthCm: [[16, 920], [916, 1200]],
+    landingDepthCm: [[696, 722], [430, 1252]],
+  },
+} as const;
+
+const stair180Sample = {
+  sceneType: 'CORRIDOR_CORNER', imageWidthPx: 960, imageHeightPx: 1280,
+  primarySegmentPx: [[64, 650], [438, 650]], secondarySegmentPx: [[34, 680], [918, 680]],
+  fieldSegmentsPx: {
+    lowerWidthCm: [[64, 650], [438, 650]],
+    upperWidthCm: [[504, 680], [892, 680]],
+    landingWidthCm: [[34, 680], [918, 680]],
+    landingDepthCm: [[504, 680], [504, 1120]],
+  },
 } as const;
 
 export const CALIBRATION_SAMPLE_SCENES: readonly CalibrationSampleScene[] = [
@@ -201,6 +260,104 @@ export const CALIBRATION_SAMPLE_SCENES: readonly CalibrationSampleScene[] = [
   },
 ];
 
+const SCENE_SPECIFIC_CALIB_SAMPLES: Readonly<
+  Record<
+    'DOORWAY' | 'T_JUNCTION' | 'STAIR_STRAIGHT' | 'STAIR_90' | 'STAIR_180',
+    Readonly<Record<CalibrationSampleScene['refType'], CalibrationSampleScene>>
+  >
+> = {
+  DOORWAY: {
+    A4_PAPER: {
+      ...doorwaySample, id: 'doorway-a4', labelZh: '门洞 · A4 纸', subtitleZh: '平拍入户门/房门门槛测净宽',
+      assetUrl: '/assets/calib-doorway-a4.webp', refType: 'A4_PAPER',
+      defaultRoiBoxPx: { x: 393, y: 809, w: 223, h: 139 },
+      defaultRefCornersPx: [[423.6, 833], [580.7, 833], [591.7, 923.4], [417.3, 923.4]],
+    },
+    ID1_ACCESS_CARD: {
+      ...doorwaySample, id: 'doorway-card', labelZh: '门洞 · 门禁卡', subtitleZh: '门洞门槛地面平放标准门禁卡',
+      assetUrl: '/assets/calib-doorway-card.webp', refType: 'ID1_ACCESS_CARD',
+      defaultRoiBoxPx: { x: 459, y: 947, w: 95, h: 70 },
+      defaultRefCornersPx: [[479.3, 967.4], [532, 967.4], [533.6, 996.7], [479.2, 996.7]],
+    },
+    NONE: {
+      ...doorwaySample, id: 'doorway-empty', labelZh: '门洞 · 无参照物', subtitleZh: '按镜头视场粗估门洞净宽',
+      assetUrl: '/assets/calib-doorway-empty.webp', refType: 'NONE', defaultRoiBoxPx: null, defaultRefCornersPx: null,
+    },
+  },
+  T_JUNCTION: {
+    A4_PAPER: {
+      ...tJunctionSample, id: 'tjunction-a4', labelZh: '丁字走廊 · A4 纸', subtitleZh: '测主走廊宽与支路入口宽',
+      assetUrl: '/assets/calib-tjunction-a4.webp', refType: 'A4_PAPER',
+      defaultRoiBoxPx: { x: 396, y: 442, w: 234, h: 142 },
+      defaultRefCornersPx: [[425.4, 466.6], [596.8, 466.6], [605.6, 559.9], [420.3, 559.9]],
+    },
+    ID1_ACCESS_CARD: {
+      ...tJunctionSample, id: 'tjunction-card', labelZh: '丁字走廊 · 门禁卡', subtitleZh: '丁字路口地面平放标准门禁卡',
+      assetUrl: '/assets/calib-tjunction-card.webp', refType: 'ID1_ACCESS_CARD',
+      defaultRoiBoxPx: { x: 490, y: 506, w: 95, h: 66 },
+      defaultRefCornersPx: [[510.6, 526.2], [562.5, 526.2], [564.1, 551.3], [511.1, 551.3]],
+    },
+    NONE: {
+      ...tJunctionSample, id: 'tjunction-empty', labelZh: '丁字走廊 · 无参照物', subtitleZh: '按镜头视场粗估路口宽度',
+      assetUrl: '/assets/calib-tjunction-empty.webp', refType: 'NONE', defaultRoiBoxPx: null, defaultRefCornersPx: null,
+    },
+  },
+  STAIR_STRAIGHT: {
+    A4_PAPER: {
+      ...stairStraightSample, id: 'stair-straight-a4', labelZh: '直跑步梯 · A4 纸', subtitleZh: '测直跑梯段宽与入梯平台宽',
+      assetUrl: '/assets/calib-stair-straight-a4.webp', refType: 'A4_PAPER',
+      defaultRoiBoxPx: { x: 365, y: 813, w: 224, h: 144 },
+      defaultRefCornersPx: [[397.9, 837.9], [556.1, 837.9], [564.7, 932.3], [389.3, 932.3]],
+    },
+    ID1_ACCESS_CARD: {
+      ...stairStraightSample, id: 'stair-straight-card', labelZh: '直跑步梯 · 门禁卡', subtitleZh: '首级踏步前地面平放门禁卡',
+      assetUrl: '/assets/calib-stair-straight-card.webp', refType: 'ID1_ACCESS_CARD',
+      defaultRoiBoxPx: { x: 431, y: 906, w: 92, h: 68 },
+      defaultRefCornersPx: [[451.9, 926.4], [502.1, 926.4], [502.8, 953.7], [451.2, 953.7]],
+    },
+    NONE: {
+      ...stairStraightSample, id: 'stair-straight-empty', labelZh: '直跑步梯 · 无参照物', subtitleZh: '按镜头视场粗估直跑梯段宽度',
+      assetUrl: '/assets/calib-stair-straight-empty.webp', refType: 'NONE', defaultRoiBoxPx: null, defaultRefCornersPx: null,
+    },
+  },
+  STAIR_90: {
+    A4_PAPER: {
+      ...stair90Sample, id: 'stair-90-a4', labelZh: '90° 直角步梯 · A4 纸', subtitleZh: '测梯段宽与 90° 转角平台宽深',
+      assetUrl: '/assets/calib-stair-90-a4.webp', refType: 'A4_PAPER',
+      defaultRoiBoxPx: { x: 418, y: 677, w: 219, h: 164 },
+      defaultRefCornersPx: [[479.5, 701.3], [613, 738.8], [584.5, 816.3], [442, 772.7]],
+    },
+    ID1_ACCESS_CARD: {
+      ...stair90Sample, id: 'stair-90-card', labelZh: '90° 直角步梯 · 门禁卡', subtitleZh: '转角平台地面平放门禁卡',
+      assetUrl: '/assets/calib-stair-90-card.webp', refType: 'ID1_ACCESS_CARD',
+      defaultRoiBoxPx: { x: 476, y: 799, w: 93, h: 77 },
+      defaultRefCornersPx: [[505.9, 819.8], [548.5, 833.1], [539.5, 855.9], [496.2, 841.9]],
+    },
+    NONE: {
+      ...stair90Sample, id: 'stair-90-empty', labelZh: '90° 直角步梯 · 无参照物', subtitleZh: '按镜头视场粗估 90° 平台与梯段宽',
+      assetUrl: '/assets/calib-stair-90-empty.webp', refType: 'NONE', defaultRoiBoxPx: null, defaultRefCornersPx: null,
+    },
+  },
+  STAIR_180: {
+    A4_PAPER: {
+      ...stair180Sample, id: 'stair-180-a4', labelZh: '180° 折返步梯 · A4 纸', subtitleZh: '测上下梯段宽与 180° 折返平台',
+      assetUrl: '/assets/calib-stair-180-a4.webp', refType: 'A4_PAPER',
+      defaultRoiBoxPx: { x: 346, y: 787, w: 231, h: 155 },
+      defaultRefCornersPx: [[380.7, 811.9], [545.9, 811.9], [552.6, 917.2], [370.6, 917.2]],
+    },
+    ID1_ACCESS_CARD: {
+      ...stair180Sample, id: 'stair-180-card', labelZh: '180° 折返步梯 · 门禁卡', subtitleZh: '折返平台地面平放门禁卡',
+      assetUrl: '/assets/calib-stair-180-card.webp', refType: 'ID1_ACCESS_CARD',
+      defaultRoiBoxPx: { x: 458, y: 848, w: 92, h: 69 },
+      defaultRefCornersPx: [[478.4, 868.6], [528.6, 868.6], [529.8, 896.6], [478.3, 896.6]],
+    },
+    NONE: {
+      ...stair180Sample, id: 'stair-180-empty', labelZh: '180° 折返步梯 · 无参照物', subtitleZh: '按镜头视场粗估折返平台与梯段宽',
+      assetUrl: '/assets/calib-stair-180-empty.webp', refType: 'NONE', defaultRoiBoxPx: null, defaultRefCornersPx: null,
+    },
+  },
+};
+
 export function findCalibrationSample(
   sceneType: 'ELEVATOR_FLOOR' | 'CORRIDOR_CORNER',
   refType: CalibrationSampleScene['refType'],
@@ -213,6 +370,27 @@ export function findCalibrationSample(
   if (refType === 'A4_PAPER') return CALIBRATION_SAMPLE_SCENES[1]!;
   if (refType === 'ID1_ACCESS_CARD') return CALIBRATION_SAMPLE_SCENES[5]!;
   return CALIBRATION_SAMPLE_SCENES[6]!;
+}
+
+export function findCalibrationSampleForScene(
+  sceneId: 'DOORWAY' | 'ELEVATOR' | 'L_CORRIDOR' | 'T_JUNCTION' | 'STAIR',
+  refType: CalibrationSampleScene['refType'],
+  stairTurnType: 'STRAIGHT' | 'QUARTER_90' | 'HALF_180' = 'QUARTER_90',
+): CalibrationSampleScene {
+  switch (sceneId) {
+    case 'DOORWAY':
+      return SCENE_SPECIFIC_CALIB_SAMPLES.DOORWAY[refType];
+    case 'ELEVATOR':
+      return findCalibrationSample('ELEVATOR_FLOOR', refType);
+    case 'L_CORRIDOR':
+      return findCalibrationSample('CORRIDOR_CORNER', refType);
+    case 'T_JUNCTION':
+      return SCENE_SPECIFIC_CALIB_SAMPLES.T_JUNCTION[refType];
+    case 'STAIR':
+      if (stairTurnType === 'STRAIGHT') return SCENE_SPECIFIC_CALIB_SAMPLES.STAIR_STRAIGHT[refType];
+      if (stairTurnType === 'HALF_180') return SCENE_SPECIFIC_CALIB_SAMPLES.STAIR_180[refType];
+      return SCENE_SPECIFIC_CALIB_SAMPLES.STAIR_90[refType];
+  }
 }
 
 const mm = (lengthMm: number, widthMm: number, heightMm: number): DimensionsMm => ({ lengthMm, widthMm, heightMm });

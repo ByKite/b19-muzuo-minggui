@@ -19,8 +19,9 @@ import {
   autoDetectPassageSpan,
   autoDetectReferenceQuad,
   calibrateFloorPhoto,
-  findCalibrationSample,
+  findCalibrationSampleForScene,
   snapQuadInRoi,
+  type RouteMeasurements,
   type SceneId,
 } from '../../shared/engine';
 import type {
@@ -37,10 +38,17 @@ import {
   SelectTrigger,
   SelectValue,
 } from './ui/select';
+import {
+  buildPhotoCallouts,
+  getSceneImagePath,
+  PhotoMeasureOverlayItem,
+  STAIR_TURN_LABELS,
+} from './sceneGuideData';
 
 export type TargetFieldKey =
   | 'widthCm'
   | 'doorWidthCm'
+  | 'cabinWidthCm'
   | 'cabinDepthCm'
   | 'width1Cm'
   | 'width2Cm'
@@ -48,7 +56,8 @@ export type TargetFieldKey =
   | 'branchWidthCm'
   | 'lowerWidthCm'
   | 'upperWidthCm'
-  | 'landingWidthCm';
+  | 'landingWidthCm'
+  | 'landingDepthCm';
 
 export interface PhotoApplyPayload {
   readonly targetScene: SceneId;
@@ -69,11 +78,13 @@ interface PhotoCalibratorModalProps {
   readonly open: boolean;
   readonly onOpenChange: (open: boolean) => void;
   readonly initialSceneId?: SceneId;
+  readonly measurements?: RouteMeasurements;
   readonly onApplyMeasurement: (payload: PhotoApplyPayload) => void;
 }
 
 interface FieldOption {
   readonly key: TargetFieldKey;
+  readonly guideFieldKey: string;
   readonly labelZh: string;
   readonly shortZh: string;
   readonly tipZh: string;
@@ -97,6 +108,7 @@ const SCENE_CALIB_CONFIGS: readonly SceneCalibConfig[] = [
     fieldOptions: [
       {
         key: 'widthCm',
+        guideFieldKey: 'doorway.widthCm',
         labelZh: '最窄门洞净宽',
         shortZh: '门洞净宽',
         tipZh: '平拍入户门/房门门槛，A4 纸平放门槛前地面',
@@ -112,19 +124,28 @@ const SCENE_CALIB_CONFIGS: readonly SceneCalibConfig[] = [
     fieldOptions: [
       {
         key: 'doorWidthCm',
+        guideFieldKey: 'elevator.doorWidthCm',
         labelZh: '最窄电梯门净宽',
         shortZh: '电梯门净宽',
         tipZh: 'A4 纸放电梯门前厅地面，测门框胶条内侧净宽',
       },
       {
+        key: 'cabinWidthCm',
+        guideFieldKey: 'elevator.cabinWidthCm',
+        labelZh: '最窄轿厢净宽',
+        shortZh: '轿厢净宽',
+        tipZh: '参照物平放轿厢内地面，测左右侧壁内沿最窄净宽',
+      },
+      {
         key: 'cabinDepthCm',
+        guideFieldKey: 'elevator.cabinDepthCm',
         labelZh: '最窄轿厢进深',
         shortZh: '轿厢进深',
         tipZh: '电梯门打开后，参照物放门槛地面，测门口至背板地线',
       },
     ],
     secondaryLabelZh: '最窄轿厢深',
-    descriptionZh: '回填：电梯门净宽或轿厢进深（分拍更准）',
+    descriptionZh: '回填：电梯门净宽 / 轿厢净宽 / 轿厢进深',
     secondaryToggleHintZh: '同时测轿厢深（开门同平面时开启）',
   },
   {
@@ -134,12 +155,14 @@ const SCENE_CALIB_CONFIGS: readonly SceneCalibConfig[] = [
     fieldOptions: [
       {
         key: 'width1Cm',
+        guideFieldKey: 'lCorridor.width1Cm',
         labelZh: '转弯前廊净宽',
         shortZh: '转弯前廊宽',
         tipZh: '参照物平放转弯前走廊地面，测左右踢脚线内侧',
       },
       {
         key: 'width2Cm',
+        guideFieldKey: 'lCorridor.width2Cm',
         labelZh: '转弯后廊净宽',
         shortZh: '转弯后廊宽',
         tipZh: '转过拐角后再拍一张，测转弯后走廊左右净宽',
@@ -156,12 +179,14 @@ const SCENE_CALIB_CONFIGS: readonly SceneCalibConfig[] = [
     fieldOptions: [
       {
         key: 'mainWidthCm',
+        guideFieldKey: 'tJunction.mainWidthCm',
         labelZh: '主走廊净宽',
         shortZh: '主走廊净宽',
-        tipZh: '参照物放主走廊地面，测主通道左右墙根净宽',
+        tipZh: '参照物放丁字路口主通道地面，测主走廊两侧墙根净宽',
       },
       {
         key: 'branchWidthCm',
+        guideFieldKey: 'tJunction.branchWidthCm',
         labelZh: '支路入口净宽',
         shortZh: '支路入口宽',
         tipZh: '正对丁字支路口拍摄，测支路口两侧阳角内距',
@@ -178,25 +203,35 @@ const SCENE_CALIB_CONFIGS: readonly SceneCalibConfig[] = [
     fieldOptions: [
       {
         key: 'lowerWidthCm',
+        guideFieldKey: 'stair.lowerWidthCm',
         labelZh: '下梯段净宽',
         shortZh: '下梯段宽',
-        tipZh: '参照物平放首级踏面，测左右墙面或扶手内侧净宽',
+        tipZh: '参照物平放首级踏面或入梯地面，测左右墙面/扶手内净宽',
       },
       {
         key: 'upperWidthCm',
+        guideFieldKey: 'stair.upperWidthCm',
         labelZh: '上梯段净宽',
         shortZh: '上梯段宽',
-        tipZh: '参照物平放上行首级踏面，测上梯段左右净宽',
+        tipZh: '参照物平放上行首级踏面或平台，测上梯段左右净宽',
       },
       {
         key: 'landingWidthCm',
-        labelZh: '转角平台净宽',
+        guideFieldKey: 'stair.landingWidthCm',
+        labelZh: '平台净宽',
         shortZh: '平台净宽',
-        tipZh: '参照物平放转角平台地面，测平台两侧墙根/栏杆净宽',
+        tipZh: '参照物平放楼梯平台地面，测平台两侧墙根/栏杆净宽',
+      },
+      {
+        key: 'landingDepthCm',
+        guideFieldKey: 'stair.landingDepthCm',
+        labelZh: '平台净深',
+        shortZh: '平台净深',
+        tipZh: '参照物平放楼梯平台地面，测梯口沿至对面墙根的平台进深',
       },
     ],
     secondaryLabelZh: '最窄平台宽',
-    descriptionZh: '回填：下梯段宽 / 上梯段宽 / 转角平台宽',
+    descriptionZh: '回填：下梯段宽 / 上梯段宽 / 平台宽 / 平台深',
     secondaryToggleHintZh: '同时测平台宽',
   },
 ];
@@ -226,9 +261,11 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
   open,
   onOpenChange,
   initialSceneId = 'L_CORRIDOR',
+  measurements,
   onApplyMeasurement,
 }) => {
-  const [targetScene, setTargetScene] = useState<SceneId>(initialSceneId);
+  const targetScene = initialSceneId;
+  const stairTurnType = measurements?.stair.turnType ?? 'QUARTER_90';
   const [targetField, setTargetField] = useState<TargetFieldKey>(
     getSceneConfig(initialSceneId).fieldOptions[0]!.key,
   );
@@ -254,9 +291,23 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
     Boolean(sceneCfg.secondaryLabelZh) && activeFieldOpt.key === sceneCfg.fieldOptions[0]!.key;
 
   const activeSample = useMemo(
-    () => findCalibrationSample(sceneCfg.floorSceneType, refType),
-    [sceneCfg.floorSceneType, refType],
+    () => findCalibrationSampleForScene(targetScene, refType, stairTurnType),
+    [targetScene, refType, stairTurnType],
   );
+
+  const guideCallouts = useMemo(() => {
+    const all = buildPhotoCallouts(targetScene, measurements, stairTurnType);
+    const measurableKeys = new Set(sceneCfg.fieldOptions.map((o) => o.guideFieldKey));
+    return all.filter((c) => measurableKeys.has(c.fieldKey));
+  }, [targetScene, measurements, stairTurnType, sceneCfg]);
+
+  const guideFieldToOptionKey = useMemo(() => {
+    const map = new Map<string, TargetFieldKey>();
+    for (const opt of sceneCfg.fieldOptions) {
+      map.set(opt.guideFieldKey, opt.key);
+    }
+    return map;
+  }, [sceneCfg]);
 
   const [imageUrl, setImageUrl] = useState<string>(activeSample.assetUrl);
   const [imgSize, setImgSize] = useState<{ w: number; h: number }>({
@@ -302,11 +353,10 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
     return Number.isFinite(n) && n >= 0.4 && n <= 5.0 ? Math.round(n * 100) / 100 : 1.0;
   }, [zoomPreset, customZoomText]);
 
-  // Reset cleanly whenever modal opens for a specific scene
+  // Reset cleanly whenever modal opens for a specific scene or stair turn type
   useEffect(() => {
     if (!open) return;
     const cfg = getSceneConfig(initialSceneId);
-    setTargetScene(initialSceneId);
     setTargetField(cfg.fieldOptions[0]!.key);
     setRefType('A4_PAPER');
     setOrientationOverride('AUTO');
@@ -319,32 +369,17 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
     setAiLocateNote(null);
     setMeasureSecondary(Boolean(cfg.secondaryLabelZh));
     autoAlignKeyRef.current = '';
-  }, [open, initialSceneId]);
-
-  const handleSelectTargetScene = (nextScene: SceneId) => {
-    const nextCfg = getSceneConfig(nextScene);
-    setTargetScene(nextScene);
-    setTargetField(nextCfg.fieldOptions[0]!.key);
-    setAiLocateNote(null);
-    if (isCustomPhoto) {
-      setMeasureSecondary(false);
-      setHasDraggedEndpoint(false);
-      setAutoJambSnapped(false);
-    } else {
-      setMeasureSecondary(Boolean(nextCfg.secondaryLabelZh));
-    }
-  };
+  }, [open, initialSceneId, stairTurnType]);
 
   const handleSelectTargetField = (nextField: TargetFieldKey) => {
     setTargetField(nextField);
   };
 
-  // Keep sample photo synchronized with (targetScene floorSceneType, refType) when not viewing an uploaded photo
+  // Keep sample photo synchronized with (targetScene, stairTurnType, refType) when not viewing an uploaded photo
   useEffect(() => {
     if (isCustomPhoto) return;
     setImageUrl(activeSample.assetUrl);
     setImgSize({ w: activeSample.imageWidthPx, h: activeSample.imageHeightPx });
-    setPrimarySeg(activeSample.primarySegmentPx);
     setVerticalTopPx(activeSample.verticalTopPx ?? null);
     setManualRefLocked(false);
     setRoiSnapMode(false);
@@ -356,6 +391,12 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
       setDetectInfo({ state: 'SCANNING', ms: null });
     }
   }, [activeSample, isCustomPhoto, refType]);
+
+  // Synchronize sample primary caliper segment strictly with (activeSample, targetField) without stale closures
+  useEffect(() => {
+    if (isCustomPhoto) return;
+    setPrimarySeg(activeSample.fieldSegmentsPx?.[targetField] ?? activeSample.primarySegmentPx);
+  }, [activeSample, targetField, isCustomPhoto]);
 
   // Synchronize optional secondary segment independently so switching targetField never resets reference detection
   useEffect(() => {
@@ -1170,17 +1211,22 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
         <Dialog.Content className="fixed inset-0 z-50 flex h-[100dvh] w-screen flex-col overflow-hidden bg-[#FFFDF7] sm:inset-auto sm:top-1/2 sm:left-1/2 sm:h-auto sm:max-h-[92vh] sm:w-[95vw] sm:max-w-[900px] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-[var(--radius-modal)] sm:border sm:border-[#D6D0C3] sm:shadow-2xl">
           {/* Compact Header */}
           <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[#EAE5D9] bg-[#FAF7F0] px-4 py-2.5 sm:px-5 sm:py-3">
-            <div className="flex min-w-0 items-center gap-2">
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
               <Camera className="h-4 w-4 shrink-0 text-[#7C5D43]" aria-hidden="true" />
               <Dialog.Title className="font-serif-muye truncate text-[16px] font-semibold text-[#1F211C] sm:text-[18px]">
-                拍照自动测宽
+                拍照自动测宽 · {sceneCfg.labelZh}
               </Dialog.Title>
+              {targetScene === 'STAIR' && (
+                <Badge tone="neutral" className="shrink-0">
+                  {STAIR_TURN_LABELS[stairTurnType]}
+                </Badge>
+              )}
               <Badge tone="neutral" className="hidden shrink-0 sm:inline-flex">
                 回填：{activeTargetSummary}
               </Badge>
             </div>
             <Dialog.Description className="sr-only">
-              先确认标定位置、测量项、地面标定物与镜头倍数，再拍照上传并对齐门框或墙角边缘
+              先确认当前场景的测量项、地面标定物与镜头倍数，再拍照上传并对齐门框或墙角边缘
             </Dialog.Description>
             <Dialog.Close asChild>
               <Button variant="secondary" size="icon" aria-label="关闭测宽窗口">
@@ -1195,44 +1241,18 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
               {/* STEP 1: Setup Controls */}
               <div className="flex flex-col gap-3 lg:col-span-5">
                 <div className="space-y-2.5 rounded-[var(--radius-card)] border border-[#E2DCCF] bg-[#FAF7F0] p-3">
-                  {/* Dropdown 1: Target Scene */}
-                  <div className="space-y-1">
+                  {/* Step 1: Target Field (locked to the scene already selected outside) */}
+                  <div className="space-y-1.5">
                     <div className="flex items-center justify-between gap-2">
                       <label className="text-[12px] font-semibold text-[#1F211C]">
-                        1. 标定位置
+                        1. 本次测量项
                       </label>
                       <span className="truncate text-[11px] font-medium text-[#7C5D43]">
-                        回填：{activeTargetSummary}
+                        {sceneCfg.fieldOptions.length > 1 ? '同平面单拍最准' : `回填：${activeFieldOpt.labelZh}`}
                       </span>
                     </div>
-                    <Select
-                      value={targetScene}
-                      onValueChange={(v) => handleSelectTargetScene(v as SceneId)}
-                    >
-                      <SelectTrigger size="sm" aria-label="选择标定位置">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {SCENE_CALIB_CONFIGS.map((cfg) => (
-                          <SelectItem
-                            key={cfg.id}
-                            value={cfg.id}
-                            description={cfg.descriptionZh}
-                          >
-                            {cfg.labelZh}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  {/* Per-scene Target Field selector (when scene has >1 measurable dimension) */}
-                  {sceneCfg.fieldOptions.length > 1 && (
-                    <div className="space-y-1">
-                      <label className="block text-[12px] font-semibold text-[#1F211C]">
-                        本次测量项（同平面单拍最准）
-                      </label>
-                      <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="选择测量项">
+                    {sceneCfg.fieldOptions.length > 1 ? (
+                      <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="选择本次测量项">
                         {sceneCfg.fieldOptions.map((opt) => {
                           const active = opt.key === activeFieldOpt.key;
                           return (
@@ -1253,14 +1273,80 @@ export const PhotoCalibratorModal: React.FC<PhotoCalibratorModalProps> = ({
                           );
                         })}
                       </div>
-                      <p className="m-0 text-[11px] leading-snug text-[#6B6B63]">
-                        {activeFieldOpt.tipZh}
-                      </p>
-                    </div>
-                  )}
+                    ) : (
+                      <div className="flex items-center gap-1.5">
+                        <span className="inline-flex items-center rounded-[var(--radius-sm)] bg-[#23533A] px-2.5 py-1 text-[12px] font-medium text-[#FFFDF7]">
+                          {activeFieldOpt.shortZh}
+                        </span>
+                      </div>
+                    )}
+                    <p className="m-0 text-[11px] leading-snug text-[#6B6B63]">
+                      {activeFieldOpt.tipZh}
+                    </p>
+                  </div>
 
-                  {/* Dropdown 2 & 3: Ref & Zoom */}
-                  <div className="grid grid-cols-2 gap-2 lg:grid-cols-1 lg:gap-2.5">
+                  {/* Synced Real-Scene Measurement Position Guide (updates live with scene, stair turn type & targetField) */}
+                  <div className="overflow-hidden rounded-[var(--radius-md)] border border-[#E2DCCF] bg-[#FFFDF7]">
+                    <div className="flex items-center justify-between gap-2 border-b border-[#EFEAE0] bg-[#F7F3EA] px-2.5 py-1 text-[11px]">
+                      <span className="font-medium text-[#3F4139]">
+                        拍摄位置示意 · {sceneCfg.labelZh}
+                        {targetScene === 'STAIR' ? `（${STAIR_TURN_LABELS[stairTurnType]}）` : ''}
+                      </span>
+                      <span className="font-medium text-[#23533A]">{activeFieldOpt.shortZh}</span>
+                    </div>
+                    <svg
+                      viewBox="0 0 600 400"
+                      className="block aspect-[3/2] w-full select-none bg-[#F7F4EC]"
+                      role="img"
+                      aria-label={`${sceneCfg.labelZh}${activeFieldOpt.shortZh}拍摄位置示意图`}
+                    >
+                      <defs>
+                        <filter id="calib-guide-shadow" x="-15%" y="-25%" width="130%" height="160%">
+                          <feDropShadow dx="0" dy="1.5" stdDeviation="2.2" floodColor="#1F211C" floodOpacity="0.18" />
+                        </filter>
+                      </defs>
+                      <image
+                        href={getSceneImagePath(targetScene, stairTurnType)}
+                        x={0}
+                        y={0}
+                        width={600}
+                        height={400}
+                        preserveAspectRatio="xMidYMid slice"
+                      />
+                      {guideCallouts
+                        .filter((c) => c.fieldKey !== activeFieldOpt.guideFieldKey)
+                        .map((item) => {
+                          const optKey = guideFieldToOptionKey.get(item.fieldKey);
+                          return (
+                            <PhotoMeasureOverlayItem
+                              key={item.fieldKey}
+                              item={item}
+                              active={false}
+                              showValue={false}
+                              pillScale={1.12}
+                              muted
+                              filterId="calib-guide-shadow"
+                              onSelectField={optKey ? () => handleSelectTargetField(optKey) : undefined}
+                            />
+                          );
+                        })}
+                      {guideCallouts
+                        .filter((c) => c.fieldKey === activeFieldOpt.guideFieldKey)
+                        .map((item) => (
+                          <PhotoMeasureOverlayItem
+                            key={item.fieldKey}
+                            item={item}
+                            active
+                            showValue={false}
+                            pillScale={1.3}
+                            filterId="calib-guide-shadow"
+                          />
+                        ))}
+                    </svg>
+                  </div>
+
+                  {/* Step 2 & 3: Ref & Zoom (compact 2-col row on both mobile and desktop) */}
+                  <div className="grid grid-cols-2 gap-2">
                     <div className="space-y-1">
                       <label className="block text-[12px] font-semibold text-[#1F211C]">
                         2. 地面标定物

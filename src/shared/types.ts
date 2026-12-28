@@ -457,14 +457,7 @@ export interface GlossaryEntry {
 }
 
 export interface CalibrationSampleScene {
-  readonly id:
-    | 'elev-a4'
-    | 'corridor-a4'
-    | 'elev-card-near'
-    | 'elev-card-far'
-    | 'elev-empty'
-    | 'corridor-card'
-    | 'corridor-empty';
+  readonly id: string;
   readonly labelZh: string;
   readonly subtitleZh: string;
   readonly assetUrl: string;
@@ -482,6 +475,8 @@ export interface CalibrationSampleScene {
   readonly primarySegmentPx: readonly [Point2D, Point2D];
   readonly secondarySegmentPx: readonly [Point2D, Point2D] | null;
   readonly verticalTopPx?: Point2D | null;
+  /** Optional per-field default caliper segments on this scene sample */
+  readonly fieldSegmentsPx?: Readonly<Record<string, readonly [Point2D, Point2D]>>;
 }
 
 export type RedTeamAttackId =

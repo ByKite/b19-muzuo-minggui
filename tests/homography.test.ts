@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   autoDetectPassageSpan, autoDetectReferenceQuad, CALIBRATION_SAMPLE_SCENES, calibrateFloorPhoto,
-  findCalibrationSample, projectHomographyPoint, snapQuadInRoi, solvePlanarHomography,
+  findCalibrationSample, findCalibrationSampleForScene, projectHomographyPoint, snapQuadInRoi, solvePlanarHomography,
 } from '../src/shared/engine';
 import { distortPoint, undistortPoint } from '../src/shared/engine/homography';
 import type { PhotoCalibrationInput, Point2D } from '../src/shared/types';
@@ -213,6 +213,40 @@ describe('全图自动识别、0.6× 广角与无参照粗估', () => {
           expect(s.defaultRefCornersPx).toBeNull();
         } else {
           expect(s.defaultRefCornersPx).toHaveLength(4);
+        }
+      }
+    }
+  });
+
+  it('按具体入户场景与楼梯转弯形式返回对应专属样图，且所有带参照物样图均可通过标定', () => {
+    const cases = [
+      ['DOORWAY', undefined, 'calib-doorway-'],
+      ['ELEVATOR', undefined, 'calib-elevator-'],
+      ['L_CORRIDOR', undefined, 'calib-corridor-'],
+      ['T_JUNCTION', undefined, 'calib-tjunction-'],
+      ['STAIR', 'STRAIGHT', 'calib-stair-straight-'],
+      ['STAIR', 'QUARTER_90', 'calib-stair-90-'],
+      ['STAIR', 'HALF_180', 'calib-stair-180-'],
+    ] as const;
+
+    for (const [sceneId, turnType, prefix] of cases) {
+      for (const refType of ['A4_PAPER', 'ID1_ACCESS_CARD', 'NONE'] as const) {
+        const sample = findCalibrationSampleForScene(sceneId, refType, turnType);
+        expect(sample.assetUrl).toContain(prefix);
+        expect(sample.refType).toBe(refType);
+        if (refType === 'A4_PAPER') {
+          expect(sample.defaultRefCornersPx).toHaveLength(4);
+          const cal = calibrateFloorPhoto({
+            sceneType: sample.sceneType,
+            refType,
+            imageWidthPx: sample.imageWidthPx,
+            imageHeightPx: sample.imageHeightPx,
+            refCornersPx: sample.defaultRefCornersPx,
+            primarySegmentPx: sample.primarySegmentPx,
+            zoomFactor: 1.0,
+          });
+          expect(cal.status).toBe('CALIBRATED');
+          expect(cal.primarySpanCm).toBeGreaterThan(60);
         }
       }
     }

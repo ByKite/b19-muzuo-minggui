@@ -1289,6 +1289,7 @@ export const App: React.FC = () => {
         open={calibratorOpen}
         onOpenChange={setCalibratorOpen}
         initialSceneId={calibratorScene}
+        measurements={measurements}
         onApplyMeasurement={(payload) => {
           const primaryField = {
             valueCm: payload.primaryCm,
@@ -1333,19 +1334,21 @@ export const App: React.FC = () => {
                     ...prev.elevator,
                     ...(payload.targetField === 'cabinDepthCm'
                       ? { cabinDepthCm: primaryField }
-                      : {
-                          doorWidthCm: primaryField,
-                          ...(secondaryField ? { cabinDepthCm: secondaryField } : {}),
-                          ...(payload.verticalHeightCm !== null
-                            ? {
-                                doorHeightCm: {
-                                  valueCm: payload.verticalHeightCm,
-                                  source: 'photo' as const,
-                                  uncertaintyCm: payload.uncertaintyCm,
-                                },
-                              }
-                            : {}),
-                        }),
+                      : payload.targetField === 'cabinWidthCm'
+                        ? { cabinWidthCm: primaryField }
+                        : {
+                            doorWidthCm: primaryField,
+                            ...(secondaryField ? { cabinDepthCm: secondaryField } : {}),
+                            ...(payload.verticalHeightCm !== null
+                              ? {
+                                  doorHeightCm: {
+                                    valueCm: payload.verticalHeightCm,
+                                    source: 'photo' as const,
+                                    uncertaintyCm: payload.uncertaintyCm,
+                                  },
+                                }
+                              : {}),
+                          }),
                   },
                 };
               case 'T_JUNCTION':
@@ -1371,10 +1374,12 @@ export const App: React.FC = () => {
                       ? { upperWidthCm: primaryField }
                       : payload.targetField === 'landingWidthCm'
                         ? { landingWidthCm: primaryField }
-                        : {
-                            lowerWidthCm: primaryField,
-                            ...(secondaryField ? { landingWidthCm: secondaryField } : {}),
-                          }),
+                        : payload.targetField === 'landingDepthCm'
+                          ? { landingDepthCm: primaryField }
+                          : {
+                              lowerWidthCm: primaryField,
+                              ...(secondaryField ? { landingWidthCm: secondaryField } : {}),
+                            }),
                   },
                 };
               case 'L_CORRIDOR':
