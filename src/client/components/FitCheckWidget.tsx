@@ -575,6 +575,7 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
                 <>
                   <DimensionField
                     compact
+                    fieldKey="doorway.widthCm"
                     indexTag="①"
                     label="最窄门洞宽"
                     valueCm={measurements.doorway.widthCm.valueCm}
@@ -587,6 +588,7 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
                   />
                   <DimensionField
                     compact
+                    fieldKey="doorway.heightCm"
                     indexTag="②"
                     label="最窄门洞高"
                     valueCm={measurements.doorway.heightCm.valueCm}
@@ -604,6 +606,7 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
                 <>
                   <DimensionField
                     compact
+                    fieldKey="elevator.doorWidthCm"
                     indexTag="①"
                     label="最窄电梯门宽"
                     valueCm={measurements.elevator.doorWidthCm.valueCm}
@@ -616,6 +619,7 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
                   />
                   <DimensionField
                     compact
+                    fieldKey="elevator.doorHeightCm"
                     indexTag="②"
                     label="最窄电梯门高"
                     valueCm={measurements.elevator.doorHeightCm.valueCm}
@@ -628,15 +632,20 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
                   />
                   <DimensionField
                     compact
+                    fieldKey="elevator.cabinWidthCm"
                     indexTag="③"
                     label="最窄轿厢宽"
                     valueCm={measurements.elevator.cabinWidthCm.valueCm}
                     source={measurements.elevator.cabinWidthCm.source}
                     uncertaintyCm={measurements.elevator.cabinWidthCm.uncertaintyCm}
+                    highlighted={highlightedField === 'elevator.cabinWidthCm'}
+                    onFocusField={() => setHighlightedField('elevator.cabinWidthCm')}
+                    onBlurField={() => setHighlightedField(null)}
                     onChangeCm={(v) => setElevatorField('cabinWidthCm', v)}
                   />
                   <DimensionField
                     compact
+                    fieldKey="elevator.cabinDepthCm"
                     indexTag="④"
                     label="最窄轿厢深"
                     valueCm={measurements.elevator.cabinDepthCm.valueCm}
@@ -650,6 +659,7 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
                   <div className="col-span-2 lg:col-span-1">
                     <DimensionField
                       compact
+                      fieldKey="elevator.cabinHeightCm"
                       indexTag="⑤"
                       label="最窄轿厢高"
                       valueCm={measurements.elevator.cabinHeightCm.valueCm}
@@ -668,6 +678,7 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
                 <>
                   <DimensionField
                     compact
+                    fieldKey="lCorridor.width1Cm"
                     indexTag="①"
                     label="最窄转弯前廊宽"
                     valueCm={measurements.lCorridor.width1Cm.valueCm}
@@ -680,6 +691,7 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
                   />
                   <DimensionField
                     compact
+                    fieldKey="lCorridor.width2Cm"
                     indexTag="②"
                     label="最窄转弯后廊宽"
                     valueCm={measurements.lCorridor.width2Cm.valueCm}
@@ -693,11 +705,15 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
                   <div className="col-span-2 lg:col-span-1">
                     <DimensionField
                       compact
+                      fieldKey="lCorridor.ceilingHeightCm"
                       indexTag="③"
                       label="最窄顶面净高"
                       valueCm={measurements.lCorridor.ceilingHeightCm.valueCm}
                       source={measurements.lCorridor.ceilingHeightCm.source}
                       uncertaintyCm={measurements.lCorridor.ceilingHeightCm.uncertaintyCm}
+                      highlighted={highlightedField === 'lCorridor.ceilingHeightCm'}
+                      onFocusField={() => setHighlightedField('lCorridor.ceilingHeightCm')}
+                      onBlurField={() => setHighlightedField(null)}
                       onChangeCm={(v) => setLCorridorField('ceilingHeightCm', v)}
                     />
                   </div>
@@ -708,6 +724,7 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
                 <>
                   <DimensionField
                     compact
+                    fieldKey="tJunction.mainWidthCm"
                     indexTag="①"
                     label="最窄主走廊宽"
                     valueCm={measurements.tJunction.mainWidthCm.valueCm}
@@ -720,6 +737,7 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
                   />
                   <DimensionField
                     compact
+                    fieldKey="tJunction.branchWidthCm"
                     indexTag="②"
                     label="最窄支路入口宽"
                     valueCm={measurements.tJunction.branchWidthCm.valueCm}
@@ -733,11 +751,15 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
                   <div className="col-span-2 lg:col-span-1">
                     <DimensionField
                       compact
+                      fieldKey="tJunction.branchDepthCm"
                       indexTag="③"
                       label="最窄支路进深"
                       valueCm={measurements.tJunction.branchDepthCm.valueCm}
                       source={measurements.tJunction.branchDepthCm.source}
                       uncertaintyCm={measurements.tJunction.branchDepthCm.uncertaintyCm}
+                      highlighted={highlightedField === 'tJunction.branchDepthCm'}
+                      onFocusField={() => setHighlightedField('tJunction.branchDepthCm')}
+                      onBlurField={() => setHighlightedField(null)}
                       onChangeCm={(v) => setTJunctionField('branchDepthCm', v)}
                     />
                   </div>
@@ -775,24 +797,33 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
 
                   <DimensionField
                     compact
+                    fieldKey="stair.lowerWidthCm"
                     indexTag="①"
                     label="最窄下梯段宽"
                     valueCm={measurements.stair.lowerWidthCm.valueCm}
                     source={measurements.stair.lowerWidthCm.source}
                     uncertaintyCm={measurements.stair.lowerWidthCm.uncertaintyCm}
+                    highlighted={highlightedField === 'stair.lowerWidthCm'}
+                    onFocusField={() => setHighlightedField('stair.lowerWidthCm')}
+                    onBlurField={() => setHighlightedField(null)}
                     onChangeCm={(v) => setStairField('lowerWidthCm', v)}
                   />
                   <DimensionField
                     compact
+                    fieldKey="stair.upperWidthCm"
                     indexTag="②"
                     label="最窄上梯段宽"
                     valueCm={measurements.stair.upperWidthCm.valueCm}
                     source={measurements.stair.upperWidthCm.source}
                     uncertaintyCm={measurements.stair.upperWidthCm.uncertaintyCm}
+                    highlighted={highlightedField === 'stair.upperWidthCm'}
+                    onFocusField={() => setHighlightedField('stair.upperWidthCm')}
+                    onBlurField={() => setHighlightedField(null)}
                     onChangeCm={(v) => setStairField('upperWidthCm', v)}
                   />
                   <DimensionField
                     compact
+                    fieldKey="stair.headroomCm"
                     indexTag="③"
                     label="最窄垂直净空"
                     valueCm={measurements.stair.headroomCm.valueCm}
@@ -805,6 +836,7 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
                   />
                   <DimensionField
                     compact
+                    fieldKey="stair.landingWidthCm"
                     indexTag="④"
                     label="最窄平台宽"
                     valueCm={measurements.stair.landingWidthCm.valueCm}
@@ -818,6 +850,7 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
                   <div className="col-span-2 lg:col-span-1">
                     <DimensionField
                       compact
+                      fieldKey="stair.landingDepthCm"
                       indexTag="⑤"
                       label="最窄平台深"
                       valueCm={measurements.stair.landingDepthCm.valueCm}
@@ -863,6 +896,17 @@ export const FitCheckWidget: React.FC<FitCheckWidgetProps> = ({
               stage={currentStage}
               measurements={measurements}
               highlightedField={highlightedField}
+              onHighlightField={setHighlightedField}
+              onSelectField={(fieldKey) => {
+                setHighlightedField(fieldKey);
+                const el = document.querySelector<HTMLInputElement>(
+                  `input[data-field-key="${fieldKey}"]`,
+                );
+                if (el) {
+                  el.focus();
+                  el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }
+              }}
               onChangeInspectMode={(mode) =>
                 onChangeMeasurements({
                   ...measurements,

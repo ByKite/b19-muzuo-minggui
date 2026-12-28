@@ -3,6 +3,7 @@ import { Camera } from 'lucide-react';
 import { cn } from '../../lib/utils';
 
 export interface DimensionFieldProps {
+  readonly fieldKey?: string;
   readonly indexTag?: string; // e.g. '①', '②'
   readonly label: string;
   readonly valueCm: number | null;
@@ -28,6 +29,7 @@ export interface DimensionFieldProps {
  * - 16px on mobile to prevent iOS auto-zoom; >= 40px touch height
  */
 export const DimensionField: React.FC<DimensionFieldProps> = ({
+  fieldKey,
   indexTag,
   label,
   valueCm,
@@ -108,7 +110,13 @@ export const DimensionField: React.FC<DimensionFieldProps> = ({
         : null;
 
   return (
-    <div className="flex flex-col gap-1">
+    <div
+      className="flex flex-col gap-1"
+      onMouseEnter={() => onFocusField?.()}
+      onMouseLeave={() => {
+        if (!focused) onBlurField?.();
+      }}
+    >
       <div className="flex items-center justify-between gap-1.5">
         <label
           htmlFor={id}
@@ -169,6 +177,7 @@ export const DimensionField: React.FC<DimensionFieldProps> = ({
       >
         <input
           id={id}
+          data-field-key={fieldKey}
           type="text"
           inputMode="decimal"
           enterKeyHint="next"
